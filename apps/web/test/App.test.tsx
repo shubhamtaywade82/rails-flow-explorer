@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { resetClientSession } from "../src/api/client.js";
 import { App } from "../src/App.js";
 
 const MOCK_REPOS = {
@@ -92,19 +93,28 @@ const MOCK_SOURCE = {
 describe("Rails Flow Explorer UI", () => {
   afterEach(() => {
     cleanup();
+    resetClientSession();
     vi.unstubAllGlobals();
   });
 
   it("loads repository, renders modes, switches to Sequence View, and inspects node source", async () => {
-    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+    const seenTokens: Array<string | null> = [];
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const tokenHeader = new Headers(init?.headers).get("x-rfe-token");
+      if (url.endsWith("/api/session")) {
+        return new Response(JSON.stringify({ token: "rfe-test-token" }), { status: 200 });
+      }
       if (url.includes("/api/repos/repo-1/source")) {
+        seenTokens.push(tokenHeader);
         return new Response(JSON.stringify(MOCK_SOURCE), { status: 200 });
       }
       if (url.includes("/api/repos/repo-1/graph")) {
+        seenTokens.push(tokenHeader);
         return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
       }
       if (url.endsWith("/api/repos")) {
+        seenTokens.push(tokenHeader);
         return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
       }
       return new Response("{}", { status: 404 });
@@ -131,6 +141,7 @@ describe("Rails Flow Explorer UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Sequence View" }));
     await waitFor(() => {
+      expect(screen.getByText("Inferred Flow")).toBeInTheDocument();
       expect(screen.getByText("Controller calls service")).toBeInTheDocument();
     });
 
@@ -271,6 +282,15 @@ describe("Rails Flow Explorer UI", () => {
         focusNodeId: "service:Secrets::WriteVersion",
         directCallers: [MOCK_GRAPH_RESPONSE.graph.nodes[0]],
         transitiveCallers: [],
+        dataDependents: [
+          {
+            id: "model:VaultSecret",
+            kind: "model",
+            label: "VaultSecret",
+            metadata: {},
+            evidence: [],
+          },
+        ],
         relatedTests: [
           {
             id: "test:spec/services/write_version_spec.rb",
@@ -329,6 +349,7 @@ describe("Rails Flow Explorer UI", () => {
 
     expect(screen.getByText("Impact Blast Radius")).toBeInTheDocument();
     expect(screen.getByText(/Direct Callers/i)).toBeInTheDocument();
+    expect(screen.getByText(/Data & Schema Links/i)).toBeInTheDocument();
     expect(screen.getByText("spec/services/write_version_spec.rb")).toBeInTheDocument();
   });
 
@@ -404,15 +425,23 @@ describe("Rails Flow Explorer UI", () => {
     const writeText = vi.fn(async () => {});
     Object.assign(navigator, { clipboard: { writeText } });
 
-    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+    const seenTokens: Array<string | null> = [];
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const tokenHeader = new Headers(init?.headers).get("x-rfe-token");
+      if (url.endsWith("/api/session")) {
+        return new Response(JSON.stringify({ token: "rfe-test-token" }), { status: 200 });
+      }
       if (url.includes("/api/repos/repo-1/source")) {
+        seenTokens.push(tokenHeader);
         return new Response(JSON.stringify(MOCK_SOURCE), { status: 200 });
       }
       if (url.includes("/api/repos/repo-1/graph")) {
+        seenTokens.push(tokenHeader);
         return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
       }
       if (url.endsWith("/api/repos")) {
+        seenTokens.push(tokenHeader);
         return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
       }
       return new Response("{}", { status: 404 });
@@ -452,15 +481,23 @@ describe("Rails Flow Explorer UI", () => {
   });
 
   it("renders provider badges, canvas stats overlay, metadata tab, grouped navigator, and MCP trace console", async () => {
-    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+    const seenTokens: Array<string | null> = [];
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const tokenHeader = new Headers(init?.headers).get("x-rfe-token");
+      if (url.endsWith("/api/session")) {
+        return new Response(JSON.stringify({ token: "rfe-test-token" }), { status: 200 });
+      }
       if (url.includes("/api/repos/repo-1/source")) {
+        seenTokens.push(tokenHeader);
         return new Response(JSON.stringify(MOCK_SOURCE), { status: 200 });
       }
       if (url.includes("/api/repos/repo-1/graph")) {
+        seenTokens.push(tokenHeader);
         return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
       }
       if (url.endsWith("/api/repos")) {
+        seenTokens.push(tokenHeader);
         return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
       }
       return new Response("{}", { status: 404 });
@@ -501,5 +538,7 @@ describe("Rails Flow Explorer UI", () => {
     expect(within(traceConsole).getByText(/graph\.query/)).toBeInTheDocument();
     fireEvent.click(within(traceConsole).getByRole("button", { name: "Clear" }));
     expect(within(traceConsole).getByText(/No trace events/)).toBeInTheDocument();
+    expect(seenTokens.length).toBeGreaterThan(0);
+    expect(seenTokens.every((t) => t === "rfe-test-token")).toBe(true);
   });
 });

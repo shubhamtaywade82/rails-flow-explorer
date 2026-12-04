@@ -37,8 +37,40 @@ export interface SourcePayload {
   lines: Array<{ number: number; content: string }>;
 }
 
+let sessionTokenPromise: Promise<string | null> | null = null;
+
+/** Clear cached session token (used between isolated unit tests). */
+export function resetClientSession(): void {
+  sessionTokenPromise = null;
+}
+
+async function getSessionToken(): Promise<string | null> {
+  if (!sessionTokenPromise) {
+    sessionTokenPromise = fetch("/api/session")
+      .then(async (res) => (res.ok ? ((await res.json()) as { token?: string }).token ?? null : null))
+      .catch(() => null);
+  }
+  return sessionTokenPromise;
+}
+
+async function fetchWithSession(url: string, init?: RequestInit): Promise<Response> {
+  const token = await getSessionToken();
+  const headers = new Headers(init?.headers);
+  if (token) headers.set("X-RFE-Token", token);
+  const res = await fetch(url, { ...init, headers });
+  if (res.status === 401 && token) {
+    sessionTokenPromise = null;
+    const fresh = await getSessionToken();
+    if (fresh) {
+      headers.set("X-RFE-Token", fresh);
+      return fetch(url, { ...init, headers });
+    }
+  }
+  return res;
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  const response = await fetchWithSession(url, init);
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { error?: string };
     throw new Error(body.error ?? `Request failed (${response.status})`);

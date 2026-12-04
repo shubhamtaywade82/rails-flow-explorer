@@ -64,8 +64,8 @@ function registerRepoRoutes(app: FastifyInstance, repos: RepoService): void {
   app.post<{ Params: { repoId: string } }>("/api/repos/:repoId/reindex", async (request, reply) => {
     const repo = repos.getRepo(request.params.repoId);
     if (!repo) return reply.status(404).send({ error: "Repository not found" });
-    repos.reindexRepo(repo.id);
-    return { status: "invalidated", repoId: repo.id };
+    const updated = await repos.reindexRepo(repo.id);
+    return { status: "invalidated", repoId: updated.id, branch: updated.branch, revision: updated.revision };
   });
 }
 

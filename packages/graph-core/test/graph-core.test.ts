@@ -229,24 +229,61 @@ describe("graph-core", () => {
     ]);
   });
 
-  it("computes direct callers, transitive callers, and related tests for impact analysis", () => {
-    const graph = makeSampleGraph();
-    const impact = computeImpact(graph, "model:VaultSecret");
-    expect(impact.directCallers.map((n) => n.id)).toEqual([
-      "service:Secrets::WriteVersion",
+  it("separates invocation callers from data/association/test impact", () => {
+    const base = makeSampleGraph();
+    const graph: FeatureGraph = {
+      ...base,
+      nodes: [
+        ...base.nodes,
+        {
+          id: "model:AuditLog",
+          kind: "model",
+          label: "AuditLog",
+          metadata: {},
+          evidence: [],
+        },
+      ],
+      edges: [
+        ...base.edges,
+        {
+          id: "e6",
+          source: "model:AuditLog",
+          target: "model:VaultSecret",
+          kind: "belongs_to",
+          confidence: "explicit",
+          evidence: [{ provider: "rails-ai-context", kind: "rails_metadata", description: "belongs_to" }],
+        },
+      ],
+    };
+
+    const serviceImpact = computeImpact(graph, "service:Secrets::WriteVersion");
+    expect(serviceImpact.directCallers.map((n) => n.id)).toEqual([
+      "controller:Api::V1::SecretsController#create",
     ]);
-    expect(impact.transitiveCallers.map((n) => n.id)).toContain(
-      "controller:Api::V1::SecretsController#create"
-    );
-    expect(impact.relatedTests.map((n) => n.id)).toEqual([
+    expect(serviceImpact.transitiveCallers.map((n) => n.id)).toEqual([
+      "route:POST:/api/v1/secrets",
+    ]);
+    expect(serviceImpact.relatedTests.map((n) => n.id)).toEqual([
       "test:spec/requests/secrets_spec.rb",
+    ]);
+    expect(serviceImpact.dataDependents?.map((n) => n.id)).toEqual([
+      "model:VaultSecret",
+    ]);
+
+    const modelImpact = computeImpact(graph, "model:VaultSecret");
+    expect(modelImpact.directCallers).toEqual([]);
+    expect(modelImpact.transitiveCallers).toEqual([]);
+    expect(modelImpact.dataDependents?.map((n) => n.id).sort()).toEqual([
+      "model:AuditLog",
+      "service:Secrets::WriteVersion",
+      "table:vault_secrets",
     ]);
   });
 
-  it("builds ordered sequence steps from entry point", () => {
+  it("builds sequence steps over flow edges only and excludes data/schema links", () => {
     const graph = makeSampleGraph();
     const steps = buildSequenceSteps(graph, "route:POST:/api/v1/secrets");
-    expect(steps.map((s) => s.edgeId)).toEqual(["e1", "e2", "e3", "e4"]);
+    expect(steps.map((s) => s.edgeId)).toEqual(["e1", "e2"]);
     expect(steps[0]?.order).toBe(1);
   });
 

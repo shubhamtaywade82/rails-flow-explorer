@@ -18,6 +18,7 @@ const DATA_EDGE_KINDS = new Set<EdgeKind>([
   "depends_on",
 ]);
 const CALL_EDGE_KINDS = new Set<EdgeKind>(["routes_to", "calls", "enqueues", "includes"]);
+const FLOW_EDGE_KINDS = new Set<EdgeKind>(["routes_to", "calls", "enqueues"]);
 
 function filterGraph(
   graph: FeatureGraph,
@@ -76,13 +77,13 @@ export function sliceByMode(
   return graph;
 }
 
-/** Build ordered interaction steps for Sequence View from a FeatureGraph. */
+/** Build ordered inferred static-flow steps from entry point using flow edges only. */
 export function buildSequenceSteps(
   graph: FeatureGraph,
   startNodeId?: string
 ): SequenceStep[] {
   const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
-  const flowEdges = graph.edges.filter((edge) => edge.kind !== "tested_by");
+  const flowEdges = graph.edges.filter((edge) => FLOW_EDGE_KINDS.has(edge.kind));
   const rootId =
     startNodeId ?? graph.nodes.find((n) => n.kind === "route")?.id ?? graph.nodes[0]?.id;
   if (!rootId) return [];
@@ -154,6 +155,25 @@ function collectRelatedTests(
   return tests;
 }
 
+function collectDataDependents(
+  graph: FeatureGraph,
+  focusNodeId: string,
+  excludeIds: Set<string>,
+  nodeById: Map<string, GraphNode>
+): GraphNode[] {
+  const items: GraphNode[] = [];
+  const seen = new Set<string>();
+  for (const edge of graph.edges) {
+    if (!DATA_EDGE_KINDS.has(edge.kind)) continue;
+    const peerId = edge.source === focusNodeId ? edge.target : edge.target === focusNodeId ? edge.source : null;
+    if (!peerId || excludeIds.has(peerId) || seen.has(peerId)) continue;
+    seen.add(peerId);
+    const node = nodeById.get(peerId);
+    if (node) items.push(node);
+  }
+  return items;
+}
+
 function collectCallersForTargets(
   edges: GraphEdge[],
   targets: string[],
@@ -161,6 +181,7 @@ function collectCallersForTargets(
 ): string[] {
   const next: string[] = [];
   for (const edge of edges) {
+    if (!CALL_EDGE_KINDS.has(edge.kind)) continue;
     if (!targets.includes(edge.target) || visited.has(edge.source)) continue;
     visited.add(edge.source);
     next.push(edge.source);
@@ -168,7 +189,7 @@ function collectCallersForTargets(
   return next;
 }
 
-/** Compute upstream callers and related test nodes impacted by modifying focusNodeId. */
+/** Compute invocation callers, data/schema dependents, and related tests for focusNodeId. */
 export function computeImpact(
   graph: FeatureGraph,
   focusNodeId: string,
@@ -186,13 +207,15 @@ export function computeImpact(
     for (const id of frontier) bucket.add(id);
   }
 
+  const dataDependents = collectDataDependents(graph, focusNodeId, visited, nodeById);
   const relatedTests = collectRelatedTests(graph, visited, nodeById);
-  for (const testNode of relatedTests) visited.add(testNode.id);
+  for (const node of [...dataDependents, ...relatedTests]) visited.add(node.id);
 
   return {
     focusNodeId,
     directCallers: [...directIds].map((id) => nodeById.get(id)!).filter(Boolean),
     transitiveCallers: [...transitiveIds].map((id) => nodeById.get(id)!).filter(Boolean),
+    dataDependents,
     relatedTests,
     graph: filterGraph(graph, visited, graph.edges),
   };

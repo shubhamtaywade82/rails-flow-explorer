@@ -19,8 +19,9 @@ function SequenceToolbar(props: {
   return (
     <div className="sequence-toolbar">
       <div className="topbar-group">
-        <strong>Execution Sequence</strong>
+        <strong>Inferred Flow</strong>
         <span className="status-pill">{currentLabel}</span>
+        <span className="edge-tag">static inferred</span>
       </div>
       <div className="topbar-group">
         <button type="button" className="btn-secondary" aria-label="Previous step" disabled={props.activeIdx <= 0} onClick={props.onPrev}>

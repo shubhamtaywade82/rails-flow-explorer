@@ -37,6 +37,15 @@ async function runGit(repoPath: string, args: string[], fallback: string): Promi
   }
 }
 
+async function readGitSnapshot(repoPath: string): Promise<{ branch: string; revision: string }> {
+  const branch = await runGit(repoPath, ["rev-parse", "--abbrev-ref", "HEAD"], "local");
+  const headSha = await runGit(repoPath, ["rev-parse", "--short", "HEAD"], "working-tree");
+  const statusOut = await runGit(repoPath, ["status", "--porcelain"], "");
+  if (!statusOut) return { branch, revision: headSha };
+  const diffOut = await runGit(repoPath, ["diff", "HEAD"], "");
+  const dirtyHash = createHash("sha256").update(`${statusOut}\n${diffOut}`).digest("hex").slice(0, 8);
+  return { branch, revision: `${headSha}+dirty.${dirtyHash}` };
+}
 async function assertRailsRepo(repoPath: string): Promise<string> {
   const real = await realpath(repoPath);
   try {
@@ -56,19 +65,33 @@ export class RepoService {
   async registerRepo(inputPath: string, customName?: string): Promise<RepoRecord> {
     const resolved = await assertRailsRepo(inputPath);
     const existing = this.cache.listRepos().find((r) => r.path === resolved);
-    const branch = await runGit(resolved, ["rev-parse", "--abbrev-ref", "HEAD"], "local");
-    const revision = await runGit(resolved, ["rev-parse", "--short", "HEAD"], "working-tree");
+    const snapshot = await readGitSnapshot(resolved);
     const id = existing?.id ?? createHash("sha256").update(resolved).digest("hex").slice(0, 12);
     const record: RepoRecord = {
       id,
       name: customName?.trim() || path.basename(resolved),
       path: resolved,
-      branch,
-      revision,
+      branch: snapshot.branch,
+      revision: snapshot.revision,
       updatedAt: new Date().toISOString(),
     };
     this.cache.upsertRepo(record);
     return record;
+  }
+
+  private async syncSnapshot(repo: RepoRecord): Promise<RepoRecord> {
+    const snapshot = await readGitSnapshot(repo.path);
+    if (snapshot.branch === repo.branch && snapshot.revision === repo.revision) {
+      return repo;
+    }
+    const updated: RepoRecord = {
+      ...repo,
+      branch: snapshot.branch,
+      revision: snapshot.revision,
+      updatedAt: new Date().toISOString(),
+    };
+    this.cache.upsertRepo(updated);
+    return updated;
   }
 
   listRepos(): RepoRecord[] {
@@ -91,8 +114,9 @@ export class RepoService {
     sequenceSteps: ReturnType<typeof buildSequenceSteps>;
     impact: ReturnType<typeof computeImpact> | null;
   }> {
-    const repo = this.cache.getRepo(options.repoId);
-    if (!repo) throw new RepoValidationError(`Unknown repository id: ${options.repoId}`);
+    const stored = this.cache.getRepo(options.repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${options.repoId}`);
+    const repo = await this.syncSnapshot(stored);
 
     const cleanQuery = options.query.trim() || "routes";
     let baseGraph = options.refresh
@@ -117,14 +141,26 @@ export class RepoService {
   }
 
   async findPath(repoId: string, query: string, sourceId: string, targetId: string): Promise<string[]> {
-    const repo = this.cache.getRepo(repoId);
-    if (!repo) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    const repo = await this.syncSnapshot(stored);
     const baseGraph = this.cache.getGraph(repo.id, query, repo.revision);
     if (!baseGraph) return [];
     return findShortestPath(baseGraph, sourceId, targetId);
   }
 
-  reindexRepo(repoId: string): void {
+  async reindexRepo(repoId: string): Promise<RepoRecord> {
+    const repo = this.cache.getRepo(repoId);
+    if (!repo) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     this.cache.invalidateRepo(repoId);
+    const snapshot = await readGitSnapshot(repo.path);
+    const updated: RepoRecord = {
+      ...repo,
+      branch: snapshot.branch,
+      revision: snapshot.revision,
+      updatedAt: new Date().toISOString(),
+    };
+    this.cache.upsertRepo(updated);
+    return updated;
   }
 }

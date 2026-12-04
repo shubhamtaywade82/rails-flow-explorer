@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-005",
+  "title": "P0/P1 Security, Snapshot Freshness, and Graph Semantics",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Restrict impact callers to invocation edges and sequence steps to flow edges",
+      "description": "Update computeImpact and buildSequenceSteps in graph-core to separate invocation callers from dataDependents and exclude schema edges from sequence steps.",
+      "acceptanceCriteria": ["ACC-001"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/graph-core/src/schema.ts",
+        "packages/graph-core/src/traversal.ts",
+        "packages/graph-core/test/graph-core.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/graph-core", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Refresh Git revision/dirty fingerprint on reindex and harden source bounds",
+      "description": "Update RepoService reindex/explore snapshot resolution, harden sourceReader limits and sensitive patterns, and remove personal default repo fallback in index.ts.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "apps/server/src/index.ts",
+        "apps/server/src/routes/api.ts",
+        "apps/server/src/services/cacheStore.ts",
+        "apps/server/src/services/repoService.ts",
+        "apps/server/src/services/sourceReader.ts",
+        "apps/server/test/server.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Add CORS allowlist, local session token guard, and web flow/impact UI labels",
+      "description": "Replace permissive CORS with explicit dev allowlist and X-RFE-Token check via /api/session, wire client token handshake, and update SequencePanel/ImpactPanel labels.",
+      "acceptanceCriteria": ["ACC-001", "ACC-004"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "apps/server/src/app.ts",
+        "apps/server/src/routes/api.ts",
+        "apps/server/test/server.test.ts",
+        "apps/web/src/api/client.ts",
+        "apps/web/src/components/FlowCanvas.tsx",
+        "apps/web/src/components/SequencePanel.tsx",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Server builds and depends on updated graph-core ImpactReport contract" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "API routes and web client build on updated RepoService and session auth contract" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003"]]
+}

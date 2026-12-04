@@ -1,12 +1,16 @@
+import { execFile } from "node:child_process";
 import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 import { buildApp } from "../src/app.js";
 import { CacheStore } from "../src/services/cacheStore.js";
 import { resolveScanRoot } from "../src/services/repoScanner.js";
 import { SourceAccessError, readRepositorySource } from "../src/services/sourceReader.js";
+
+const execFileAsync = promisify(execFile);
 
 function makeGraph(repoPath: string, query: string): FeatureGraph {
   return {
@@ -105,9 +109,14 @@ describe("apps/server", () => {
       },
     });
 
+    const sessionRes = await app.inject({ method: "GET", url: "/api/session" });
+    const { token } = sessionRes.json() as { token: string };
+    const auth = { "x-rfe-token": token };
+
     const registerRes = await app.inject({
       method: "POST",
       url: "/api/repos",
+      headers: auth,
       payload: { path: repoDir, name: "sample-rails" },
     });
     expect(registerRes.statusCode).toBe(201);
@@ -117,6 +126,7 @@ describe("apps/server", () => {
     const graphRes1 = await app.inject({
       method: "GET",
       url: `/api/repos/${repo.id}/graph?q=checkout&mode=feature_flow`,
+      headers: auth,
     });
     expect(graphRes1.statusCode).toBe(200);
     expect(graphRes1.json().graph.nodes).toHaveLength(2);
@@ -126,6 +136,7 @@ describe("apps/server", () => {
     const graphRes2 = await app.inject({
       method: "GET",
       url: `/api/repos/${repo.id}/graph?q=checkout&mode=feature_flow`,
+      headers: auth,
     });
     expect(graphRes2.statusCode).toBe(200);
     expect(fetchCalls).toBe(1);
@@ -133,6 +144,7 @@ describe("apps/server", () => {
     const sourceOk = await app.inject({
       method: "GET",
       url: `/api/repos/${repo.id}/source?file=app/services/checkout_service.rb&startLine=1&endLine=2`,
+      headers: auth,
     });
     expect(sourceOk.statusCode).toBe(200);
     expect(sourceOk.json().lines).toHaveLength(2);
@@ -140,6 +152,7 @@ describe("apps/server", () => {
     const sourceForbidden = await app.inject({
       method: "GET",
       url: `/api/repos/${repo.id}/source?file=.env`,
+      headers: auth,
     });
     expect(sourceForbidden.statusCode).toBe(403);
 
@@ -158,11 +171,16 @@ describe("apps/server", () => {
     expect(await resolveScanRoot("~")).toBe(os.homedir());
 
     const app = await buildApp({ cache });
-    await app.inject({ method: "POST", url: "/api/repos", payload: { path: repoDir } });
+    const sessionRes = await app.inject({ method: "GET", url: "/api/session" });
+    const { token } = sessionRes.json() as { token: string };
+    const auth = { "x-rfe-token": token };
+
+    await app.inject({ method: "POST", url: "/api/repos", headers: auth, payload: { path: repoDir } });
 
     const discoverRes = await app.inject({
       method: "GET",
       url: `/api/repos/discover?root=${encodeURIComponent(tempDir)}`,
+      headers: auth,
     });
     expect(discoverRes.statusCode).toBe(200);
     const { discovered } = discoverRes.json() as {
@@ -175,8 +193,121 @@ describe("apps/server", () => {
     const rootBlocked = await app.inject({
       method: "GET",
       url: "/api/repos/discover?root=/",
+      headers: auth,
     });
     expect(rootBlocked.statusCode).toBe(403);
+
+    await app.close();
+  });
+
+  it("enforces source file limits, binary/directory rejection, and extended secret paths", async () => {
+    await mkdir(path.join(repoDir, ".bundle"), { recursive: true });
+    await mkdir(path.join(repoDir, ".ssh"), { recursive: true });
+    await writeFile(path.join(repoDir, ".envrc"), "export SECRET=1\n");
+    await writeFile(path.join(repoDir, ".npmrc"), "//registry/:_authToken=123\n");
+    await writeFile(path.join(repoDir, ".bundle/config"), "BUNDLE_GEMS: x\n");
+    await writeFile(path.join(repoDir, ".ssh/id_rsa"), "private\n");
+    await writeFile(path.join(repoDir, "config/secrets.yml"), "production:\n  secret_key_base: x\n");
+    await writeFile(path.join(repoDir, "app/services/blob.bin"), Buffer.from([0x61, 0x00, 0x62]));
+    await writeFile(path.join(repoDir, "app/services/huge.rb"), "x".repeat(600 * 1024));
+    await writeFile(
+      path.join(repoDir, "app/services/many_lines.rb"),
+      Array.from({ length: 450 }, (_, i) => `# line ${i + 1}`).join("\n")
+    );
+
+    for (const secret of [".envrc", ".npmrc", ".bundle/config", ".ssh/id_rsa", "config/secrets.yml", "app/services", "app/services/blob.bin", "app/services/huge.rb"]) {
+      await expect(readRepositorySource(repoDir, secret)).rejects.toThrow(SourceAccessError);
+    }
+
+    const capped = await readRepositorySource(repoDir, "app/services/many_lines.rb", 1, 450);
+    expect(capped.lines.length).toBeLessThanOrEqual(400);
+  });
+
+  it("refreshes Git revision and dirty working-tree fingerprint on reindex and new commits", async () => {
+    await execFileAsync("git", ["init"], { cwd: repoDir });
+    await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: repoDir });
+    await execFileAsync("git", ["config", "user.name", "Test"], { cwd: repoDir });
+    await writeFile(path.join(repoDir, ".gitignore"), ".env\nconfig/master.key\nescape.rb\n");
+    await execFileAsync("git", ["add", "Gemfile", "config/routes.rb", "app/services/checkout_service.rb", ".gitignore"], { cwd: repoDir });
+    await execFileAsync("git", ["commit", "-m", "initial"], { cwd: repoDir });
+
+    const seenRevisions: string[] = [];
+    const app = await buildApp({
+      cache,
+      fetchGraph: async ({ repository, revision, query }) => {
+        seenRevisions.push(revision);
+        return { ...makeGraph(repository, query), revision };
+      },
+    });
+    const sessionRes = await app.inject({ method: "GET", url: "/api/session" });
+    const { token } = sessionRes.json() as { token: string };
+    const auth = { "x-rfe-token": token };
+
+    const regRes = await app.inject({ method: "POST", url: "/api/repos", headers: auth, payload: { path: repoDir } });
+    const repo = regRes.json() as { id: string; revision: string };
+    expect(repo.revision).not.toContain("dirty");
+
+    await app.inject({ method: "GET", url: `/api/repos/${repo.id}/graph?q=checkout`, headers: auth });
+    await writeFile(path.join(repoDir, "app/services/checkout_service.rb"), "# modified\nclass CheckoutService; end\n");
+
+    const reindexDirty = await app.inject({ method: "POST", url: `/api/repos/${repo.id}/reindex`, headers: auth });
+    expect(reindexDirty.statusCode).toBe(200);
+    const dirtyRev = (reindexDirty.json() as { revision: string }).revision;
+    expect(dirtyRev).toContain("+dirty.");
+
+    const graphDirty = await app.inject({ method: "GET", url: `/api/repos/${repo.id}/graph?q=checkout`, headers: auth });
+    expect((graphDirty.json() as { graph: FeatureGraph }).graph.revision).toBe(dirtyRev);
+
+    await execFileAsync("git", ["add", "app/services/checkout_service.rb"], { cwd: repoDir });
+    await execFileAsync("git", ["commit", "-m", "update service"], { cwd: repoDir });
+
+    const reindexClean = await app.inject({ method: "POST", url: `/api/repos/${repo.id}/reindex`, headers: auth });
+    const newCleanRev = (reindexClean.json() as { revision: string }).revision;
+    expect(newCleanRev).not.toContain("dirty");
+    expect(newCleanRev).not.toBe(repo.revision);
+    expect(seenRevisions.at(-1)).toBe(dirtyRev);
+
+    await app.close();
+  });
+
+  it("blocks untrusted CORS origins and requires valid session tokens on API routes", async () => {
+    const app = await buildApp({ cache, apiToken: "secret-session-token" });
+
+    expect((await app.inject({ method: "GET", url: "/api/health" })).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/api/repos" })).statusCode).toBe(401);
+    expect((await app.inject({ method: "POST", url: "/api/repos", payload: { path: repoDir } })).statusCode).toBe(401);
+
+    const evilSession = await app.inject({
+      method: "GET",
+      url: "/api/session",
+      headers: { origin: "https://evil.example" },
+    });
+    expect(evilSession.statusCode).toBe(403);
+    expect(evilSession.headers["access-control-allow-origin"]).toBeUndefined();
+
+    const evilRepos = await app.inject({
+      method: "GET",
+      url: "/api/repos",
+      headers: { origin: "https://evil.example", "x-rfe-token": "secret-session-token" },
+    });
+    expect(evilRepos.statusCode).toBe(403);
+
+    const okSession = await app.inject({
+      method: "GET",
+      url: "/api/session",
+      headers: { origin: "http://127.0.0.1:5173" },
+    });
+    expect(okSession.statusCode).toBe(200);
+    expect(okSession.headers["cache-control"]).toBe("no-store");
+    expect(okSession.headers["access-control-allow-origin"]).toBe("http://127.0.0.1:5173");
+    const { token } = okSession.json() as { token: string };
+
+    const okRepos = await app.inject({
+      method: "GET",
+      url: "/api/repos",
+      headers: { origin: "http://127.0.0.1:5173", "x-rfe-token": token },
+    });
+    expect(okRepos.statusCode).toBe(200);
 
     await app.close();
   });

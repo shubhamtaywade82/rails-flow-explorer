@@ -26,10 +26,14 @@ describe.skipIf(!existsSync(path.join(SENTINEL_VAULT_PATH, "config/routes.rb")))
 
     it("indexes secret feature from sentinel-vault and serves verified source slices", async () => {
       const app = await buildApp({ cache });
+      const session = await app.inject({ method: "GET", url: "/api/session" });
+      const { token } = session.json() as { token: string };
+      const auth = { "x-rfe-token": token };
 
       const reg = await app.inject({
         method: "POST",
         url: "/api/repos",
+        headers: auth,
         payload: { path: SENTINEL_VAULT_PATH },
       });
       expect(reg.statusCode).toBe(201);
@@ -39,6 +43,7 @@ describe.skipIf(!existsSync(path.join(SENTINEL_VAULT_PATH, "config/routes.rb")))
       const graphRes = await app.inject({
         method: "GET",
         url: `/api/repos/${repo.id}/graph?q=secret&mode=feature_flow`,
+        headers: auth,
       });
       expect(graphRes.statusCode).toBe(200);
       const body = graphRes.json() as {
@@ -79,6 +84,7 @@ describe.skipIf(!existsSync(path.join(SENTINEL_VAULT_PATH, "config/routes.rb")))
       const srcOk = await app.inject({
         method: "GET",
         url: `/api/repos/${repo.id}/source?file=app/controllers/api/v1/secrets_controller.rb&startLine=1&endLine=15`,
+        headers: auth,
       });
       expect(srcOk.statusCode).toBe(200);
       expect(srcOk.json().lines.length).toBeGreaterThan(5);
@@ -86,6 +92,7 @@ describe.skipIf(!existsSync(path.join(SENTINEL_VAULT_PATH, "config/routes.rb")))
       const srcBlocked = await app.inject({
         method: "GET",
         url: `/api/repos/${repo.id}/source?file=.env`,
+        headers: auth,
       });
       expect(srcBlocked.statusCode).toBe(403);
 

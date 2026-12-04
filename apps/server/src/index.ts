@@ -13,10 +13,9 @@ const port = Number(process.env.PORT ?? 4310);
 
 async function start(): Promise<void> {
   const cache = new CacheStore(dbPath);
-  const defaultRepo =
-    process.env.RFE_DEFAULT_REPO ?? "/home/nemesis/projects/developer-tools/sentinel-vault";
+  const defaultRepo = process.env.RFE_DEFAULT_REPO?.trim();
 
-  if (existsSync(path.join(defaultRepo, "config/routes.rb"))) {
+  if (defaultRepo && existsSync(path.join(defaultRepo, "config/routes.rb"))) {
     const repoService = new RepoService(cache, exploreRailsFeature);
     await repoService.registerRepo(defaultRepo);
   }
