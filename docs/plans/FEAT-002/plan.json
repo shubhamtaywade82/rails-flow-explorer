@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-002",
+  "title": "Responsive & Advanced Workbench UI/UX",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Upgrade design tokens, responsive shell, TopBar, and ModeBar focus controls",
+      "description": "Add CSS custom property tokens for dark and light themes, responsive breakpoints with collapsible Filter and Inspector drawers, streamlined TopBar with Add Repo popover, quick-query presets, safe Reindex error handling, and clearable focusNodeId pill in the ModeBar.",
+      "acceptanceCriteria": ["ACC-001"],
+      "dependencies": [],
+      "likelyFiles": [
+        "apps/web/index.html",
+        "apps/web/src/styles.css",
+        "apps/web/src/hooks/useWorkbenchData.ts",
+        "apps/web/src/components/TopBar.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Upgrade dagreLayout and FlowCanvas with 15-kind nodes, dimming, HUD, and Impact card",
+      "description": "Support LR/TB layout direction, dynamic node height sizing, neighbor/path dimming, all 15 NodeKind colors and Lucide icons, keyboard-accessible node cards, dark/light React Flow Controls and MiniMap, Confidence legend, Fit View HUD, and interactive ImpactReport summary card.",
+      "acceptanceCriteria": ["ACC-002"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "apps/web/src/layout/dagreLayout.ts",
+        "apps/web/src/components/FlowCanvas.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Enhance FilterSidebar and SequencePanel interactions",
+      "description": "Add 4-metric telemetry, symbol quick-jump filter, kind counts with All/Only toggles, confidence swatches, Call Path Finder swap/clear/breadcrumb/no-path feedback, and SequencePanel step-by-step Prev/Next timeline navigation.",
+      "acceptanceCriteria": ["ACC-003"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "apps/web/src/components/FilterSidebar.tsx",
+        "apps/web/src/components/SequencePanel.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "Upgrade InspectorDrawer with Overview, Source Copy/Highlight, Readable Relationships, and Evidence Jump",
+      "description": "Add Workbench Overview when no selection is active, readable edge headers, Focus Call Graph and drawer close actions, Source copy button with line-range badge and Ruby token styling, readable Relationships with empty states, and Evidence file/line jump loading.",
+      "acceptanceCriteria": ["ACC-004"],
+      "dependencies": ["TASK-003"],
+      "likelyFiles": [
+        "apps/web/src/components/InspectorDrawer.tsx",
+        "apps/web/src/hooks/useWorkbenchData.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "FlowCanvas uses theme tokens and layout state from shell" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Sidebar and SequencePanel share kind colors and selection state" },
+    { "from": "TASK-003", "to": "TASK-004", "reason": "InspectorDrawer builds on graph selection, impact, and navigation state" }
+  ],
+  "verticalSlices": [
+    ["TASK-001"],
+    ["TASK-002"],
+    ["TASK-003", "TASK-004"]
+  ]
+}

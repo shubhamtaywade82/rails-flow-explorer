@@ -8,63 +8,121 @@ import type {
 } from "@rails-flow-explorer/graph-core";
 import { MarkerType, type Edge, type Node } from "@xyflow/react";
 
+export type LayoutDirection = "LR" | "TB";
+
 export interface RailsNodeData extends Record<string, unknown> {
   node: GraphNode;
   isHighlighted: boolean;
   isSelected: boolean;
+  isDimmed: boolean;
+  direction: LayoutDirection;
 }
 
-const NODE_WIDTH = 230;
-const NODE_HEIGHT = 72;
+export const NODE_KIND_META: Record<NodeKind, { label: string; color: string }> = {
+  route: { label: "Route", color: "#38bdf8" },
+  middleware: { label: "Middleware", color: "#64748b" },
+  controller: { label: "Controller", color: "#818cf8" },
+  callback: { label: "Callback", color: "#fb923c" },
+  service: { label: "Service", color: "#f59e0b" },
+  concern: { label: "Concern", color: "#2dd4bf" },
+  model: { label: "Model", color: "#34d399" },
+  job: { label: "Job", color: "#c084fc" },
+  mailer: { label: "Mailer", color: "#f472b6" },
+  event: { label: "Event", color: "#0ea5e9" },
+  external_api: { label: "External API", color: "#fb7185" },
+  database_table: { label: "Database Table", color: "#10b981" },
+  test: { label: "Test", color: "#94a3b8" },
+  method: { label: "Method", color: "#60a5fa" },
+  file: { label: "File", color: "#cbd5e1" },
+};
 
-const EDGE_COLORS: Record<ConfidenceLevel, string> = {
+export const EDGE_COLORS: Record<ConfidenceLevel, string> = {
   explicit: "#60a5fa",
   inferred: "#f59e0b",
   observed: "#34d399",
 };
 
-function makeDagreGraph(nodes: GraphNode[], edges: GraphEdge[]): dagre.graphlib.Graph {
+const NODE_WIDTH = 248;
+
+function estimateNodeHeight(node: GraphNode): number {
+  let height = 58;
+  if (node.file) height += 18;
+  if (node.metadata.table || node.metadata.actions || node.metadata.verb) height += 22;
+  return height;
+}
+
+function collectFocusSet(
+  edges: GraphEdge[],
+  highlighted: Set<string>,
+  selectedNodeId?: string
+): Set<string> | null {
+  if (highlighted.size > 0) return highlighted;
+  if (!selectedNodeId) return null;
+  const set = new Set<string>([selectedNodeId]);
+  for (const edge of edges) {
+    if (edge.source === selectedNodeId) set.add(edge.target);
+    if (edge.target === selectedNodeId) set.add(edge.source);
+  }
+  return set;
+}
+
+function makeDagreGraph(
+  nodes: GraphNode[],
+  edges: GraphEdge[],
+  direction: LayoutDirection
+): dagre.graphlib.Graph {
   const g = new dagre.graphlib.Graph();
   g.setDefaultEdgeLabel(() => ({}));
-  g.setGraph({ rankdir: "LR", nodesep: 42, ranksep: 90 });
-  for (const node of nodes) g.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
+  g.setGraph({ rankdir: direction, nodesep: 40, ranksep: 86 });
+  for (const node of nodes) {
+    g.setNode(node.id, { width: NODE_WIDTH, height: estimateNodeHeight(node) });
+  }
   for (const edge of edges) g.setEdge(edge.source, edge.target);
   dagre.layout(g);
   return g;
 }
 
-function toFlowNode(
-  node: GraphNode,
-  layout: dagre.graphlib.Graph,
-  highlighted: Set<string>,
-  selectedNodeId?: string
-): Node<RailsNodeData> {
+function toFlowNode(options: {
+  node: GraphNode;
+  layout: dagre.graphlib.Graph;
+  highlighted: Set<string>;
+  focusSet: Set<string> | null;
+  direction: LayoutDirection;
+  selectedNodeId?: string;
+}): Node<RailsNodeData> {
+  const { node, layout, highlighted, focusSet, direction, selectedNodeId } = options;
   const pos = layout.node(node.id);
+  const height = estimateNodeHeight(node);
+  const isHighlighted = highlighted.has(node.id);
+  const isSelected = selectedNodeId === node.id;
+  const isDimmed = Boolean(focusSet && !focusSet.has(node.id) && !isSelected);
   return {
     id: node.id,
     type: "railsNode",
-    position: { x: (pos?.x ?? 0) - NODE_WIDTH / 2, y: (pos?.y ?? 0) - NODE_HEIGHT / 2 },
-    data: {
-      node,
-      isHighlighted: highlighted.has(node.id),
-      isSelected: selectedNodeId === node.id,
-    },
+    position: { x: (pos?.x ?? 0) - NODE_WIDTH / 2, y: (pos?.y ?? 0) - height / 2 },
+    data: { node, isHighlighted, isSelected, isDimmed, direction },
   };
 }
 
-function toFlowEdge(edge: GraphEdge, highlighted: Set<string>): Edge {
+function toFlowEdge(
+  edge: GraphEdge,
+  highlighted: Set<string>,
+  focusSet: Set<string> | null
+): Edge {
   const stroke = EDGE_COLORS[edge.confidence];
   const inPath = highlighted.has(edge.source) && highlighted.has(edge.target);
+  const dimmed = Boolean(focusSet && (!focusSet.has(edge.source) || !focusSet.has(edge.target)));
   return {
     id: edge.id,
     source: edge.source,
     target: edge.target,
     label: edge.kind,
     animated: edge.confidence === "observed" || inPath,
-    markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
+    markerEnd: { type: MarkerType.ArrowClosed, color: inPath ? "#f43f5e" : stroke },
     style: {
       stroke: inPath ? "#f43f5e" : stroke,
       strokeWidth: inPath ? 2.8 : 1.7,
+      opacity: dimmed && !inPath ? 0.2 : 1,
       strokeDasharray: edge.confidence === "inferred" ? "6 4" : undefined,
     },
     data: { edge },
@@ -78,7 +136,9 @@ export function buildFlowLayout(options: {
   visibleConfidence: Set<ConfidenceLevel>;
   highlightedNodeIds: Set<string>;
   selectedNodeId?: string;
+  direction?: LayoutDirection;
 }): { nodes: Node<RailsNodeData>[]; edges: Edge[] } {
+  const direction = options.direction ?? "LR";
   const visibleNodes = options.graph.nodes.filter((n) => options.visibleKinds.has(n.kind));
   const nodeIds = new Set(visibleNodes.map((n) => n.id));
   const visibleEdges = options.graph.edges.filter(
@@ -87,11 +147,19 @@ export function buildFlowLayout(options: {
       nodeIds.has(e.target) &&
       options.visibleConfidence.has(e.confidence)
   );
-  const layout = makeDagreGraph(visibleNodes, visibleEdges);
+  const focusSet = collectFocusSet(visibleEdges, options.highlightedNodeIds, options.selectedNodeId);
+  const layout = makeDagreGraph(visibleNodes, visibleEdges, direction);
   return {
-    nodes: visibleNodes.map((n) =>
-      toFlowNode(n, layout, options.highlightedNodeIds, options.selectedNodeId)
+    nodes: visibleNodes.map((node) =>
+      toFlowNode({
+        node,
+        layout,
+        highlighted: options.highlightedNodeIds,
+        focusSet,
+        direction,
+        ...(options.selectedNodeId ? { selectedNodeId: options.selectedNodeId } : {}),
+      })
     ),
-    edges: visibleEdges.map((e) => toFlowEdge(e, options.highlightedNodeIds)),
+    edges: visibleEdges.map((e) => toFlowEdge(e, options.highlightedNodeIds, focusSet)),
   };
 }

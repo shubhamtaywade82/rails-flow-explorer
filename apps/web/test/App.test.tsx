@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.js";
 
 const MOCK_REPOS = {
@@ -90,6 +90,11 @@ const MOCK_SOURCE = {
 };
 
 describe("Rails Flow Explorer UI", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
   it("loads repository, renders modes, switches to Sequence View, and inspects node source", async () => {
     const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -110,8 +115,9 @@ describe("Rails Flow Explorer UI", () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getAllByText("POST /api/v1/secrets").length).toBeGreaterThan(0);
-      expect(screen.getAllByText("Secrets::WriteVersion").length).toBeGreaterThan(0);
+      expect(
+        screen.getAllByText("Secrets::WriteVersion").some((el) => el.classList.contains("rails-node-label"))
+      ).toBe(true);
     });
 
     const nodeLabel = screen
@@ -129,5 +135,289 @@ describe("Rails Flow Explorer UI", () => {
     });
 
     vi.unstubAllGlobals();
+  });
+
+  it("supports theme toggle, collapsible drawers, Add Repo popover, focus clearing, and safe reindex", async () => {
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/repos/repo-1/reindex") && init?.method === "POST") {
+        return new Response(JSON.stringify({ error: "Reindex failed" }), { status: 500 });
+      }
+      if (url.includes("/api/repos/repo-1/source")) {
+        return new Response(JSON.stringify(MOCK_SOURCE), { status: 200 });
+      }
+      if (url.includes("/api/repos/repo-1/graph")) {
+        return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
+      }
+      if (url.endsWith("/api/repos") && init?.method === "POST") {
+        return new Response(
+          JSON.stringify({
+            id: "repo-2",
+            name: "demo-app",
+            path: "/repos/demo-app",
+            branch: "main",
+            revision: "def5678",
+            updatedAt: "2026-12-04T01:00:00.000Z",
+          }),
+          { status: 201 }
+        );
+      }
+      if (url.endsWith("/api/repos")) {
+        return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchSpy);
+    localStorage.clear();
+
+    render(<App />);
+    await waitFor(() => {
+      expect(
+        screen.getAllByText("Secrets::WriteVersion").some((el) => el.classList.contains("rails-node-label"))
+      ).toBe(true);
+    });
+
+    const workbench = document.querySelector(".workbench");
+    expect(workbench?.getAttribute("data-theme")).toBe("dark");
+
+    const themeBtn = screen.getByRole("button", { name: "Toggle theme" });
+    fireEvent.click(themeBtn);
+    expect(workbench?.getAttribute("data-theme")).toBe("light");
+
+    const filtersToggle = screen.getByRole("button", { name: "Toggle filters" });
+    fireEvent.click(filtersToggle);
+    expect(filtersToggle).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Repo" }));
+    fireEvent.change(screen.getByPlaceholderText("/path/to/rails-app"), {
+      target: { value: "/repos/demo-app" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    await waitFor(() => {
+      expect(screen.getByRole("option", { name: /demo-app/ })).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText("Repository"), { target: { value: "repo-1" } });
+    await waitFor(() => {
+      const nodeLabel = screen
+        .getAllByText("Secrets::WriteVersion")
+        .find((el) => el.classList.contains("rails-node-label"));
+      expect(nodeLabel).toBeDefined();
+    });
+    const nodeLabel = screen
+      .getAllByText("Secrets::WriteVersion")
+      .find((el) => el.classList.contains("rails-node-label"));
+    fireEvent.click(nodeLabel!);
+    fireEvent.click(screen.getByRole("button", { name: "Analyze Impact" }));
+    await waitFor(() => {
+      expect(screen.getByText(/Focused: Secrets::WriteVersion/)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Clear focus" }));
+    expect(screen.queryByText(/Focused: Secrets::WriteVersion/)).not.toBeInTheDocument();
+
+    const reindexBtn = screen.getByRole("button", { name: "Reindex" });
+    await waitFor(() => expect(reindexBtn).not.toBeDisabled());
+    fireEvent.click(reindexBtn);
+    await waitFor(() => {
+      expect(screen.getByText("Reindex failed")).toBeInTheDocument();
+    });
+  });
+
+  it("renders 15-kind badges, dims unrelated nodes, toggles LR/TB layout, and shows Impact Blast Radius", async () => {
+    const graphWithThird = {
+      ...MOCK_GRAPH_RESPONSE,
+      graph: {
+        ...MOCK_GRAPH_RESPONSE.graph,
+        nodes: [
+          ...MOCK_GRAPH_RESPONSE.graph.nodes,
+          {
+            id: "table:vault_secrets",
+            kind: "database_table",
+            label: "vault_secrets",
+            file: "db/schema.rb",
+            metadata: {},
+            evidence: [],
+          },
+        ],
+      },
+      impact: {
+        focusNodeId: "service:Secrets::WriteVersion",
+        directCallers: [MOCK_GRAPH_RESPONSE.graph.nodes[0]],
+        transitiveCallers: [],
+        relatedTests: [
+          {
+            id: "test:spec/services/write_version_spec.rb",
+            kind: "test",
+            label: "spec/services/write_version_spec.rb",
+            file: "spec/services/write_version_spec.rb",
+            metadata: {},
+            evidence: [],
+          },
+        ],
+        graph: MOCK_GRAPH_RESPONSE.graph,
+      },
+    };
+
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/repos/repo-1/source")) {
+        return new Response(JSON.stringify(MOCK_SOURCE), { status: 200 });
+      }
+      if (url.includes("/api/repos/repo-1/graph")) {
+        return new Response(JSON.stringify(graphWithThird), { status: 200 });
+      }
+      if (url.endsWith("/api/repos")) {
+        return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchSpy);
+    render(<App />);
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText("vault_secrets").some((el) => el.classList.contains("rails-node-label"))
+      ).toBe(true);
+    });
+
+    expect(screen.getAllByText("Database Table").length).toBeGreaterThan(0);
+
+    const layoutBtn = screen.getByRole("button", { name: "Toggle layout direction" });
+    expect(layoutBtn).toHaveTextContent("LR");
+    fireEvent.click(layoutBtn);
+    expect(layoutBtn).toHaveTextContent("TB");
+    expect(screen.getByRole("button", { name: "Fit Graph" })).toBeInTheDocument();
+
+    const targetLabel = screen
+      .getAllByText("Secrets::WriteVersion")
+      .find((el) => el.classList.contains("rails-node-label"));
+    fireEvent.click(targetLabel!);
+
+    const unrelatedNode = screen
+      .getAllByText("vault_secrets")
+      .find((el) => el.classList.contains("rails-node-label"))
+      ?.closest(".rails-node");
+    expect(unrelatedNode).toHaveClass("is-dimmed");
+
+    expect(screen.getByText("Impact Blast Radius")).toBeInTheDocument();
+    expect(screen.getByText(/Direct Callers/i)).toBeInTheDocument();
+    expect(screen.getByText("spec/services/write_version_spec.rb")).toBeInTheDocument();
+  });
+
+  it("supports symbol quick-jump, Only/All component filters, path swap/feedback, and sequence stepper", async () => {
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/repos/repo-1/path")) {
+        return new Response(JSON.stringify({ path: [] }), { status: 200 });
+      }
+      if (url.includes("/api/repos/repo-1/source")) {
+        return new Response(JSON.stringify(MOCK_SOURCE), { status: 200 });
+      }
+      if (url.includes("/api/repos/repo-1/graph")) {
+        return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
+      }
+      if (url.endsWith("/api/repos")) {
+        return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchSpy);
+    render(<App />);
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText("Secrets::WriteVersion").some((el) => el.classList.contains("rails-node-label"))
+      ).toBe(true);
+    });
+
+    const symbolInput = screen.getByLabelText("Filter symbols in graph");
+    fireEvent.change(symbolInput, { target: { value: "WriteVersion" } });
+    fireEvent.click(screen.getByRole("button", { name: /Jump to Secrets::WriteVersion/ }));
+    await waitFor(() => {
+      expect(screen.getByText("module Secrets")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Only Service" }));
+    expect(
+      screen.getAllByText("POST /api/v1/secrets").find((el) => el.classList.contains("rails-node-label"))
+    ).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(
+      screen.getAllByText("POST /api/v1/secrets").find((el) => el.classList.contains("rails-node-label"))
+    ).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText("Path start symbol"), {
+      target: { value: "route:POST:/api/v1/secrets" },
+    });
+    fireEvent.change(screen.getByLabelText("Path target symbol"), {
+      target: { value: "service:Secrets::WriteVersion" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Swap path symbols" }));
+    expect(screen.getByLabelText("Path start symbol")).toHaveValue("service:Secrets::WriteVersion");
+    fireEvent.click(screen.getByRole("button", { name: "Highlight Path" }));
+    await waitFor(() => {
+      expect(screen.getByText(/No directed path found/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Sequence View" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Next step" })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    expect(screen.getByText("Step 1 of 1")).toBeInTheDocument();
+  });
+
+  it("renders inspector overview, readable relationships, source copy, and evidence file jump", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/repos/repo-1/source")) {
+        return new Response(JSON.stringify(MOCK_SOURCE), { status: 200 });
+      }
+      if (url.includes("/api/repos/repo-1/graph")) {
+        return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
+      }
+      if (url.endsWith("/api/repos")) {
+        return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchSpy);
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Graph Overview")).toBeInTheDocument();
+      expect(screen.getByText("Key Entrypoints")).toBeInTheDocument();
+    });
+
+    const nodeLabel = screen
+      .getAllByText("Secrets::WriteVersion")
+      .find((el) => el.classList.contains("rails-node-label"));
+    fireEvent.click(nodeLabel!);
+
+    await waitFor(() => {
+      expect(screen.getByText("L1–3 / 3")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy source" }));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith("module Secrets\n  module WriteVersion\n  end");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "relationships" }));
+    expect(screen.getByText("No outgoing dependencies.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /calls ← POST \/api\/v1\/secrets/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "evidence" }));
+    fireEvent.click(screen.getByRole("button", { name: /Open app\/services\/secrets\/write_version\.rb/ }));
+    await waitFor(() => {
+      expect(screen.getByText("L1–3 / 3")).toBeInTheDocument();
+    });
   });
 });
