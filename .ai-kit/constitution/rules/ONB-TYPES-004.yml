@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: ONB-TYPES-004
+title: TypeScript compiler option noImplicitOverride is enabled
+statement: TypeScript compiler option noImplicitOverride is enabled
+rationale: Declared verbatim in tsconfig.base.json. Proposed by kit onboard;
+  review before changing mode.
+scope:
+  stacks: []
+  paths:
+    - "**/*"
+  exclude: []
+status: proposed
+mode: off
+check:
+  kind: guidance-only
+source: declared
+confidence: 1
+evidence: []
+owner: unassigned
+supersedes: []
+shareable: false
+origin:
+  candidateId: declared:type-config:tsconfig.base.json#adfe7c4b27d1
+  path: tsconfig.base.json

@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: ONB-AGENT-001
+title: 'Epistemic integrity: edges carry `confidence: "explicit" | "inferred" |
+  "observed"` and `GraphEvidence[]` citations…'
+statement: 'Epistemic integrity: edges carry `confidence: "explicit" |
+  "inferred" | "observed"` and `GraphEvidence[]` citations; static call paths
+  are never labeled as runtime traces.'
+rationale: Declared verbatim in CLAUDE.md:8. Proposed by kit onboard; review
+  before changing mode.
+scope:
+  stacks: []
+  paths:
+    - "**/*"
+  exclude: []
+status: proposed
+mode: off
+check:
+  kind: guidance-only
+source: declared
+confidence: 1
+evidence: []
+owner: unassigned
+supersedes: []
+shareable: false
+origin:
+  candidateId: declared:agent-instruction:CLAUDE.md#a99eae3582b9
+  path: CLAUDE.md
+  line: 8

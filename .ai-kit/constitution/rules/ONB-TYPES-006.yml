@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: ONB-TYPES-006
+title: TypeScript compiler option skipLibCheck is enabled
+statement: TypeScript compiler option skipLibCheck is enabled
+rationale: Declared verbatim in tsconfig.base.json. Proposed by kit onboard;
+  review before changing mode.
+scope:
+  stacks: []
+  paths:
+    - "**/*"
+  exclude: []
+status: proposed
+mode: off
+check:
+  kind: guidance-only
+source: declared
+confidence: 1
+evidence: []
+owner: unassigned
+supersedes: []
+shareable: false
+origin:
+  candidateId: declared:type-config:tsconfig.base.json#6bbf7938dd48
+  path: tsconfig.base.json

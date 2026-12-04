@@ -7,3 +7,6 @@ storage/cache/*.db-*
 .env.*
 !.env.example
 .DS_Store
+.claude/
+.ai-kit/skills-manifest.json
+

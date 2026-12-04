@@ -97,7 +97,7 @@ describe("envSanitizer", () => {
       PATH: "/usr/bin",
       HOME: "/home/dev",
       RAILS_ENV: "production",
-      DHAN_ACCESS_TOKEN: "secret-token",
+      SAMPLE_ACCESS_TOKEN: "secret-token",
       BROKER_API_KEY: "secret-key",
       DATABASE_URL: "postgres://prod",
       AWS_SECRET_ACCESS_KEY: "aws-secret",
@@ -106,7 +106,7 @@ describe("envSanitizer", () => {
     expect(env.PATH).toBe("/usr/bin");
     expect(env.HOME).toBe("/home/dev");
     expect(env.RAILS_ENV).toBe("development");
-    expect(env.DHAN_ACCESS_TOKEN).toBeUndefined();
+    expect(env.SAMPLE_ACCESS_TOKEN).toBeUndefined();
     expect(env.BROKER_API_KEY).toBeUndefined();
     expect(env.DATABASE_URL).toBeUndefined();
     expect(env.AWS_SECRET_ACCESS_KEY).toBeUndefined();

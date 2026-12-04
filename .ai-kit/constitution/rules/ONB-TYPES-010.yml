@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: ONB-TYPES-010
+title: TypeScript compiler option sourceMap is enabled
+statement: TypeScript compiler option sourceMap is enabled
+rationale: Declared verbatim in tsconfig.base.json. Proposed by kit onboard;
+  review before changing mode.
+scope:
+  stacks: []
+  paths:
+    - "**/*"
+  exclude: []
+status: proposed
+mode: off
+check:
+  kind: guidance-only
+source: declared
+confidence: 1
+evidence: []
+owner: unassigned
+supersedes: []
+shareable: false
+origin:
+  candidateId: declared:type-config:tsconfig.base.json#7d6ab2aff8aa
+  path: tsconfig.base.json
