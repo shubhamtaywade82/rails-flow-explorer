@@ -249,3 +249,40 @@ export function mergeFeatureGraphs(graphs: FeatureGraph[]): FeatureGraph {
     edges: mergeEdges(graphs),
   };
 }
+
+function collectReachable(
+  edges: GraphEdge[],
+  seedId: string,
+  direction: "forward" | "backward"
+): Set<string> {
+  const queue = [seedId];
+  const visited = new Set<string>([seedId]);
+  const reachable = new Set<string>();
+
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const edge of edges) {
+      const nextId =
+        direction === "forward" && edge.source === current
+          ? edge.target
+          : direction === "backward" && edge.target === current
+            ? edge.source
+            : null;
+      if (!nextId || visited.has(nextId)) continue;
+      visited.add(nextId);
+      reachable.add(nextId);
+      queue.push(nextId);
+    }
+  }
+  return reachable;
+}
+
+/** Find all node IDs reachable downstream via directed edges from startId (excluding startId). */
+export function findReachableTargets(graph: Pick<FeatureGraph, "edges">, startId: string): Set<string> {
+  return collectReachable(graph.edges, startId, "forward");
+}
+
+/** Find all node IDs that can reach targetId upstream via directed edges (excluding targetId). */
+export function findReachableSources(graph: Pick<FeatureGraph, "edges">, targetId: string): Set<string> {
+  return collectReachable(graph.edges, targetId, "backward");
+}

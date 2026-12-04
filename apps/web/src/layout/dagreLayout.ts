@@ -48,6 +48,7 @@ function estimateNodeHeight(node: GraphNode): number {
   let height = 58;
   if (node.file) height += 18;
   if (node.metadata.table || node.metadata.actions || node.metadata.verb) height += 22;
+  if (node.evidence.length > 0) height += 18;
   return height;
 }
 
@@ -107,22 +108,25 @@ function toFlowNode(options: {
 function toFlowEdge(
   edge: GraphEdge,
   highlighted: Set<string>,
-  focusSet: Set<string> | null
+  focusSet: Set<string> | null,
+  selectedNodeId?: string
 ): Edge {
   const stroke = EDGE_COLORS[edge.confidence];
   const inPath = highlighted.has(edge.source) && highlighted.has(edge.target);
+  const isConnected = Boolean(selectedNodeId && (edge.source === selectedNodeId || edge.target === selectedNodeId));
   const dimmed = Boolean(focusSet && (!focusSet.has(edge.source) || !focusSet.has(edge.target)));
+  const activeStroke = inPath ? "#f43f5e" : isConnected ? "#22d3ee" : stroke;
   return {
     id: edge.id,
     source: edge.source,
     target: edge.target,
     label: edge.kind,
-    animated: edge.confidence === "observed" || inPath,
-    markerEnd: { type: MarkerType.ArrowClosed, color: inPath ? "#f43f5e" : stroke },
+    animated: edge.confidence === "observed" || inPath || isConnected,
+    markerEnd: { type: MarkerType.ArrowClosed, color: activeStroke },
     style: {
-      stroke: inPath ? "#f43f5e" : stroke,
-      strokeWidth: inPath ? 2.8 : 1.7,
-      opacity: dimmed && !inPath ? 0.2 : 1,
+      stroke: activeStroke,
+      strokeWidth: inPath ? 2.8 : isConnected ? 2.4 : 1.7,
+      opacity: dimmed && !inPath && !isConnected ? 0.2 : 1,
       strokeDasharray: edge.confidence === "inferred" ? "6 4" : undefined,
     },
     data: { edge },
@@ -160,6 +164,6 @@ export function buildFlowLayout(options: {
         ...(options.selectedNodeId ? { selectedNodeId: options.selectedNodeId } : {}),
       })
     ),
-    edges: visibleEdges.map((e) => toFlowEdge(e, options.highlightedNodeIds, focusSet)),
+    edges: visibleEdges.map((e) => toFlowEdge(e, options.highlightedNodeIds, focusSet, options.selectedNodeId)),
   };
 }

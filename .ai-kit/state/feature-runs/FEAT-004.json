@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FEAT-004",
+  "createdAt": "2026-12-04T12:53:01.447Z",
+  "updatedAt": "2026-12-04T13:00:29.663Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-04T12:55:12.750Z",
+          "evidence": "exit=1 classification=assertion — \"); 474| expect(within(stats).getByText(\"Files\")).toBeInTheDocument(); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-04T12:57:51.977Z",
+          "evidence": "exit=1 classification=assertion — | 482| const navigator = screen.getByLabelText(\"Component navigator\"); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-04T12:58:27.940Z",
+          "evidence": "exit=1 classification=assertion —  498| const traceConsole = screen.getByLabelText(\"MCP Trace console\"); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-04T12:59:04.708Z",
+          "evidence": "exit=0 classification=none — ✓ Rails Flow Explorer UI > renders inspector overview, readable relationships, source copy, and evidence file jump 314ms Test Files 1 passed (1) Tests 6 passed (6) Start at 18:28:59 Duration 4.76s (transform 242ms, setup 68ms, collect 950ms, tests 3.06s, environment 353ms, prepare 78ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-04T13:00:29.663Z",
+          "evidence": "exit=0 classification=none —  Rails Flow Explorer UI > renders inspector overview, readable relationships, source copy, and evidence file jump 328ms Test Files 1 passed (1) Tests 6 passed (6) Start at 18:30:24 Duration 5.46s (transform 343ms, setup 82ms, collect 1.32s, tests 3.08s, environment 472ms, prepare 105ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

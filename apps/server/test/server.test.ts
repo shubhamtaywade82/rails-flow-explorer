@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 import { buildApp } from "../src/app.js";
 import { CacheStore } from "../src/services/cacheStore.js";
+import { resolveScanRoot } from "../src/services/repoScanner.js";
 import { SourceAccessError, readRepositorySource } from "../src/services/sourceReader.js";
 
 function makeGraph(repoPath: string, query: string): FeatureGraph {
@@ -141,6 +142,41 @@ describe("apps/server", () => {
       url: `/api/repos/${repo.id}/source?file=.env`,
     });
     expect(sourceForbidden.statusCode).toBe(403);
+
+    await app.close();
+  });
+
+  it("discovers Rails repositories in a scanned directory and blocks filesystem root", async () => {
+    const nestedApp = path.join(tempDir, "apps", "billing_api");
+    const ignoredApp = path.join(tempDir, "node_modules", "ignored_rails");
+    for (const dir of [nestedApp, ignoredApp]) {
+      await mkdir(path.join(dir, "config"), { recursive: true });
+      await writeFile(path.join(dir, "Gemfile"), 'source "https://rubygems.org"\n');
+      await writeFile(path.join(dir, "config/routes.rb"), "Rails.application.routes.draw {}\n");
+    }
+
+    expect(await resolveScanRoot("~")).toBe(os.homedir());
+
+    const app = await buildApp({ cache });
+    await app.inject({ method: "POST", url: "/api/repos", payload: { path: repoDir } });
+
+    const discoverRes = await app.inject({
+      method: "GET",
+      url: `/api/repos/discover?root=${encodeURIComponent(tempDir)}`,
+    });
+    expect(discoverRes.statusCode).toBe(200);
+    const { discovered } = discoverRes.json() as {
+      discovered: Array<{ name: string; alreadyRegistered: boolean }>;
+    };
+    expect(discovered.map((d) => d.name).sort()).toEqual(["billing_api", "sample-rails"]);
+    expect(discovered.find((d) => d.name === "sample-rails")?.alreadyRegistered).toBe(true);
+    expect(discovered.find((d) => d.name === "billing_api")?.alreadyRegistered).toBe(false);
+
+    const rootBlocked = await app.inject({
+      method: "GET",
+      url: "/api/repos/discover?root=/",
+    });
+    expect(rootBlocked.statusCode).toBe(403);
 
     await app.close();
   });

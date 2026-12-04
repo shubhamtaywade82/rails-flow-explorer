@@ -14,6 +14,14 @@ export interface RepoSummary {
   updatedAt: string;
 }
 
+export interface DiscoveredRepo {
+  name: string;
+  path: string;
+  branch: string;
+  revision: string;
+  alreadyRegistered: boolean;
+}
+
 export interface GraphExplorePayload {
   cached: boolean;
   graph: FeatureGraph;
@@ -41,6 +49,12 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 export async function listRepos(): Promise<RepoSummary[]> {
   const data = await fetchJson<{ repos: RepoSummary[] }>("/api/repos");
   return data.repos;
+}
+
+export async function discoverRepos(root?: string): Promise<DiscoveredRepo[]> {
+  const q = root ? `?root=${encodeURIComponent(root)}` : "";
+  const data = await fetchJson<{ discovered: DiscoveredRepo[] }>(`/api/repos/discover${q}`);
+  return data.discovered;
 }
 
 export async function registerRepo(path: string, name?: string): Promise<RepoSummary> {

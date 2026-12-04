@@ -12,13 +12,16 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import type { RepoSummary } from "../api/client.js";
+import type { DiscoveredRepo, RepoSummary } from "../api/client.js";
 
 export interface TopBarProps {
   repos: RepoSummary[];
   selectedRepoId: string;
   query: string;
   newRepoPath: string;
+  scanRoot: string;
+  discoveredRepos: DiscoveredRepo[];
+  scanning: boolean;
   loading: boolean;
   reindexing: boolean;
   cached?: boolean;
@@ -29,17 +32,44 @@ export interface TopBarProps {
   onSelectRepo: (id: string) => void;
   onQueryChange: (q: string) => void;
   onNewRepoPathChange: (p: string) => void;
+  onScanRootChange: (r: string) => void;
+  onScanRepos: () => void;
   onExplore: (overrideQuery?: string) => void;
-  onAddRepo: () => Promise<boolean>;
+  onAddRepo: (explicitPath?: string) => Promise<boolean>;
   onReindex: () => void;
   onToggleTheme: () => void;
   onToggleFilters: () => void;
   onToggleInspector: () => void;
 }
 
+function DiscoveredRepoList(props: {
+  discoveredRepos: DiscoveredRepo[];
+  onSelect: (path: string) => void;
+}) {
+  if (props.discoveredRepos.length === 0) return null;
+  return (
+    <ul className="discover-list">
+      {props.discoveredRepos.map((repo) => (
+        <li key={repo.path}>
+          <button type="button" className="discover-item" onClick={() => props.onSelect(repo.path)}>
+            <span><strong>{repo.name}</strong> <span className="muted-path">({repo.branch})</span></span>
+            <span className="solo-btn">{repo.alreadyRegistered ? "Open" : "Register"}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function AddRepoPopover(props: {
   newRepoPath: string;
+  scanRoot: string;
+  discoveredRepos: DiscoveredRepo[];
+  scanning: boolean;
   onPathChange: (p: string) => void;
+  onScanRootChange: (r: string) => void;
+  onScan: () => void;
+  onSelectDiscovered: (path: string) => void;
   onSubmit: (e: FormEvent) => void;
   onClose: () => void;
 }) {
@@ -47,18 +77,15 @@ function AddRepoPopover(props: {
     <form className="popover-card" onSubmit={props.onSubmit}>
       <div className="panel-card-header">
         <h3>Register Rails Repository</h3>
-        <button type="button" className="btn-ghost btn-icon" aria-label="Close add repo" onClick={props.onClose}>
-          <X size={14} />
-        </button>
+        <button type="button" className="btn-ghost btn-icon" aria-label="Close add repo" onClick={props.onClose}><X size={14} /></button>
       </div>
       <div className="popover-row">
-        <input
-          aria-label="Repository path"
-          className="input-field mono"
-          value={props.newRepoPath}
-          onChange={(e) => props.onPathChange(e.target.value)}
-          placeholder="/path/to/rails-app"
-        />
+        <input aria-label="Scan directory" className="input-field mono" value={props.scanRoot} onChange={(e) => props.onScanRootChange(e.target.value)} placeholder="~/projects" />
+        <button type="button" className="btn-secondary" disabled={props.scanning} onClick={props.onScan}>{props.scanning ? "Scanning…" : "Scan"}</button>
+      </div>
+      <DiscoveredRepoList discoveredRepos={props.discoveredRepos} onSelect={props.onSelectDiscovered} />
+      <div className="popover-row">
+        <input aria-label="Repository path" className="input-field mono" value={props.newRepoPath} onChange={(e) => props.onPathChange(e.target.value)} placeholder="/path/to/rails-app" />
         <button type="submit" className="btn-primary">Register</button>
       </div>
     </form>
@@ -102,7 +129,11 @@ function RepoSelectorGroup(props: TopBarProps & { repoOpen: boolean; onToggleRep
       </button>
       {props.repoOpen && (
         <AddRepoPopover
-          newRepoPath={props.newRepoPath} onPathChange={props.onNewRepoPathChange}
+          newRepoPath={props.newRepoPath} scanRoot={props.scanRoot}
+          discoveredRepos={props.discoveredRepos} scanning={props.scanning}
+          onPathChange={props.onNewRepoPathChange} onScanRootChange={props.onScanRootChange}
+          onScan={props.onScanRepos}
+          onSelectDiscovered={(path) => { void props.onAddRepo(path).then((ok) => { if (ok) props.onToggleRepoOpen(); }); }}
           onSubmit={props.onSubmitRepo} onClose={props.onToggleRepoOpen}
         />
       )}
@@ -163,9 +194,15 @@ export function TopBar(props: TopBarProps) {
     if (ok) setRepoOpen(false);
   }
 
+  function toggleRepoPopover(): void {
+    const next = !repoOpen;
+    setRepoOpen(next);
+    if (next && props.discoveredRepos.length === 0) props.onScanRepos();
+  }
+
   return (
     <header className="topbar">
-      <RepoSelectorGroup {...props} repoOpen={repoOpen} onToggleRepoOpen={() => setRepoOpen((v) => !v)} onSubmitRepo={(e) => void submitRepo(e)} />
+      <RepoSelectorGroup {...props} repoOpen={repoOpen} onToggleRepoOpen={toggleRepoPopover} onSubmitRepo={(e) => void submitRepo(e)} />
       <SearchFormGroup {...props} />
       <ToolbarActions {...props} />
     </header>

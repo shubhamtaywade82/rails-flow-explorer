@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-003",
+  "title": "Directory Scanner & Intelligent Call Path Finder",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Add directed reachability helpers in packages/graph-core",
+      "description": "Export findReachableTargets and findReachableSources in graph-core traversal.ts with unit tests.",
+      "acceptanceCriteria": ["ACC-001"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/graph-core/src/traversal.ts",
+        "packages/graph-core/test/graph-core.test.ts"
+      ],
+      "estimatedScope": "xs",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/graph-core", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Add Rails directory scanner service and GET /api/repos/discover",
+      "description": "Implement repoScanner.ts expanding ~/ paths, rejecting /, bounding depth, and exposing GET /api/repos/discover in apps/server.",
+      "acceptanceCriteria": ["ACC-002"],
+      "dependencies": [],
+      "likelyFiles": [
+        "apps/server/src/services/repoScanner.ts",
+        "apps/server/src/services/repoService.ts",
+        "apps/server/src/routes/api.ts",
+        "apps/server/test/server.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Wire directory scan popover and smart Call Path Finder UI",
+      "description": "Add directory scanning UI to TopBar Register Rails Repository popover and directed reachability filtering to FilterSidebar PathSelects.",
+      "acceptanceCriteria": ["ACC-003"],
+      "dependencies": ["TASK-001", "TASK-002"],
+      "likelyFiles": [
+        "apps/web/src/api/client.ts",
+        "apps/web/src/hooks/useWorkbenchData.ts",
+        "apps/web/src/components/TopBar.tsx",
+        "apps/web/src/components/FilterSidebar.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/styles.css",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-003", "reason": "FilterSidebar uses graph-core reachability helpers" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "TopBar calls GET /api/repos/discover" }
+  ],
+  "verticalSlices": [
+    ["TASK-001"],
+    ["TASK-002"],
+    ["TASK-003"]
+  ]
+}

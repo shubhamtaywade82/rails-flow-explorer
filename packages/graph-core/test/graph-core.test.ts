@@ -3,6 +3,8 @@ import {
   FeatureGraphSchema,
   buildSequenceSteps,
   computeImpact,
+  findReachableSources,
+  findReachableTargets,
   findShortestPath,
   mergeFeatureGraphs,
   sliceByMode,
@@ -275,5 +277,19 @@ describe("graph-core", () => {
     expect(merged.providers).toEqual(["rails-ai-context", "codegraph"]);
     const edge = merged.edges.find((e) => e.id === "e2");
     expect(edge?.evidence).toHaveLength(2);
+  });
+
+  it("computes directed reachable targets and sources for smart path filtering", () => {
+    const graph = makeSampleGraph();
+    const targetsFromService = findReachableTargets(graph, "service:Secrets::WriteVersion");
+    expect([...targetsFromService].sort()).toEqual(["model:VaultSecret", "table:vault_secrets"]);
+    expect(targetsFromService.has("route:POST:/api/v1/secrets")).toBe(false);
+
+    const sourcesToService = findReachableSources(graph, "service:Secrets::WriteVersion");
+    expect([...sourcesToService].sort()).toEqual([
+      "controller:Api::V1::SecretsController#create",
+      "route:POST:/api/v1/secrets",
+    ]);
+    expect(sourcesToService.has("model:VaultSecret")).toBe(false);
   });
 });

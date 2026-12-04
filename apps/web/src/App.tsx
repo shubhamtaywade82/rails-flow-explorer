@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CONFIDENCE_LEVELS,
   NODE_KINDS,
+  findReachableSources,
+  findReachableTargets,
   type ConfidenceLevel,
   type ExplorerMode,
   type GraphEdge,
@@ -13,6 +15,7 @@ import { findShortestPathApi } from "./api/client.js";
 import { FilterSidebar } from "./components/FilterSidebar.js";
 import { FlowCanvas } from "./components/FlowCanvas.js";
 import { InspectorDrawer } from "./components/InspectorDrawer.js";
+import { McpTraceConsole } from "./components/McpTraceConsole.js";
 import { SequencePanel } from "./components/SequencePanel.js";
 import { TopBar } from "./components/TopBar.js";
 import { useWorkbenchData } from "./hooks/useWorkbenchData.js";
@@ -100,30 +103,50 @@ function ModeBar(props: {
   );
 }
 
-function useFilterControls(wb: ReturnType<typeof useWorkbenchData>, selectedNode: GraphNode | null) {
-  const [visibleKinds, setVisibleKinds] = useState<Set<NodeKind>>(() => new Set(NODE_KINDS));
-  const [visibleConfidence, setVisibleConfidence] = useState<Set<ConfidenceLevel>>(() => new Set(CONFIDENCE_LEVELS));
+function usePathSelection(graph: ReturnType<typeof useWorkbenchData>["payload"]) {
   const [pathStart, setPathStart] = useState("");
   const [pathEnd, setPathEnd] = useState("");
   const [pathIds, setPathIds] = useState<string[]>([]);
   const [pathSearched, setPathSearched] = useState(false);
+
+  const clearPath = () => { setPathStart(""); setPathEnd(""); setPathIds([]); setPathSearched(false); };
+  const swapPath = () => { setPathStart(pathEnd); setPathEnd(pathStart); setPathIds([]); setPathSearched(false); };
+  const updatePathStart = (next: string) => {
+    setPathStart(next);
+    setPathIds([]);
+    setPathSearched(false);
+    if (next && pathEnd && graph && !findReachableTargets(graph.graph, next).has(pathEnd)) setPathEnd("");
+  };
+  const updatePathEnd = (next: string) => {
+    setPathEnd(next);
+    setPathIds([]);
+    setPathSearched(false);
+    if (next && pathStart && graph && !findReachableSources(graph.graph, next).has(pathStart)) setPathStart("");
+  };
+
+  return {
+    pathStart, setPathStart: updatePathStart, pathEnd, setPathEnd: updatePathEnd,
+    pathIds, setPathIds, pathSearched, setPathSearched, clearPath, swapPath,
+  };
+}
+
+function useFilterControls(wb: ReturnType<typeof useWorkbenchData>, selectedNode: GraphNode | null) {
+  const [visibleKinds, setVisibleKinds] = useState<Set<NodeKind>>(() => new Set(NODE_KINDS));
+  const [visibleConfidence, setVisibleConfidence] = useState<Set<ConfidenceLevel>>(() => new Set(CONFIDENCE_LEVELS));
   const [direction, setDirection] = useState<LayoutDirection>("LR");
+  const path = usePathSelection(wb.payload);
 
   const layout = useMemo(() => {
     if (!wb.payload) return { nodes: [], edges: [] };
     return buildFlowLayout({
-      graph: wb.payload.graph, visibleKinds, visibleConfidence, highlightedNodeIds: new Set(pathIds),
+      graph: wb.payload.graph, visibleKinds, visibleConfidence, highlightedNodeIds: new Set(path.pathIds),
       direction, ...(selectedNode ? { selectedNodeId: selectedNode.id } : {}),
     });
-  }, [wb.payload, visibleKinds, visibleConfidence, pathIds, direction, selectedNode]);
-
-  function clearPath(): void { setPathStart(""); setPathEnd(""); setPathIds([]); setPathSearched(false); }
-  function swapPath(): void { setPathStart(pathEnd); setPathEnd(pathStart); setPathIds([]); setPathSearched(false); }
+  }, [wb.payload, visibleKinds, visibleConfidence, path.pathIds, direction, selectedNode]);
 
   return {
     visibleKinds, setVisibleKinds, visibleConfidence, setVisibleConfidence,
-    pathStart, setPathStart, pathEnd, setPathEnd, pathIds, setPathIds, pathSearched, setPathSearched,
-    direction, toggleDirection: () => setDirection((d) => (d === "LR" ? "TB" : "LR")), clearPath, swapPath, layout,
+    ...path, direction, toggleDirection: () => setDirection((d) => (d === "LR" ? "TB" : "LR")), layout,
   };
 }
 
@@ -239,15 +262,18 @@ export function App() {
     <div className="workbench" data-theme={theme}>
       <TopBar
         repos={wb.repos} selectedRepoId={wb.selectedRepoId} query={wb.query} newRepoPath={wb.newRepoPath}
+        scanRoot={wb.scanRoot} discoveredRepos={wb.discoveredRepos} scanning={wb.scanning}
         loading={wb.loading} reindexing={wb.reindexing} theme={theme} filtersOpen={drawers.filtersOpen}
         inspectorOpen={drawers.inspectorOpen} searchInputRef={searchInputRef} {...(wb.payload ? { cached: wb.payload.cached } : {})}
         onSelectRepo={handlers.resetRepo} onQueryChange={wb.setQuery} onNewRepoPathChange={wb.setNewRepoPath}
+        onScanRootChange={wb.setScanRoot} onScanRepos={() => void wb.handleScanRepos()}
         onExplore={(q) => void wb.loadGraph(false, q)} onAddRepo={wb.handleAddRepo} onReindex={() => void wb.handleReindex()}
         onToggleTheme={toggleTheme} onToggleFilters={() => drawers.setFiltersOpen((v) => !v)} onToggleInspector={() => drawers.setInspectorOpen((v) => !v)}
       />
       <ModeBar mode={wb.mode} sequenceCount={wb.payload?.sequenceSteps.length ?? 0} {...(focusLabel ? { focusLabel } : {})} onModeChange={wb.setMode} onClearFocus={() => wb.setFocusNodeId(undefined)} />
       {wb.error && <div className="error-box" role="alert"><span>{wb.error}</span><button type="button" className="btn-ghost btn-icon" aria-label="Dismiss error" onClick={() => wb.setError(null)}><X size={13} /></button></div>}
       <WorkspaceBody wb={wb} filters={filters} drawers={drawers} theme={theme} selectedNode={handlers.selectedNode} selectedEdge={handlers.selectedEdge} onSelectNode={handlers.selectNode} onSelectEdge={handlers.selectEdge} onFindPath={() => void handlers.findPath()} />
+      <McpTraceConsole entries={wb.traces} onClear={wb.clearTraces} />
     </div>
   );
 }

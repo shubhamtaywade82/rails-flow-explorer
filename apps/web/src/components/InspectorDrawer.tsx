@@ -17,7 +17,7 @@ export interface InspectorDrawerProps {
   onClose: () => void;
 }
 
-type InspectorTab = "source" | "relationships" | "evidence";
+type InspectorTab = "source" | "relationships" | "evidence" | "metadata";
 
 function lineClass(content: string): string {
   const trimmed = content.trimStart();
@@ -218,6 +218,36 @@ function EvidenceTab({ evidence, onOpenFile }: {
   );
 }
 
+function MetadataTab({ node, edge, graph }: { node: GraphNode | null; edge: GraphEdge | null; graph: FeatureGraph | null }) {
+  const itemMeta = Object.entries(node?.metadata ?? {}).map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : String(v)] as const);
+  const itemRows: [string, string][] = [
+    ["id", node?.id ?? edge?.id ?? "—"],
+    ["kind", node?.kind ?? edge?.kind ?? "—"],
+    ...(node ? [["label", node.label] as [string, string]] : [["confidence", edge?.confidence ?? "—"] as [string, string]]),
+    ...itemMeta.map(([k, v]) => [k, v] as [string, string]),
+  ];
+  const ctxRows: [string, string][] = graph ? [
+    ["repository", graph.repository],
+    ["revision", graph.revision],
+    ["generatedAt", graph.generatedAt],
+    ["providers", graph.providers.join(", ") || "—"],
+  ] : [];
+  return (
+    <div className="rel-groups">
+      <section className="panel-card">
+        <h3>{node ? "Node Metadata" : "Edge Metadata"}</h3>
+        {itemRows.map(([k, v]) => <div key={k} className="metadata-row"><span className="muted-path">{k}</span><code className="mono">{v}</code></div>)}
+      </section>
+      {ctxRows.length > 0 && (
+        <section className="panel-card">
+          <h3>Graph Context</h3>
+          {ctxRows.map(([k, v]) => <div key={k} className="metadata-row"><span className="muted-path">{k}</span><code className="mono">{v}</code></div>)}
+        </section>
+      )}
+    </div>
+  );
+}
+
 function InspectorBody(props: {
   tab: InspectorTab;
   propsRef: InspectorDrawerProps;
@@ -241,11 +271,12 @@ function InspectorBody(props: {
       {tab === "evidence" && (
         <EvidenceTab evidence={evidence} onOpenFile={(f, s, e) => { propsRef.onOpenEvidenceFile(f, s, e); props.onSwitchToSource(); }} />
       )}
+      {tab === "metadata" && <MetadataTab node={node} edge={propsRef.selectedEdge} graph={propsRef.graph} />}
     </div>
   );
 }
 
-/** Right-side inspector drawer showing Workbench Overview or Source/Relationships/Evidence details. */
+/** Right-side inspector drawer showing Workbench Overview or Source/Relationships/Evidence/Metadata details. */
 export function InspectorDrawer(props: InspectorDrawerProps) {
   const [tab, setTab] = useState<InspectorTab>("source");
   if (!props.selectedNode && !props.selectedEdge) {
@@ -259,7 +290,7 @@ export function InspectorDrawer(props: InspectorDrawerProps) {
         onFocusCallGraph={props.onFocusCallGraph} onFocusImpact={props.onFocusImpact} onClose={props.onClose}
       />
       <div className="tab-strip">
-        {(["source", "relationships", "evidence"] as const).map((key) => (
+        {(["source", "relationships", "evidence", "metadata"] as const).map((key) => (
           <button key={key} type="button" className={tab === key ? "tab-btn is-active" : "tab-btn"} onClick={() => setTab(key)}>{key}</button>
         ))}
       </div>

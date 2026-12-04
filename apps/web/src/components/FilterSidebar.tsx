@@ -1,5 +1,13 @@
 import { useState } from "react";
-import type { ConfidenceLevel, FeatureGraph, GraphEdge, GraphNode, NodeKind } from "@rails-flow-explorer/graph-core";
+import {
+  findReachableSources,
+  findReachableTargets,
+  type ConfidenceLevel,
+  type FeatureGraph,
+  type GraphEdge,
+  type GraphNode,
+  type NodeKind,
+} from "@rails-flow-explorer/graph-core";
 import { ArrowUpDown, Search, X } from "lucide-react";
 import { EDGE_COLORS, NODE_KIND_META } from "../layout/dagreLayout.js";
 
@@ -166,27 +174,37 @@ function PathResultFeedback({ nodes, pathIds, pathSearched, onSelectNodeId }: {
 
 function PathSelects(props: {
   nodes: GraphNode[];
+  edges: GraphEdge[];
   pathStart: string;
   pathEnd: string;
   onStartChange: (id: string) => void;
   onEndChange: (id: string) => void;
 }) {
+  const hasOutgoing = new Set(props.edges.map((e) => e.source));
+  const hasIncoming = new Set(props.edges.map((e) => e.target));
+  const validStarts = props.pathEnd ? findReachableSources({ edges: props.edges }, props.pathEnd) : hasOutgoing;
+  const validTargets = props.pathStart ? findReachableTargets({ edges: props.edges }, props.pathStart) : hasIncoming;
+
+  const startOptions = props.nodes.filter((n) => validStarts.has(n.id));
+  const targetOptions = props.nodes.filter((n) => validTargets.has(n.id));
+
   return (
     <>
       <select aria-label="Path start symbol" className="select-field" value={props.pathStart} onChange={(e) => props.onStartChange(e.target.value)}>
-        <option value="">Start symbol…</option>
-        {props.nodes.map((n) => (<option key={n.id} value={n.id}>{n.label}</option>))}
+        <option value="">Start symbol ({startOptions.length})…</option>
+        {startOptions.map((n) => (<option key={n.id} value={n.id}>{n.label}</option>))}
       </select>
       <select aria-label="Path target symbol" className="select-field" value={props.pathEnd} onChange={(e) => props.onEndChange(e.target.value)}>
-        <option value="">Target symbol…</option>
-        {props.nodes.map((n) => (<option key={n.id} value={n.id}>{n.label}</option>))}
+        <option value="">Target symbol ({targetOptions.length})…</option>
+        {targetOptions.map((n) => (<option key={n.id} value={n.id}>{n.label}</option>))}
       </select>
     </>
   );
 }
 
-function PathFinderCard(props: {
+interface PathFinderCardProps {
   nodes: GraphNode[];
+  edges: GraphEdge[];
   pathStart: string;
   pathEnd: string;
   pathIds: string[];
@@ -197,20 +215,57 @@ function PathFinderCard(props: {
   onFindPath: () => void;
   onClear: () => void;
   onSelectNodeId: (id: string) => void;
-}) {
+}
+
+function PathFinderCard(props: PathFinderCardProps) {
   const hasPathInput = Boolean(props.pathStart || props.pathEnd || props.pathIds.length > 0);
+  const canSwap = Boolean(
+    props.pathStart && props.pathEnd && findReachableTargets({ edges: props.edges }, props.pathEnd).has(props.pathStart)
+  );
   return (
     <section className="panel-card">
       <div className="panel-card-header">
         <h3>Call Path Finder</h3>
         {hasPathInput && <button type="button" className="solo-btn" aria-label="Clear path" onClick={props.onClear}><X size={12} /></button>}
       </div>
-      <PathSelects nodes={props.nodes} pathStart={props.pathStart} pathEnd={props.pathEnd} onStartChange={props.onStartChange} onEndChange={props.onEndChange} />
+      <PathSelects
+        nodes={props.nodes} edges={props.edges} pathStart={props.pathStart} pathEnd={props.pathEnd}
+        onStartChange={props.onStartChange} onEndChange={props.onEndChange}
+      />
       <div className="popover-row">
-        <button type="button" className="btn-secondary btn-icon" aria-label="Swap path symbols" title="Swap start and target" onClick={props.onSwap}><ArrowUpDown size={13} /></button>
-        <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={props.onFindPath}>Highlight Path</button>
+        <button type="button" className="btn-secondary btn-icon" aria-label="Swap path symbols" title="Swap start and target" disabled={!canSwap} onClick={props.onSwap}><ArrowUpDown size={13} /></button>
+        <button type="button" className="btn-secondary" style={{ flex: 1 }} disabled={!props.pathStart || !props.pathEnd} onClick={props.onFindPath}>Highlight Path</button>
       </div>
       <PathResultFeedback nodes={props.nodes} pathIds={props.pathIds} pathSearched={props.pathSearched} onSelectNodeId={props.onSelectNodeId} />
+    </section>
+  );
+}
+
+const NAV_GROUPS: { label: string; kinds: NodeKind[] }[] = [
+  { label: "Entry Points", kinds: ["route", "middleware", "event"] },
+  { label: "Controllers", kinds: ["controller", "callback", "concern"] },
+  { label: "Services", kinds: ["service", "method"] },
+  { label: "Models / Data", kinds: ["model", "database_table"] },
+  { label: "Background / Tests", kinds: ["job", "mailer", "external_api", "test", "file"] },
+];
+
+function ComponentNavigatorCard({ nodes, onSelectNodeId }: { nodes: GraphNode[]; onSelectNodeId: (id: string) => void }) {
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: nodes.filter((n) => g.kinds.includes(n.kind)).slice(0, 6) })).filter((g) => g.items.length > 0);
+  return (
+    <section className="panel-card" aria-label="Component navigator">
+      <h3>Navigator</h3>
+      {groups.length === 0 ? <p className="muted-path">No components loaded.</p> : groups.map((group) => (
+        <div key={group.label} className="nav-group">
+          <div className="nav-group-title">{group.label}</div>
+          {group.items.map((n) => (
+            <button key={n.id} type="button" className="nav-item" onClick={() => onSelectNodeId(n.id)}>
+              <span className="kind-dot" style={{ background: NODE_KIND_META[n.kind].color }} />
+              <span className="nav-item-label">{n.label}</span>
+              <span className="nav-item-meta">{n.evidence.length}e</span>
+            </button>
+          ))}
+        </div>
+      ))}
     </section>
   );
 }
@@ -223,13 +278,14 @@ export function FilterSidebar(props: FilterSidebarProps) {
     <aside className="sidebar" aria-label="Graph filters">
       <MetricsCard nodes={nodes} edges={edges} />
       <SymbolJumpCard nodes={nodes} onSelectNodeId={props.onSelectNodeId} />
+      <ComponentNavigatorCard nodes={nodes} onSelectNodeId={props.onSelectNodeId} />
       <ComponentsCard
         nodes={nodes} visibleKinds={props.visibleKinds}
         onToggleKind={props.onToggleKind} onSoloKind={props.onSoloKind} onShowAllKinds={props.onShowAllKinds}
       />
       <ConfidenceCard edges={edges} visibleConfidence={props.visibleConfidence} onToggleConfidence={props.onToggleConfidence} />
       <PathFinderCard
-        nodes={nodes} pathStart={props.pathStart} pathEnd={props.pathEnd} pathIds={props.pathIds}
+        nodes={nodes} edges={edges} pathStart={props.pathStart} pathEnd={props.pathEnd} pathIds={props.pathIds}
         pathSearched={props.pathSearched} onStartChange={props.onPathStartChange} onEndChange={props.onPathEndChange}
         onSwap={props.onSwapPath} onFindPath={props.onFindPath} onClear={props.onClearPath} onSelectNodeId={props.onSelectNodeId}
       />

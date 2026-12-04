@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.js";
 
@@ -149,6 +149,23 @@ describe("Rails Flow Explorer UI", () => {
       if (url.includes("/api/repos/repo-1/graph")) {
         return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
       }
+      if (url.includes("/api/repos/discover")) {
+        return new Response(
+          JSON.stringify({
+            root: "~/projects",
+            discovered: [
+              {
+                name: "algo-scalper",
+                path: "/repos/algo-scalper",
+                branch: "main",
+                revision: "cafebabe",
+                alreadyRegistered: false,
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
       if (url.endsWith("/api/repos") && init?.method === "POST") {
         return new Response(
           JSON.stringify({
@@ -190,6 +207,15 @@ describe("Rails Flow Explorer UI", () => {
     expect(filtersToggle).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(screen.getByRole("button", { name: "Add Repo" }));
+    const scanInput = screen.getByLabelText("Scan directory");
+    fireEvent.change(scanInput, { target: { value: "~/projects" } });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Scan" })).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /algo-scalper/ })).toBeInTheDocument();
+    });
     fireEvent.change(screen.getByPlaceholderText("/path/to/rails-app"), {
       target: { value: "/repos/demo-app" },
     });
@@ -352,14 +378,18 @@ describe("Rails Flow Explorer UI", () => {
     fireEvent.change(screen.getByLabelText("Path start symbol"), {
       target: { value: "route:POST:/api/v1/secrets" },
     });
-    fireEvent.change(screen.getByLabelText("Path target symbol"), {
+    const targetSelect = screen.getByLabelText("Path target symbol") as HTMLSelectElement;
+    const targetValues = [...targetSelect.options].map((o) => o.value).filter(Boolean);
+    expect(targetValues).toEqual(["service:Secrets::WriteVersion"]);
+
+    fireEvent.change(targetSelect, {
       target: { value: "service:Secrets::WriteVersion" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Swap path symbols" }));
-    expect(screen.getByLabelText("Path start symbol")).toHaveValue("service:Secrets::WriteVersion");
+    const swapBtn = screen.getByRole("button", { name: "Swap path symbols" });
+    expect(swapBtn).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Highlight Path" }));
     await waitFor(() => {
-      expect(screen.getByText(/No directed path found/)).toBeInTheDocument();
+      expect(screen.queryByText(/No directed path found/)).not.toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Sequence View" }));
@@ -419,5 +449,57 @@ describe("Rails Flow Explorer UI", () => {
     await waitFor(() => {
       expect(screen.getByText("L1–3 / 3")).toBeInTheDocument();
     });
+  });
+
+  it("renders provider badges, canvas stats overlay, metadata tab, grouped navigator, and MCP trace console", async () => {
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/repos/repo-1/source")) {
+        return new Response(JSON.stringify(MOCK_SOURCE), { status: 200 });
+      }
+      if (url.includes("/api/repos/repo-1/graph")) {
+        return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
+      }
+      if (url.endsWith("/api/repos")) {
+        return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    render(<App />);
+
+    await waitFor(() => {
+      const stats = screen.getByLabelText("Canvas statistics");
+      expect(within(stats).getByText("Files")).toBeInTheDocument();
+      expect(within(stats).getByText("Symbols")).toBeInTheDocument();
+      expect(within(stats).getByText("Data")).toBeInTheDocument();
+      expect(within(stats).getByText("Edges")).toBeInTheDocument();
+      expect(screen.getAllByText("rails").some((el) => el.classList.contains("provider-badge"))).toBe(true);
+    });
+
+    const navigator = screen.getByLabelText("Component navigator");
+    expect(within(navigator).getByText("Entry Points")).toBeInTheDocument();
+    expect(within(navigator).getByText("Services")).toBeInTheDocument();
+
+    const nodeLabel = screen
+      .getAllByText("Secrets::WriteVersion")
+      .find((el) => el.classList.contains("rails-node-label"));
+    fireEvent.click(nodeLabel!);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "metadata" })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "metadata" }));
+    const inspector = screen.getByLabelText("Selection inspector");
+    expect(within(inspector).getByText("service:Secrets::WriteVersion")).toBeInTheDocument();
+    expect(within(inspector).getByText("/repos/sentinel-vault")).toBeInTheDocument();
+    expect(within(inspector).getByText("abc1234")).toBeInTheDocument();
+
+    const traceConsole = screen.getByLabelText("MCP Trace console");
+    expect(within(traceConsole).getByText(/MCP Trace/)).toBeInTheDocument();
+    expect(within(traceConsole).getByText(/graph\.query/)).toBeInTheDocument();
+    fireEvent.click(within(traceConsole).getByRole("button", { name: "Clear" }));
+    expect(within(traceConsole).getByText(/No trace events/)).toBeInTheDocument();
   });
 });

@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FEAT-003",
+  "createdAt": "2026-12-04T12:10:23.862Z",
+  "updatedAt": "2026-12-04T12:18:02.641Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-04T12:11:06.414Z",
+          "evidence": "exit=1 classification=assertion — sFromService.has(\"route:POST:/api/v1/secrets\")).toBe(… 287| ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/graph-core",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/graph-core",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-04T12:11:34.914Z",
+          "evidence": "exit=0 classification=none — 3.2.7 /home/nemesis/projects/developer-tools/rails-flow-explorer/packages/graph-core ✓ test/graph-core.test.ts (7 tests) 11ms Test Files 1 passed (1) Tests 7 passed (7) Start at 17:41:34 Duration 398ms (transform 82ms, setup 0ms, collect 106ms, tests 11ms, environment 0ms, prepare 77ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/graph-core",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-04T12:11:36.283Z",
+          "evidence": "exit=0 classification=none — v3.2.7 /home/nemesis/projects/developer-tools/rails-flow-explorer/packages/graph-core ✓ test/graph-core.test.ts (7 tests) 10ms Test Files 1 passed (1) Tests 7 passed (7) Start at 17:41:35 Duration 372ms (transform 74ms, setup 0ms, collect 91ms, tests 10ms, environment 0ms, prepare 69ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/graph-core",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-04T12:12:29.507Z",
+          "evidence": "exit=1 classification=assertion — os.homedir()); | ^ 159| 160| const app = await buildApp({ cache }); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/server",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/server",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-04T12:13:02.013Z",
+          "evidence": "exit=0 classification=none — -vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices 5082ms Test Files 2 passed (2) Tests 4 passed (4) Start at 17:42:55 Duration 5.85s (transform 235ms, setup 0ms, collect 954ms, tests 5.37s, environment 0ms, prepare 169ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-04T12:13:08.581Z",
+          "evidence": "exit=0 classification=none — -vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices 4796ms Test Files 2 passed (2) Tests 4 passed (4) Start at 17:43:02 Duration 5.58s (transform 202ms, setup 0ms, collect 909ms, tests 5.06s, environment 0ms, prepare 203ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-003": {
+      "taskId": "TASK-003",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-04T12:14:28.330Z",
+          "evidence": "exit=1 classification=assertion — crets::WriteVersion\"]); | ^ 381| 382| fireEvent.change(targetSelect, { ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-04T12:16:34.110Z",
+          "evidence": "exit=1 classification=assertion — 214| expect(screen.getByRole(\"button\", { name: /algo-scalper/ })).toB… ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-04T12:17:55.039Z",
+          "evidence": "exit=0 classification=none — ✓ Rails Flow Explorer UI > renders inspector overview, readable relationships, source copy, and evidence file jump 343ms Test Files 1 passed (1) Tests 5 passed (5) Start at 17:47:50 Duration 4.50s (transform 231ms, setup 78ms, collect 1.04s, tests 2.67s, environment 373ms, prepare 69ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-04T12:18:02.641Z",
+          "evidence": "exit=0 classification=none — ✓ Rails Flow Explorer UI > renders inspector overview, readable relationships, source copy, and evidence file jump 336ms Test Files 1 passed (1) Tests 5 passed (5) Start at 17:47:55 Duration 4.28s (transform 206ms, setup 75ms, collect 938ms, tests 2.59s, environment 357ms, prepare 86ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
 import { z } from "zod";
 import type { RepoService } from "../services/repoService.js";
 import { RepoValidationError } from "../services/repoService.js";
+import { ScanDirectoryError, discoverRailsProjects } from "../services/repoScanner.js";
 import { SourceAccessError, readRepositorySource } from "../services/sourceReader.js";
 
 const RegisterBodySchema = z.object({
@@ -32,6 +33,21 @@ const PathQuerySchema = z.object({
 function registerRepoRoutes(app: FastifyInstance, repos: RepoService): void {
   app.get("/api/health", async () => ({ status: "ok" }));
   app.get("/api/repos", async () => ({ repos: repos.listRepos() }));
+
+  app.get("/api/repos/discover", async (request, reply) => {
+    const query = request.query as { root?: string };
+    const scanRoot = query.root?.trim() || process.env.RFE_SCAN_ROOTS || "~/projects";
+    try {
+      const registered = new Set(repos.listRepos().map((r) => r.path));
+      const discovered = await discoverRailsProjects(scanRoot, registered);
+      return { root: scanRoot, discovered };
+    } catch (error) {
+      if (error instanceof ScanDirectoryError) {
+        return reply.status(error.statusCode).send({ error: error.message });
+      }
+      throw error;
+    }
+  });
 
   app.post("/api/repos", async (request, reply) => {
     const parsed = RegisterBodySchema.safeParse(request.body);

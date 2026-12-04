@@ -68,12 +68,24 @@ function metadataTags(metadata: Record<string, unknown>): string[] {
   return tags;
 }
 
+const PROVIDER_BADGES: Record<string, string> = {
+  "rails-ai-context": "rails",
+  "codegraph-mcp": "codegraph",
+  "tree-sitter": "tree",
+};
+
+function providerLabels(node: GraphNode): string[] {
+  return [...new Set(node.evidence.map((ev) => PROVIDER_BADGES[ev.provider] ?? ev.provider))];
+}
+
 function RailsNodeCard({ data }: NodeProps<Node<RailsNodeData>>) {
   const { node, isHighlighted, isSelected, isDimmed, direction } = data;
   const meta = NODE_KIND_META[node.kind];
   const Icon = KIND_ICONS[node.kind];
   const tags = metadataTags(node.metadata);
+  const providers = providerLabels(node);
   const classes = ["rails-node", `kind-${node.kind}`, isSelected ? "is-selected" : "", isHighlighted ? "is-highlighted" : "", isDimmed ? "is-dimmed" : ""].filter(Boolean).join(" ");
+  const fileLabel = node.file ? `${node.file}${node.startLine ? `:${node.startLine}` : ""}` : null;
 
   return (
     <div className={classes} style={{ "--node-accent": meta.color } as CSSProperties}>
@@ -82,8 +94,9 @@ function RailsNodeCard({ data }: NodeProps<Node<RailsNodeData>>) {
         <span className="rails-node-kind"><Icon size={11} aria-hidden="true" /><span>{meta.label}</span></span>
       </div>
       <div className="rails-node-label" title={node.label}>{node.label}</div>
-      {node.file && <div className="rails-node-file" title={node.file}>{node.file}</div>}
+      {fileLabel && <div className="rails-node-file" title={fileLabel}>{fileLabel}</div>}
       {tags.length > 0 && <div className="rails-node-meta">{tags.map((tag) => (<span key={tag} className="meta-pill">{tag}</span>))}</div>}
+      {providers.length > 0 && <div className="rails-node-evidence">{providers.map((p) => (<span key={p} className="provider-badge">{p}</span>))}</div>}
       <Handle type="source" position={direction === "TB" ? Position.Bottom : Position.Right} />
     </div>
   );
@@ -166,6 +179,32 @@ function ConfidenceLegend() {
   );
 }
 
+function CanvasStatsOverlay({ nodes, edges }: { nodes: Node<RailsNodeData>[]; edges: Edge[] }) {
+  const files = new Set(nodes.map((n) => n.data.node.file).filter(Boolean)).size;
+  const dataCount = nodes.filter((n) => {
+    const k = n.data.node.kind;
+    return k === "model" || k === "database_table";
+  }).length;
+  const items = [
+    { label: "Files", value: files },
+    { label: "Symbols", value: nodes.length },
+    { label: "Data", value: dataCount },
+    { label: "Edges", value: edges.length },
+  ];
+  return (
+    <Panel position="top-center">
+      <div className="canvas-stats-bar" aria-label="Canvas statistics">
+        {items.map((item) => (
+          <div key={item.label} className="canvas-stat-pill">
+            <span>{item.label}</span>
+            <strong>{item.value}</strong>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
 interface FlowCanvasProps {
   nodes: Node<RailsNodeData>[];
   edges: Edge[];
@@ -195,6 +234,7 @@ export function FlowCanvas(props: FlowCanvasProps) {
         }}
       >
         <Background color={props.theme === "dark" ? "#1e293b" : "#cbd5e1"} gap={22} />
+        <CanvasStatsOverlay nodes={props.nodes} edges={props.edges} />
         {props.impact && <ImpactPanel impact={props.impact} onSelectNode={props.onSelectNode} onClearFocus={props.onClearFocus} />}
         <CanvasHud direction={props.direction} onToggleDirection={props.onToggleDirection} />
         <ConfidenceLegend />

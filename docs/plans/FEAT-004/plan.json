@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-004",
+  "title": "High-Craft Visual Polish & MCP Trace Console",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Add provider badges, canvas stats overlay, Metadata tab, and MCP Trace console",
+      "description": "Enhance FlowCanvas, dagreLayout, InspectorDrawer, FilterSidebar, McpTraceConsole, and split oversized functions to zero ESLint warnings.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002", "ACC-003"],
+      "dependencies": [],
+      "likelyFiles": [
+        "apps/web/src/layout/dagreLayout.ts",
+        "apps/web/src/components/FlowCanvas.tsx",
+        "apps/web/src/components/InspectorDrawer.tsx",
+        "apps/web/src/components/FilterSidebar.tsx",
+        "apps/web/src/components/McpTraceConsole.tsx",
+        "apps/web/src/hooks/useWorkbenchData.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/styles.css",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}
