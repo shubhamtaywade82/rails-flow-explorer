@@ -1,0 +1,196 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildSanitizedEnv,
+  exploreRailsFeature,
+  parseAnalyzeFeatureOutput,
+  parseDependencyGraphOutput,
+  parseJobPatternOutput,
+  parseTraceOutput,
+  type McpCaller,
+} from "../src/index.js";
+
+const SAMPLE_ANALYZE_FEATURE = `# Feature Analysis: secret
+
+## Models (2)
+
+### SecretVersion
+**Table:** \`secret_versions\`
+**Columns:** vault_secret_id:uuid, version_number:integer
+**Associations:** belongs_to :vault_secret
+**Validations:** presence on vault_secret
+
+### VaultSecret
+**Table:** \`vault_secrets\`
+**Columns:** workspace_id:uuid, path:string, name:string
+**Associations:** belongs_to :workspace, has_many :versions
+**Validations:** presence on workspace
+
+## Controllers (1)
+
+### Api::V1::SecretsController
+- **Actions:** create, index, show
+- **Inherited filters:** set_request_context _(from ApplicationController)_, authenticate! _(from Authentication via ApplicationController)_
+- **Filters:** before require_admin! only: create
+
+## Routes (2)
+- \`GET\` \`/api/v1/secrets\` → api/v1/secrets#index \`api_v1_secrets_path\`
+- \`POST\` \`/api/v1/secrets\` → api/v1/secrets#create
+
+## Services (2)
+- \`app/services/secrets/write_version.rb\` (40 lines)
+  Methods: self.call, self.append_version, self.validate_value!
+  Called by: \`app/controllers/api/v1/secrets_controller.rb\`, \`app/controllers/api/v1/secrets/rotations_controller.rb\`
+- \`app/services/connections/sweep.rb\` (39 lines)
+  Methods: self.call
+  Called by: \`app/jobs/refresh_sweep_job.rb\`
+
+## Tests (2)
+- \`spec/models/vault_secret_spec.rb\` (6 tests)
+- \`spec/requests/secrets_spec.rb\` (15 tests)
+
+## Callbacks
+- SecretLease: before_validation [inline_block]
+`;
+
+const SAMPLE_DEPENDENCY_GRAPH = `# Dependency Graph
+
+\`\`\`mermaid
+graph LR
+  SecretVersion -->|belongs_to| VaultSecret
+  VaultSecret -->|belongs_to| Workspace
+  VaultSecret -->|has_many| SecretVersion
+\`\`\`
+`;
+
+const SAMPLE_JOBS = `# Background Jobs (1)
+
+## RefreshSweepJob
+- **File:** \`app/jobs/refresh_sweep_job.rb\` (5 lines)
+- **Queue:** \`default\`
+- **Perform:** \`perform\`
+- **Calls:** Connections::Sweep.call
+`;
+
+const SAMPLE_TRACE = `# Trace: \`WriteVersion\`
+
+## Called from (3 sites)
+### app/controllers/api/v1/secrets_controller.rb (Controller) → \`POST /api/v1/secrets\`
+  25: ::Secrets::WriteVersion.call(created, "secret.create", {})
+### app/services/connections/outcome.rb (Service)
+  37: versions[purpose] = Secrets::WriteVersion.call(binding.vault_secret, "secret.refresh", attributes)
+### app/services/secrets/write_version.rb (Service)
+  5: module WriteVersion
+
+## Tested by (1 references)
+- \`spec/services/secrets/write_version_spec.rb\` (1 reference)
+`;
+
+const CTX = {
+  repository: "/repos/sentinel-vault",
+  revision: "head",
+  query: "secret",
+};
+
+describe("envSanitizer", () => {
+  it("keeps safe runtime keys and strips secrets and broker credentials", () => {
+    const env = buildSanitizedEnv({
+      PATH: "/usr/bin",
+      HOME: "/home/dev",
+      RAILS_ENV: "production",
+      DHAN_ACCESS_TOKEN: "secret-token",
+      BROKER_API_KEY: "secret-key",
+      DATABASE_URL: "postgres://prod",
+      AWS_SECRET_ACCESS_KEY: "aws-secret",
+    });
+
+    expect(env.PATH).toBe("/usr/bin");
+    expect(env.HOME).toBe("/home/dev");
+    expect(env.RAILS_ENV).toBe("development");
+    expect(env.DHAN_ACCESS_TOKEN).toBeUndefined();
+    expect(env.BROKER_API_KEY).toBeUndefined();
+    expect(env.DATABASE_URL).toBeUndefined();
+    expect(env.AWS_SECRET_ACCESS_KEY).toBeUndefined();
+  });
+});
+
+describe("rails-ai-context parsers", () => {
+  it("parses analyze_feature output into routes, controllers, callbacks, services, models, tables, and tests", () => {
+    const graph = parseAnalyzeFeatureOutput(SAMPLE_ANALYZE_FEATURE, CTX);
+    const ids = graph.nodes.map((n) => n.id);
+
+    expect(ids).toContain("route:POST:/api/v1/secrets");
+    expect(ids).toContain("controller:Api::V1::SecretsController");
+    expect(ids).toContain("service:Secrets::WriteVersion");
+    expect(ids).toContain("model:VaultSecret");
+    expect(ids).toContain("table:vault_secrets");
+    expect(ids).toContain("test:spec/requests/secrets_spec.rb");
+
+    const routeEdge = graph.edges.find(
+      (e) =>
+        e.source === "route:POST:/api/v1/secrets" &&
+        e.target === "controller:Api::V1::SecretsController"
+    );
+    expect(routeEdge?.kind).toBe("routes_to");
+    expect(routeEdge?.confidence).toBe("explicit");
+
+    const callEdge = graph.edges.find(
+      (e) =>
+        e.source === "controller:Api::V1::SecretsController" &&
+        e.target === "service:Secrets::WriteVersion"
+    );
+    expect(callEdge?.kind).toBe("calls");
+    expect(callEdge?.confidence).toBe("inferred");
+  });
+
+  it("parses dependency_graph mermaid edges", () => {
+    const graph = parseDependencyGraphOutput(SAMPLE_DEPENDENCY_GRAPH, CTX);
+    expect(graph.edges.some((e) => e.kind === "belongs_to")).toBe(true);
+    expect(graph.edges.some((e) => e.kind === "has_many")).toBe(true);
+  });
+
+  it("parses job_pattern and search_code trace outputs", () => {
+    const jobsGraph = parseJobPatternOutput(SAMPLE_JOBS, CTX);
+    expect(jobsGraph.nodes.some((n) => n.id === "job:RefreshSweepJob")).toBe(true);
+    expect(
+      jobsGraph.edges.some(
+        (e) => e.source === "job:RefreshSweepJob" && e.target === "service:Connections::Sweep"
+      )
+    ).toBe(true);
+
+    const traceGraph = parseTraceOutput(SAMPLE_TRACE, "WriteVersion", CTX);
+    expect(
+      traceGraph.edges.some(
+        (e) =>
+          e.source === "controller:Api::V1::SecretsController" &&
+          e.target === "service:Secrets::WriteVersion"
+      )
+    ).toBe(true);
+    expect(
+      traceGraph.edges.some((e) => e.target === "test:spec/services/secrets/write_version_spec.rb")
+    ).toBe(true);
+  });
+
+  it("orchestrates multiple tool calls via McpCaller and merges into one graph", async () => {
+    const fakeCaller: McpCaller = {
+      async callTool(name) {
+        if (name === "rails_analyze_feature") return SAMPLE_ANALYZE_FEATURE;
+        if (name === "rails_dependency_graph") return SAMPLE_DEPENDENCY_GRAPH;
+        if (name === "rails_get_job_pattern") return SAMPLE_JOBS;
+        if (name === "rails_search_code") return SAMPLE_TRACE;
+        return "";
+      },
+      async listTools() {
+        return ["rails_analyze_feature"];
+      },
+      async close() {},
+    };
+
+    const graph = await exploreRailsFeature({
+      ...CTX,
+      caller: fakeCaller,
+    });
+    expect(graph.nodes.length).toBeGreaterThan(6);
+    expect(graph.edges.length).toBeGreaterThan(5);
+    expect(graph.providers).toEqual(["rails-ai-context"]);
+  });
+});

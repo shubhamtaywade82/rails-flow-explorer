@@ -1,0 +1,96 @@
+import type {
+  ExplorerMode,
+  FeatureGraph,
+  ImpactReport,
+  SequenceStep,
+} from "@rails-flow-explorer/graph-core";
+
+export interface RepoSummary {
+  id: string;
+  name: string;
+  path: string;
+  branch: string;
+  revision: string;
+  updatedAt: string;
+}
+
+export interface GraphExplorePayload {
+  cached: boolean;
+  graph: FeatureGraph;
+  sequenceSteps: SequenceStep[];
+  impact: ImpactReport | null;
+}
+
+export interface SourcePayload {
+  file: string;
+  totalLines: number;
+  startLine: number;
+  endLine: number;
+  lines: Array<{ number: number; content: string }>;
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Request failed (${response.status})`);
+  }
+  return (await response.json()) as T;
+}
+
+export async function listRepos(): Promise<RepoSummary[]> {
+  const data = await fetchJson<{ repos: RepoSummary[] }>("/api/repos");
+  return data.repos;
+}
+
+export async function registerRepo(path: string, name?: string): Promise<RepoSummary> {
+  return fetchJson<RepoSummary>("/api/repos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path, name }),
+  });
+}
+
+export async function fetchGraph(params: {
+  repoId: string;
+  query: string;
+  mode: ExplorerMode;
+  focus?: string;
+  refresh?: boolean;
+}): Promise<GraphExplorePayload> {
+  const search = new URLSearchParams({ q: params.query, mode: params.mode });
+  if (params.focus) search.set("focus", params.focus);
+  if (params.refresh) search.set("refresh", "1");
+  return fetchJson<GraphExplorePayload>(`/api/repos/${params.repoId}/graph?${search.toString()}`);
+}
+
+export async function fetchSource(
+  repoId: string,
+  file: string,
+  startLine?: number,
+  endLine?: number
+): Promise<SourcePayload> {
+  const search = new URLSearchParams({ file });
+  if (startLine) search.set("startLine", String(startLine));
+  if (endLine) search.set("endLine", String(endLine));
+  return fetchJson<SourcePayload>(`/api/repos/${repoId}/source?${search.toString()}`);
+}
+
+export async function findShortestPathApi(params: {
+  repoId: string;
+  query: string;
+  source: string;
+  target: string;
+}): Promise<string[]> {
+  const search = new URLSearchParams({
+    q: params.query,
+    source: params.source,
+    target: params.target,
+  });
+  const data = await fetchJson<{ path: string[] }>(`/api/repos/${params.repoId}/path?${search.toString()}`);
+  return data.path;
+}
+
+export async function reindexRepo(repoId: string): Promise<void> {
+  await fetchJson(`/api/repos/${repoId}/reindex`, { method: "POST" });
+}

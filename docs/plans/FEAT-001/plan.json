@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-001",
+  "title": "Rails Flow Explorer Workbench",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Build packages/graph-core schema and traversal",
+      "description": "Define normalized FeatureGraph, GraphNode, GraphEdge, ConfidenceLevel, and GraphEvidence Zod schemas plus mode slicing, shortest-path BFS, impact computation, and provider merging.",
+      "acceptanceCriteria": ["ACC-001"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/graph-core/package.json",
+        "packages/graph-core/tsconfig.json",
+        "packages/graph-core/src/schema.ts",
+        "packages/graph-core/src/traversal.ts",
+        "packages/graph-core/src/index.ts",
+        "packages/graph-core/test/graph-core.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/graph-core", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Build packages/mcp-adapters for rails-ai-context",
+      "description": "Implement secret-stripping environment sanitizer, stdio MCP client wrapper, and deterministic rails-ai-context parsers converting analyze_feature, routes, controllers, service_pattern, job_pattern, dependency_graph, and search_code trace outputs into FeatureGraph.",
+      "acceptanceCriteria": ["ACC-002"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-adapters/package.json",
+        "packages/mcp-adapters/tsconfig.json",
+        "packages/mcp-adapters/src/envSanitizer.ts",
+        "packages/mcp-adapters/src/mcpClient.ts",
+        "packages/mcp-adapters/src/railsAiContext/parser.ts",
+        "packages/mcp-adapters/src/railsAiContext/adapter.ts",
+        "packages/mcp-adapters/src/index.ts",
+        "packages/mcp-adapters/test/parser.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-adapters", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Build apps/server API, SQLite cache, and safe source reader",
+      "description": "Implement Fastify local API server, node:sqlite cache store in storage/cache/explorer.db, repo registration with git revision lookup, and realpath-contained source reader blocking secret files and traversal.",
+      "acceptanceCriteria": ["ACC-003"],
+      "dependencies": ["TASK-001", "TASK-002"],
+      "likelyFiles": [
+        "apps/server/package.json",
+        "apps/server/tsconfig.json",
+        "apps/server/src/services/sourceReader.ts",
+        "apps/server/src/services/cacheStore.ts",
+        "apps/server/src/services/repoService.ts",
+        "apps/server/src/routes/api.ts",
+        "apps/server/src/app.ts",
+        "apps/server/src/index.ts",
+        "apps/server/test/server.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "Build apps/web React Flow workbench UI",
+      "description": "Implement React + TypeScript + Vite + @xyflow/react + @dagrejs/dagre workbench with repository selector, feature search, 5 visual modes, component/confidence filters, shortest-path highlighter, and Source/Relationships/Evidence inspector drawer.",
+      "acceptanceCriteria": ["ACC-004"],
+      "dependencies": ["TASK-001", "TASK-003"],
+      "likelyFiles": [
+        "apps/web/package.json",
+        "apps/web/tsconfig.json",
+        "apps/web/vite.config.ts",
+        "apps/web/index.html",
+        "apps/web/src/main.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/api/client.ts",
+        "apps/web/src/components/FlowCanvas.tsx",
+        "apps/web/src/components/SequencePanel.tsx",
+        "apps/web/src/components/InspectorDrawer.tsx",
+        "apps/web/src/components/FilterSidebar.tsx",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-005",
+      "title": "Verify end-to-end sentinel-vault integration and docs",
+      "description": "Add live integration test against /home/nemesis/projects/developer-tools/sentinel-vault, write architecture/schema/security docs, and pass full workspace test/lint/typecheck/build.",
+      "acceptanceCriteria": ["ACC-005"],
+      "dependencies": ["TASK-002", "TASK-003", "TASK-004"],
+      "likelyFiles": [
+        "apps/server/test/e2e-sentinel-vault.test.ts",
+        "docs/architecture.md",
+        "docs/graph-schema.md",
+        "docs/security.md"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/server", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Adapters produce graph-core FeatureGraph payloads" },
+    { "from": "TASK-001", "to": "TASK-003", "reason": "Server persists and serves graph-core contracts" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Server orchestrates mcp-adapters" },
+    { "from": "TASK-001", "to": "TASK-004", "reason": "Web renders graph-core contracts and mode projections" },
+    { "from": "TASK-003", "to": "TASK-004", "reason": "Web consumes server REST API" },
+    { "from": "TASK-002", "to": "TASK-005", "reason": "E2E runs live rails-ai-context adapter" },
+    { "from": "TASK-003", "to": "TASK-005", "reason": "E2E exercises server API routes" },
+    { "from": "TASK-004", "to": "TASK-005", "reason": "Full workspace verification includes web build and tests" }
+  ],
+  "verticalSlices": [
+    ["TASK-001"],
+    ["TASK-002", "TASK-003"],
+    ["TASK-004", "TASK-005"]
+  ]
+}

@@ -1,0 +1,279 @@
+import { describe, expect, it } from "vitest";
+import {
+  FeatureGraphSchema,
+  buildSequenceSteps,
+  computeImpact,
+  findShortestPath,
+  mergeFeatureGraphs,
+  sliceByMode,
+  type FeatureGraph,
+} from "../src/index.js";
+
+function makeSampleGraph(): FeatureGraph {
+  return {
+    repository: "/repos/sentinel-vault",
+    revision: "abc1234",
+    query: "secret",
+    generatedAt: "2026-12-04T00:00:00.000Z",
+    providers: ["rails-ai-context"],
+    nodes: [
+      {
+        id: "route:POST:/api/v1/secrets",
+        kind: "route",
+        label: "POST /api/v1/secrets",
+        file: "config/routes.rb",
+        metadata: { path: "/api/v1/secrets", verb: "POST" },
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "rails_metadata",
+            file: "config/routes.rb",
+            description: "Matched route entry",
+          },
+        ],
+      },
+      {
+        id: "controller:Api::V1::SecretsController#create",
+        kind: "controller",
+        label: "Api::V1::SecretsController#create",
+        file: "app/controllers/api/v1/secrets_controller.rb",
+        startLine: 15,
+        endLine: 30,
+        metadata: { action: "create" },
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "rails_metadata",
+            file: "app/controllers/api/v1/secrets_controller.rb",
+            startLine: 15,
+            description: "Controller action",
+          },
+        ],
+      },
+      {
+        id: "service:Secrets::WriteVersion",
+        kind: "service",
+        label: "Secrets::WriteVersion.call",
+        file: "app/services/secrets/write_version.rb",
+        startLine: 4,
+        endLine: 38,
+        metadata: {},
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "static_analysis",
+            file: "app/services/secrets/write_version.rb",
+            description: "Service object",
+          },
+        ],
+      },
+      {
+        id: "model:VaultSecret",
+        kind: "model",
+        label: "VaultSecret",
+        file: "app/models/vault_secret.rb",
+        metadata: { table: "vault_secrets" },
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "rails_metadata",
+            description: "ActiveRecord model",
+          },
+        ],
+      },
+      {
+        id: "table:vault_secrets",
+        kind: "database_table",
+        label: "vault_secrets",
+        file: "db/schema.rb",
+        metadata: {},
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "rails_metadata",
+            description: "Schema table",
+          },
+        ],
+      },
+      {
+        id: "test:spec/requests/secrets_spec.rb",
+        kind: "test",
+        label: "spec/requests/secrets_spec.rb",
+        file: "spec/requests/secrets_spec.rb",
+        metadata: {},
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "source_reference",
+            file: "spec/requests/secrets_spec.rb",
+            description: "Request spec",
+          },
+        ],
+      },
+    ],
+    edges: [
+      {
+        id: "e1",
+        source: "route:POST:/api/v1/secrets",
+        target: "controller:Api::V1::SecretsController#create",
+        kind: "routes_to",
+        confidence: "explicit",
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "rails_metadata",
+            description: "Route maps to SecretsController#create",
+          },
+        ],
+      },
+      {
+        id: "e2",
+        source: "controller:Api::V1::SecretsController#create",
+        target: "service:Secrets::WriteVersion",
+        kind: "calls",
+        confidence: "inferred",
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "static_analysis",
+            file: "app/controllers/api/v1/secrets_controller.rb",
+            description: "Controller calls WriteVersion",
+          },
+        ],
+      },
+      {
+        id: "e3",
+        source: "service:Secrets::WriteVersion",
+        target: "model:VaultSecret",
+        kind: "writes",
+        confidence: "inferred",
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "static_analysis",
+            description: "Service writes VaultSecret",
+          },
+        ],
+      },
+      {
+        id: "e4",
+        source: "model:VaultSecret",
+        target: "table:vault_secrets",
+        kind: "depends_on",
+        confidence: "explicit",
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "rails_metadata",
+            description: "Model backed by vault_secrets",
+          },
+        ],
+      },
+      {
+        id: "e5",
+        source: "controller:Api::V1::SecretsController#create",
+        target: "test:spec/requests/secrets_spec.rb",
+        kind: "tested_by",
+        confidence: "inferred",
+        evidence: [
+          {
+            provider: "rails-ai-context",
+            kind: "source_reference",
+            description: "Covered by request spec",
+          },
+        ],
+      },
+    ],
+  };
+}
+
+describe("graph-core", () => {
+  it("validates normalized FeatureGraph payloads", () => {
+    const graph = makeSampleGraph();
+    expect(() => FeatureGraphSchema.parse(graph)).not.toThrow();
+    expect(() =>
+      FeatureGraphSchema.parse({
+        ...graph,
+        edges: [{ ...graph.edges[0], confidence: "guessed" }],
+      })
+    ).toThrow();
+  });
+
+  it("slices graph by explorer mode", () => {
+    const graph = makeSampleGraph();
+    const dataFlow = sliceByMode(graph, "data_flow");
+    expect(dataFlow.nodes.map((n) => n.id)).toEqual([
+      "service:Secrets::WriteVersion",
+      "model:VaultSecret",
+      "table:vault_secrets",
+    ]);
+
+    const featureFlow = sliceByMode(graph, "feature_flow");
+    expect(featureFlow.nodes).toHaveLength(6);
+  });
+
+  it("finds shortest path between two symbols", () => {
+    const graph = makeSampleGraph();
+    const path = findShortestPath(
+      graph,
+      "route:POST:/api/v1/secrets",
+      "model:VaultSecret"
+    );
+    expect(path).toEqual([
+      "route:POST:/api/v1/secrets",
+      "controller:Api::V1::SecretsController#create",
+      "service:Secrets::WriteVersion",
+      "model:VaultSecret",
+    ]);
+  });
+
+  it("computes direct callers, transitive callers, and related tests for impact analysis", () => {
+    const graph = makeSampleGraph();
+    const impact = computeImpact(graph, "model:VaultSecret");
+    expect(impact.directCallers.map((n) => n.id)).toEqual([
+      "service:Secrets::WriteVersion",
+    ]);
+    expect(impact.transitiveCallers.map((n) => n.id)).toContain(
+      "controller:Api::V1::SecretsController#create"
+    );
+    expect(impact.relatedTests.map((n) => n.id)).toEqual([
+      "test:spec/requests/secrets_spec.rb",
+    ]);
+  });
+
+  it("builds ordered sequence steps from entry point", () => {
+    const graph = makeSampleGraph();
+    const steps = buildSequenceSteps(graph, "route:POST:/api/v1/secrets");
+    expect(steps.map((s) => s.edgeId)).toEqual(["e1", "e2", "e3", "e4"]);
+    expect(steps[0]?.order).toBe(1);
+  });
+
+  it("merges multi-provider graphs and combines evidence", () => {
+    const g1 = makeSampleGraph();
+    const g2: FeatureGraph = {
+      ...makeSampleGraph(),
+      providers: ["codegraph"],
+      edges: [
+        {
+          id: "e2",
+          source: "controller:Api::V1::SecretsController#create",
+          target: "service:Secrets::WriteVersion",
+          kind: "calls",
+          confidence: "inferred",
+          evidence: [
+            {
+              provider: "codegraph",
+              kind: "static_analysis",
+              description: "Call graph confirmed",
+            },
+          ],
+        },
+      ],
+    };
+
+    const merged = mergeFeatureGraphs([g1, g2]);
+    expect(merged.providers).toEqual(["rails-ai-context", "codegraph"]);
+    const edge = merged.edges.find((e) => e.id === "e2");
+    expect(edge?.evidence).toHaveLength(2);
+  });
+});

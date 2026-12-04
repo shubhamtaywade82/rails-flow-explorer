@@ -1,0 +1,102 @@
+import type { FastifyInstance } from "fastify";
+import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
+import { z } from "zod";
+import type { RepoService } from "../services/repoService.js";
+import { RepoValidationError } from "../services/repoService.js";
+import { SourceAccessError, readRepositorySource } from "../services/sourceReader.js";
+
+const RegisterBodySchema = z.object({
+  path: z.string().min(1),
+  name: z.string().optional(),
+});
+
+const GraphQuerySchema = z.object({
+  q: z.string().default("secret"),
+  mode: ExplorerModeSchema.default("feature_flow"),
+  focus: z.string().optional(),
+  refresh: z.string().optional(),
+});
+
+const SourceQuerySchema = z.object({
+  file: z.string().min(1),
+  startLine: z.coerce.number().int().positive().optional(),
+  endLine: z.coerce.number().int().positive().optional(),
+});
+
+const PathQuerySchema = z.object({
+  q: z.string().min(1),
+  source: z.string().min(1),
+  target: z.string().min(1),
+});
+
+function registerRepoRoutes(app: FastifyInstance, repos: RepoService): void {
+  app.get("/api/health", async () => ({ status: "ok" }));
+  app.get("/api/repos", async () => ({ repos: repos.listRepos() }));
+
+  app.post("/api/repos", async (request, reply) => {
+    const parsed = RegisterBodySchema.safeParse(request.body);
+    if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
+    try {
+      const record = await repos.registerRepo(parsed.data.path, parsed.data.name);
+      return reply.status(201).send(record);
+    } catch (error) {
+      if (error instanceof RepoValidationError) return reply.status(400).send({ error: error.message });
+      throw error;
+    }
+  });
+
+  app.post<{ Params: { repoId: string } }>("/api/repos/:repoId/reindex", async (request, reply) => {
+    const repo = repos.getRepo(request.params.repoId);
+    if (!repo) return reply.status(404).send({ error: "Repository not found" });
+    repos.reindexRepo(repo.id);
+    return { status: "invalidated", repoId: repo.id };
+  });
+}
+
+function registerGraphRoutes(app: FastifyInstance, repos: RepoService): void {
+  app.get<{ Params: { repoId: string } }>("/api/repos/:repoId/graph", async (request, reply) => {
+    const parsed = GraphQuerySchema.safeParse(request.query);
+    if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
+    try {
+      return await repos.exploreGraph({
+        repoId: request.params.repoId,
+        query: parsed.data.q,
+        mode: parsed.data.mode,
+        ...(parsed.data.focus ? { focusNodeId: parsed.data.focus } : {}),
+        refresh: parsed.data.refresh === "1",
+      });
+    } catch (error) {
+      if (error instanceof RepoValidationError) return reply.status(404).send({ error: error.message });
+      throw error;
+    }
+  });
+
+  app.get<{ Params: { repoId: string } }>("/api/repos/:repoId/path", async (request, reply) => {
+    const parsed = PathQuerySchema.safeParse(request.query);
+    if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
+    const path = await repos.findPath(request.params.repoId, parsed.data.q, parsed.data.source, parsed.data.target);
+    return { path };
+  });
+}
+
+function registerSourceRoutes(app: FastifyInstance, repos: RepoService): void {
+  app.get<{ Params: { repoId: string } }>("/api/repos/:repoId/source", async (request, reply) => {
+    const repo = repos.getRepo(request.params.repoId);
+    if (!repo) return reply.status(404).send({ error: "Repository not found" });
+    const parsed = SourceQuerySchema.safeParse(request.query);
+    if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
+    try {
+      return await readRepositorySource(repo.path, parsed.data.file, parsed.data.startLine, parsed.data.endLine);
+    } catch (error) {
+      if (error instanceof SourceAccessError) return reply.status(error.statusCode).send({ error: error.message });
+      throw error;
+    }
+  });
+}
+
+/** Register REST API routes for repository management, graph exploration, and source inspection. */
+export function registerApiRoutes(app: FastifyInstance, repos: RepoService): void {
+  registerRepoRoutes(app, repos);
+  registerGraphRoutes(app, repos);
+  registerSourceRoutes(app, repos);
+}

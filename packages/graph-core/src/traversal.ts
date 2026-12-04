@@ -1,0 +1,251 @@
+import type {
+  EdgeKind,
+  ExplorerMode,
+  FeatureGraph,
+  GraphEdge,
+  GraphNode,
+  ImpactReport,
+  NodeKind,
+  SequenceStep,
+} from "./schema.js";
+
+const DATA_NODE_KINDS = new Set<NodeKind>(["model", "database_table"]);
+const DATA_EDGE_KINDS = new Set<EdgeKind>([
+  "reads",
+  "writes",
+  "belongs_to",
+  "has_many",
+  "depends_on",
+]);
+const CALL_EDGE_KINDS = new Set<EdgeKind>(["routes_to", "calls", "enqueues", "includes"]);
+
+function filterGraph(
+  graph: FeatureGraph,
+  nodeIds: Set<string>,
+  edges: GraphEdge[]
+): FeatureGraph {
+  return {
+    ...graph,
+    nodes: graph.nodes.filter((node) => nodeIds.has(node.id)),
+    edges: edges.filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target)),
+  };
+}
+
+function collectCallNeighborhood(graph: FeatureGraph, focusNodeId?: string): FeatureGraph {
+  const edges = graph.edges.filter((edge) => CALL_EDGE_KINDS.has(edge.kind));
+  if (!focusNodeId) {
+    const connected = new Set(edges.flatMap((e) => [e.source, e.target]));
+    return filterGraph(graph, connected, edges);
+  }
+  const nearby = edges.filter((e) => e.source === focusNodeId || e.target === focusNodeId);
+  const nodeIds = new Set([focusNodeId, ...nearby.flatMap((e) => [e.source, e.target])]);
+  return filterGraph(graph, nodeIds, nearby);
+}
+
+function collectDataFlow(graph: FeatureGraph): FeatureGraph {
+  const edges = graph.edges.filter((edge) => DATA_EDGE_KINDS.has(edge.kind));
+  const nodeIds = new Set<string>();
+  for (const node of graph.nodes) {
+    if (DATA_NODE_KINDS.has(node.kind)) nodeIds.add(node.id);
+  }
+  for (const edge of edges) {
+    nodeIds.add(edge.source);
+    nodeIds.add(edge.target);
+  }
+  return filterGraph(graph, nodeIds, edges);
+}
+
+/** Slice a FeatureGraph into a focused subgraph for the requested workbench mode. */
+export function sliceByMode(
+  graph: FeatureGraph,
+  mode: ExplorerMode,
+  focusNodeId?: string
+): FeatureGraph {
+  if (mode === "feature_flow" || mode === "sequence_view") {
+    return graph;
+  }
+  if (mode === "data_flow") {
+    return collectDataFlow(graph);
+  }
+  if (mode === "call_graph") {
+    return collectCallNeighborhood(graph, focusNodeId);
+  }
+  if (focusNodeId) {
+    return computeImpact(graph, focusNodeId).graph;
+  }
+  return graph;
+}
+
+/** Build ordered interaction steps for Sequence View from a FeatureGraph. */
+export function buildSequenceSteps(
+  graph: FeatureGraph,
+  startNodeId?: string
+): SequenceStep[] {
+  const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
+  const flowEdges = graph.edges.filter((edge) => edge.kind !== "tested_by");
+  const rootId =
+    startNodeId ?? graph.nodes.find((n) => n.kind === "route")?.id ?? graph.nodes[0]?.id;
+  if (!rootId) return [];
+
+  const queue = [rootId];
+  const visited = new Set<string>([rootId]);
+  const orderedEdges: GraphEdge[] = [];
+
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const edge of flowEdges) {
+      if (edge.source !== current || orderedEdges.some((e) => e.id === edge.id)) continue;
+      orderedEdges.push(edge);
+      if (!visited.has(edge.target)) {
+        visited.add(edge.target);
+        queue.push(edge.target);
+      }
+    }
+  }
+
+  return orderedEdges.map((edge, idx) => ({
+    order: idx + 1,
+    edgeId: edge.id,
+    fromNodeId: edge.source,
+    fromLabel: nodeById.get(edge.source)?.label ?? edge.source,
+    toNodeId: edge.target,
+    toLabel: nodeById.get(edge.target)?.label ?? edge.target,
+    edgeKind: edge.kind,
+    confidence: edge.confidence,
+    description: edge.evidence[0]?.description ?? `${edge.kind} ${edge.target}`,
+  }));
+}
+
+/** Find shortest directed path of node IDs between sourceId and targetId. */
+export function findShortestPath(
+  graph: FeatureGraph,
+  sourceId: string,
+  targetId: string
+): string[] {
+  if (sourceId === targetId) return [sourceId];
+  const queue: string[][] = [[sourceId]];
+  const visited = new Set<string>([sourceId]);
+
+  while (queue.length > 0) {
+    const path = queue.shift()!;
+    const tail = path[path.length - 1]!;
+    for (const edge of graph.edges) {
+      if (edge.source !== tail || visited.has(edge.target)) continue;
+      const nextPath = [...path, edge.target];
+      if (edge.target === targetId) return nextPath;
+      visited.add(edge.target);
+      queue.push(nextPath);
+    }
+  }
+  return [];
+}
+
+function collectRelatedTests(
+  graph: FeatureGraph,
+  nodeIds: Set<string>,
+  nodeById: Map<string, GraphNode>
+): GraphNode[] {
+  const tests: GraphNode[] = [];
+  for (const edge of graph.edges) {
+    if (edge.kind !== "tested_by" || !nodeIds.has(edge.source)) continue;
+    const testNode = nodeById.get(edge.target);
+    if (testNode && !tests.some((t) => t.id === testNode.id)) tests.push(testNode);
+  }
+  return tests;
+}
+
+function collectCallersForTargets(
+  edges: GraphEdge[],
+  targets: string[],
+  visited: Set<string>
+): string[] {
+  const next: string[] = [];
+  for (const edge of edges) {
+    if (!targets.includes(edge.target) || visited.has(edge.source)) continue;
+    visited.add(edge.source);
+    next.push(edge.source);
+  }
+  return next;
+}
+
+/** Compute upstream callers and related test nodes impacted by modifying focusNodeId. */
+export function computeImpact(
+  graph: FeatureGraph,
+  focusNodeId: string,
+  maxDepth = 4
+): ImpactReport {
+  const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
+  const visited = new Set<string>([focusNodeId]);
+  const directIds = new Set<string>();
+  const transitiveIds = new Set<string>();
+  let frontier = [focusNodeId];
+
+  for (let depth = 1; depth <= maxDepth && frontier.length > 0; depth++) {
+    frontier = collectCallersForTargets(graph.edges, frontier, visited);
+    const bucket = depth === 1 ? directIds : transitiveIds;
+    for (const id of frontier) bucket.add(id);
+  }
+
+  const relatedTests = collectRelatedTests(graph, visited, nodeById);
+  for (const testNode of relatedTests) visited.add(testNode.id);
+
+  return {
+    focusNodeId,
+    directCallers: [...directIds].map((id) => nodeById.get(id)!).filter(Boolean),
+    transitiveCallers: [...transitiveIds].map((id) => nodeById.get(id)!).filter(Boolean),
+    relatedTests,
+    graph: filterGraph(graph, visited, graph.edges),
+  };
+}
+
+function mergeNodes(graphs: FeatureGraph[]): GraphNode[] {
+  const map = new Map<string, GraphNode>();
+  for (const graph of graphs) {
+    for (const node of graph.nodes) {
+      const existing = map.get(node.id);
+      if (!existing) {
+        map.set(node.id, { ...node, evidence: [...node.evidence] });
+        continue;
+      }
+      map.set(node.id, {
+        ...existing,
+        file: existing.file ?? node.file,
+        startLine: existing.startLine ?? node.startLine,
+        endLine: existing.endLine ?? node.endLine,
+        metadata: { ...existing.metadata, ...node.metadata },
+        evidence: [...existing.evidence, ...node.evidence],
+      });
+    }
+  }
+  return [...map.values()];
+}
+
+function mergeEdges(graphs: FeatureGraph[]): GraphEdge[] {
+  const map = new Map<string, GraphEdge>();
+  for (const graph of graphs) {
+    for (const edge of graph.edges) {
+      const key = `${edge.source}|${edge.kind}|${edge.target}`;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, { ...edge, evidence: [...edge.evidence] });
+        continue;
+      }
+      map.set(key, { ...existing, evidence: [...existing.evidence, ...edge.evidence] });
+    }
+  }
+  return [...map.values()];
+}
+
+/** Merge multiple provider FeatureGraphs into one deduplicated graph with combined evidence. */
+export function mergeFeatureGraphs(graphs: FeatureGraph[]): FeatureGraph {
+  const first = graphs[0];
+  if (!first) throw new Error("mergeFeatureGraphs requires at least one graph");
+
+  const providers = [...new Set(graphs.flatMap((g) => g.providers))];
+  return {
+    ...first,
+    providers,
+    nodes: mergeNodes(graphs),
+    edges: mergeEdges(graphs),
+  };
+}

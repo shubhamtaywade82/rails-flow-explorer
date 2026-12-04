@@ -1,0 +1,13 @@
+schemaVersion: 1
+name: rails-flow-explorer
+stack:
+  - node-typescript
+commands:
+  test:
+    - ['pnpm', 'test']
+  lint:
+    - ['pnpm', 'lint']
+  typecheck:
+    - ['pnpm', 'typecheck']
+  build:
+    - ['pnpm', 'build']

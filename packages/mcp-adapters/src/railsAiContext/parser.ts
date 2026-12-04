@@ -1,0 +1,177 @@
+import type {
+  FeatureGraph,
+  GraphEdge,
+  GraphNode,
+} from "@rails-flow-explorer/graph-core";
+import { RAILS_AI_CONTEXT_PROVIDER, makeRailsEdge } from "./edgeFactory.js";
+import {
+  classNameFromFile,
+  controllerNameFromRoute,
+  fileFromClassName,
+  nodeIdentityFromPath,
+  splitMarkdownSections,
+} from "./naming.js";
+
+export interface ParseContext {
+  repository: string;
+  revision: string;
+  query: string;
+}
+
+function parseModelsSection(body: string, nodes: GraphNode[], edges: GraphEdge[]): void {
+  const blocks = body.split(/^###\s+/m).filter((b) => b.trim().length > 0);
+  for (const block of blocks) {
+    const name = block.split("\n")[0]?.trim();
+    if (!name) continue;
+    const table = /\*\*Table:\*\*\s*`([^`]+)`/.exec(block)?.[1];
+    const modelId = `model:${name}`;
+    const file = fileFromClassName("model", name);
+    nodes.push({
+      id: modelId,
+      kind: "model",
+      label: name,
+      file,
+      metadata: { table },
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "rails_metadata", file, description: `Model ${name}` }],
+    });
+    if (!table) continue;
+    const tableId = `table:${table}`;
+    nodes.push({
+      id: tableId,
+      kind: "database_table",
+      label: table,
+      file: "db/schema.rb",
+      metadata: {},
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "rails_metadata", description: `Table ${table}` }],
+    });
+    edges.push(makeRailsEdge({ source: modelId, target: tableId, kind: "depends_on", confidence: "explicit", description: `${name} backed by ${table}` }));
+  }
+}
+
+function parseControllersSection(body: string, nodes: GraphNode[]): void {
+  const blocks = body.split(/^###\s+/m).filter((b) => b.trim().length > 0);
+  for (const block of blocks) {
+    const name = block.split("\n")[0]?.trim();
+    if (!name) continue;
+    const actions = /\*\*Actions:\*\*\s*(.+)/.exec(block)?.[1] ?? "";
+    const file = fileFromClassName("controller", name);
+    nodes.push({
+      id: `controller:${name}`,
+      kind: "controller",
+      label: name,
+      file,
+      metadata: { actions },
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "rails_metadata", file, description: `Controller ${name}` }],
+    });
+  }
+}
+
+function parseRoutesSection(body: string, nodes: GraphNode[], edges: GraphEdge[]): void {
+  const routeRe = /^-\s*`([A-Z]+)`\s*`([^`]+)`\s*→\s*([^\s`]+)/gm;
+  let match: RegExpExecArray | null;
+  while ((match = routeRe.exec(body)) !== null) {
+    const [, verb, path, target] = match;
+    if (!verb || !path || !target) continue;
+    const routeId = `route:${verb}:${path}`;
+    const controllerId = `controller:${controllerNameFromRoute(target)}`;
+    nodes.push({
+      id: routeId,
+      kind: "route",
+      label: `${verb} ${path}`,
+      file: "config/routes.rb",
+      metadata: { verb, path, target },
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "rails_metadata", file: "config/routes.rb", description: `${verb} ${path}` }],
+    });
+    edges.push(makeRailsEdge({ source: routeId, target: controllerId, kind: "routes_to", confidence: "explicit", description: `${verb} ${path} -> ${target}` }));
+  }
+}
+
+function parseServicesSection(body: string, nodes: GraphNode[], edges: GraphEdge[]): void {
+  const blocks = body.split(/^-\s*`([^`]+)`/m);
+  for (let i = 1; i < blocks.length; i += 2) {
+    const file = blocks[i]?.trim();
+    const detail = blocks[i + 1] ?? "";
+    if (!file) continue;
+    const serviceName = classNameFromFile(file);
+    const serviceId = `service:${serviceName}`;
+    nodes.push({
+      id: serviceId,
+      kind: "service",
+      label: serviceName,
+      file,
+      metadata: {},
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "static_analysis", file, description: `Service ${serviceName}` }],
+    });
+    const calledByLine = /Called by:\s*(.+)/.exec(detail)?.[1] ?? "";
+    for (const callerMatch of calledByLine.matchAll(/`([^`]+)`/g)) {
+      const callerFile = callerMatch[1]!;
+      const caller = nodeIdentityFromPath(callerFile);
+      nodes.push({
+        ...caller,
+        file: callerFile,
+        metadata: {},
+        evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "static_analysis", file: callerFile, description: `Caller ${caller.label}` }],
+      });
+      edges.push(makeRailsEdge({ source: caller.id, target: serviceId, kind: "calls", confidence: "inferred", description: `${caller.label} calls ${serviceName}` }));
+    }
+  }
+}
+
+function findMatchingSubject(testFile: string, nodes: GraphNode[]): GraphNode | undefined {
+  const base = testFile
+    .replace(/^spec\/(models|requests|services|jobs|controllers)\//, "")
+    .replace(/_spec\.rb$/, "")
+    .replace(/_/g, "")
+    .toLowerCase();
+  return nodes.find((n) => n.kind !== "test" && n.label.replace(/[:_\s]/g, "").toLowerCase().includes(base));
+}
+
+function parseTestsSection(body: string, nodes: GraphNode[], edges: GraphEdge[]): void {
+  const testRe = /^-\s*`([^`]+)`/gm;
+  let match: RegExpExecArray | null;
+  while ((match = testRe.exec(body)) !== null) {
+    const file = match[1]!;
+    const testId = `test:${file}`;
+    nodes.push({
+      id: testId,
+      kind: "test",
+      label: file,
+      file,
+      metadata: {},
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "source_reference", file, description: `Test file ${file}` }],
+    });
+    const target = findMatchingSubject(file, nodes);
+    if (target) {
+      edges.push(makeRailsEdge({ source: target.id, target: testId, kind: "tested_by", confidence: "inferred", description: `${target.label} tested by ${file}` }));
+    }
+  }
+}
+
+/** Parse rails_analyze_feature Markdown output into a normalized FeatureGraph. */
+export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): FeatureGraph {
+  const sections = splitMarkdownSections(markdown);
+  const nodes: GraphNode[] = [];
+  const edges: GraphEdge[] = [];
+
+  parseModelsSection(sections.get("Models") ?? "", nodes, edges);
+  parseControllersSection(sections.get("Controllers") ?? "", nodes);
+  parseRoutesSection(sections.get("Routes") ?? "", nodes, edges);
+  parseServicesSection(sections.get("Services") ?? "", nodes, edges);
+  parseTestsSection(sections.get("Tests") ?? "", nodes, edges);
+
+  return {
+    repository: ctx.repository,
+    revision: ctx.revision,
+    query: ctx.query,
+    nodes,
+    edges,
+    generatedAt: new Date().toISOString(),
+    providers: [RAILS_AI_CONTEXT_PROVIDER],
+  };
+}
+
+export {
+  parseDependencyGraphOutput,
+  parseJobPatternOutput,
+  parseTraceOutput,
+} from "./traceParser.js";

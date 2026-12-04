@@ -1,0 +1,20 @@
+{
+  "name": "@rails-flow-explorer/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.0",
+    "@rails-flow-explorer/graph-core": "workspace:*",
+    "@rails-flow-explorer/mcp-adapters": "workspace:*",
+    "fastify": "^5.2.2",
+    "zod": "^3.24.2"
+  }
+}
