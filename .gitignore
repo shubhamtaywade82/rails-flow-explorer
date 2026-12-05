@@ -9,4 +9,4 @@ storage/cache/*.db-*
 .DS_Store
 .claude/
 .ai-kit/skills-manifest.json
-
+.omc
