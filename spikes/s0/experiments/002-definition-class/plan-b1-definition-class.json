@@ -1,0 +1,478 @@
+[
+  {
+    "name": "d01-sum_items",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "sum_items",
+      "match_type": "definition",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-02",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::BarePrivate",
+        "file": "app/services/s0/visibility/bare_private.rb"
+      }
+    ]
+  },
+  {
+    "name": "d02-total",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "total",
+      "match_type": "definition",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-02",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::BarePrivate",
+        "file": "app/services/s0/visibility/bare_private.rb"
+      }
+    ]
+  },
+  {
+    "name": "d03-internal_call",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "internal_call",
+      "match_type": "definition",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-03",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::PrivateSymbol",
+        "file": "app/services/s0/visibility/private_symbol.rb"
+      }
+    ]
+  },
+  {
+    "name": "d04-build",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "build",
+      "match_type": "definition",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-04",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::SingletonScope",
+        "file": "app/services/s0/visibility/singleton_scope.rb"
+      }
+    ]
+  },
+  {
+    "name": "d05-hidden_factory",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "hidden_factory",
+      "match_type": "definition",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-04",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::SingletonScope",
+        "file": "app/services/s0/visibility/singleton_scope.rb"
+      }
+    ]
+  },
+  {
+    "name": "d06-call",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "call",
+      "match_type": "definition",
+      "exact_match": true,
+      "limit": 200,
+      "context_lines": 0
+    },
+    "frozen_case": "VIS-01,VIS-03",
+    "expected": [
+      {
+        "symbol": "Billing::InvoiceService",
+        "file": "app/services/billing/invoice_service.rb"
+      },
+      {
+        "symbol": "S0::Visibility::PrivateSymbol",
+        "file": "app/services/s0/visibility/private_symbol.rb"
+      }
+    ]
+  },
+  {
+    "name": "c01-InvoiceService",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "InvoiceService",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-01",
+    "expected": [
+      {
+        "symbol": "Billing::InvoiceService",
+        "file": [
+          "app/services/billing/invoice_service.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c02-InvoiceGenerator",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "InvoiceGenerator",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-02",
+    "expected": [
+      {
+        "symbol": "InvoiceGenerator",
+        "file": [
+          "app/services/invoice_generator.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c03-DeliveryService",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "DeliveryService",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-03",
+    "expected": [
+      {
+        "symbol": "Notifications::DeliveryService",
+        "file": [
+          "app/services/notifications/delivery_service.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c04-NotificationDispatcher",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "NotificationDispatcher",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-04",
+    "expected": [
+      {
+        "symbol": "Notifications::NotificationDispatcher",
+        "file": [
+          "app/services/notifications/notification_dispatcher.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c05-CsvExporter",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "CsvExporter",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-05",
+    "expected": [
+      {
+        "symbol": "Reports::CsvExporter",
+        "file": [
+          "app/services/reports/csv_exporter.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c06-ReportDownloadJob",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "ReportDownloadJob",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-06",
+    "expected": [
+      {
+        "symbol": "Exports::ReportDownloadJob",
+        "file": [
+          "app/jobs/exports/report_download_job.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c07-RefundProcessor",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "RefundProcessor",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-07",
+    "expected": [
+      {
+        "symbol": "Payments::RefundProcessor",
+        "file": [
+          "app/services/payments/refund_processor.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c08-Create",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "Create",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-08",
+    "expected": [
+      {
+        "symbol": "Refunds::Create",
+        "file": [
+          "app/services/refunds/create.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c09-AccessPolicy",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "AccessPolicy",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-09",
+    "expected": [
+      {
+        "symbol": "Users::AccessPolicy",
+        "file": [
+          "app/policies/users/access_policy.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c10-PermissionChecker",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "PermissionChecker",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-LX-10",
+    "expected": [
+      {
+        "symbol": "Authorization::PermissionChecker",
+        "file": [
+          "app/services/authorization/permission_checker.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c11-StatementBuilder",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "StatementBuilder",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SM-01",
+    "expected": [
+      {
+        "symbol": "Accounting::StatementBuilder",
+        "file": [
+          "app/services/accounting/statement_builder.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c12-BarePrivate",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "BarePrivate",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-02",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::BarePrivate",
+        "file": [
+          "app/services/s0/visibility/bare_private.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c13-PrivateSymbol",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "PrivateSymbol",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-03",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::PrivateSymbol",
+        "file": [
+          "app/services/s0/visibility/private_symbol.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c14-SingletonScope",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "SingletonScope",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-04",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::SingletonScope",
+        "file": [
+          "app/services/s0/visibility/singleton_scope.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c15-Thing",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "Thing",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-05",
+    "expected": [
+      {
+        "symbol": "S0::Reopened::Thing",
+        "file": [
+          "app/services/s0/reopened/thing.rb",
+          "lib/tasks/s0_reopened_thing_extension.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c16-CompactStyle",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "CompactStyle",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-06",
+    "expected": [
+      {
+        "symbol": "S0::CompactStyle",
+        "file": [
+          "app/services/s0/compact_style.rb"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "c17-Billable",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "Billable",
+      "match_type": "class",
+      "exact_match": true,
+      "limit": 60,
+      "context_lines": 0
+    },
+    "frozen_case": "GT-SR-07",
+    "expected": [
+      {
+        "symbol": "Billable",
+        "file": [
+          "app/models/concerns/billable.rb"
+        ]
+      }
+    ]
+  }
+]
