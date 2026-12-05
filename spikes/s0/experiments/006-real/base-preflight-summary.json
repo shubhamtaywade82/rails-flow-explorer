@@ -1,0 +1,55 @@
+{
+  "schema": "real-base-preflight-v1",
+  "base_sha": "6b5d0f762170e61644106ac940ed68b496eb6e68",
+  "checkout": "/home/user/checkouts/expense_pro-6b5d0f7",
+  "stages": {
+    "local": {
+      "base_head_is_sha": true,
+      "checkout_clean_including_ignored_and_untracked": true,
+      "gemfile_and_lock_match_base": true,
+      "no_banner_text_in_tracked_rb": true,
+      "ruby_3_4_9": true,
+      "bundler_2_6_9": true,
+      "bundle_check": true,
+      "gem_5_39_1": true,
+      "gem_sha256_matches": true,
+      "rg_14_1_0": true
+    },
+    "local_failed": [],
+    "boot": {
+      "started": true,
+      "boot_ms": 3410,
+      "static_boot_lines": [],
+      "stderr_lines": 2
+    },
+    "tier_probe": {
+      "tier": "served",
+      "has_result": true,
+      "is_error": false,
+      "first_line": "# Runtime Info",
+      "error": null
+    },
+    "static_stderr_after_probe": 0,
+    "post_run_worktree": [
+      "!! log/bullet.log",
+      "!! log/development.log",
+      "!! tmp/cache/",
+      "!! tmp/local_secret.txt"
+    ]
+  },
+  "search_calls_made": 0,
+  "tools_call_count": 1,
+  "result": "served",
+  "reason": null,
+  "runtime_identity": {
+    "ruby": "ruby 3.4.9 (2026-03-11 revision 76cca827ab) +PRISM [x86_64-linux]",
+    "bundler": "Bundler version 2.6.9",
+    "rails_ai_context": "rails-ai-context v5.39.1",
+    "rg": "ripgrep 14.1.0",
+    "bundle_path": "/opt/bundles/expense_pro-7529de0",
+    "env": {
+      "RAILS_AI_CONTEXT_BOOT_TIMEOUT": "120",
+      "BUNDLE_FROZEN": "true"
+    }
+  }
+}

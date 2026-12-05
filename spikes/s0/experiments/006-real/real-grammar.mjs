@@ -1,0 +1,83 @@
+// E-REAL response grammar with request identity (scoring design, Stage 2). Pure: no I/O, no upstream call.
+// Every non-empty line must match a registered form, and the identity of the response must match the request:
+//   - exactly one `# Search: \`<pattern>\`` line, whose pattern equals the request pattern;
+//   - a count header or empty result whose root label equals the request path;
+//   - `Path not found` is a text reply (isError false); `Path not allowed` is an error reply (isError true);
+//   - a hint line is not expected with limit 200; its appearance is unexpected.
+// Anything else is unexpected and fails closed (INCONCLUSIVE). A line is never repaired.
+
+const SEARCH_LINE = /^# Search: `(.*)`$/;
+const COUNT_LINE = /^\*\*(\d+)(\+?) match(?:es)?(?: - first (\d+) lines scanned)?\*\*(?: in (.+?))?, showing (\d+)$/;
+const EMPTY_LINE = /^No results found for '([^']*)' in (.+)\.$/;
+const ENTRY_LINE = /^(\S+?\.rb):(\d+): /;
+const NOT_FOUND_LINE = /^Path not found: (.+?)\. Top-level directories: (.+)$/;
+const NOT_ALLOWED_LINE = /^Path not allowed: (.+)$/;
+const HINT_LINE = /^_Showing /;
+const STATIC_BANNER = /\[STATIC\]|App boot failed|\[UNAVAILABLE: static tier\]/;
+const STRUCTURAL = /^_Something wrong, missing or failing in rails-ai-context itself/;
+export const CAP = 200;
+
+// Returns { status, truncated, total, shown, entries, identity: [], unexpected: [], static } for one search reply.
+// `call` supplies the request identity: arguments.pattern and arguments.path. `isError` is the reply's error flag.
+export function parseRealReply(text, call, isError) {
+  const out = { status: 'ok', truncated: false, total: null, shown: null, entries: [], identity: [], unexpected: [], static: false, refusal: null };
+  const pattern = call.arguments.pattern;
+  const root = call.arguments.path;
+  let searchLines = 0;
+  let summaries = 0;
+  for (const raw of text.split('\n')) {
+    const line = raw.trimEnd();
+    if (line === '' || STRUCTURAL.test(line)) continue;
+    if (STATIC_BANNER.test(line)) { out.static = true; continue; }
+    let m;
+    if ((m = SEARCH_LINE.exec(line))) {
+      searchLines += 1;
+      if (m[1] !== pattern) out.identity.push(`header pattern ${m[1]} differs from the request`);
+    } else if ((m = COUNT_LINE.exec(line))) {
+      summaries += 1;
+      out.total = Number(m[1]);
+      out.truncated = m[2] === '+';
+      out.shown = Number(m[5]);
+      if (m[4] === undefined) out.identity.push('count header has no root label');
+      else if (m[4] !== root) out.identity.push(`header label ${m[4]} differs from the request root ${root}`);
+      if (out.truncated !== (out.total > CAP) || (out.truncated && m[3] !== String(CAP))) out.unexpected.push('truncation marker inconsistent with the total');
+    } else if ((m = EMPTY_LINE.exec(line))) {
+      summaries += 1;
+      out.total = 0;
+      out.shown = 0;
+      if (m[1] !== pattern) out.identity.push('empty result pattern differs from the request');
+      if (m[2] !== root) out.identity.push(`empty result label ${m[2]} differs from the request root ${root}`);
+    } else if ((m = NOT_FOUND_LINE.exec(line))) {
+      summaries += 1;
+      out.refusal = 'not_found';
+      if (m[1] !== root) out.identity.push(`refused path ${m[1]} differs from the request`);
+      if (isError) out.identity.push('Path not found must be a text reply (isError false), but isError is true');
+    } else if ((m = NOT_ALLOWED_LINE.exec(line))) {
+      summaries += 1;
+      out.refusal = 'not_allowed';
+      if (m[1] !== root) out.identity.push(`refused path ${m[1]} differs from the request`);
+      if (!isError) out.identity.push('Path not allowed must be an error reply (isError true), but isError is false');
+    } else if ((m = ENTRY_LINE.exec(line))) {
+      out.entries.push({ path: m[1], line: Number(m[2]) });
+    } else if (HINT_LINE.test(line)) {
+      out.unexpected.push('pagination hint with limit 200');
+    } else {
+      out.unexpected.push(`unregistered line: ${line.slice(0, 60)}`);
+    }
+  }
+  if (searchLines !== 1) out.unexpected.push(`expected one # Search line, found ${searchLines}`);
+  if (summaries !== 1) out.unexpected.push(`expected one summary, found ${summaries}`);
+  if (out.static) { out.status = 'static'; return out; }
+  if (out.refusal) {
+    if (out.entries.length) out.unexpected.push('refusal with entries');
+    out.status = out.identity.length || out.unexpected.length ? 'invalid' : 'refused';
+    return out;
+  }
+  if (out.total === 0 && out.entries.length) out.unexpected.push('empty result with entries');
+  if (out.total !== null && out.total > 0) {
+    if (out.entries.length !== out.shown) out.unexpected.push(`header shows ${out.shown} but ${out.entries.length} entries`);
+    if (out.shown !== Math.min(out.total, CAP)) out.unexpected.push(`header shows ${out.shown}; expected ${Math.min(out.total, CAP)}`);
+  }
+  if (out.identity.length || out.unexpected.length) out.status = 'invalid';
+  return out;
+}

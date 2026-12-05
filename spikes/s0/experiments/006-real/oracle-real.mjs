@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { inScope, distinctTokens } from '../004-lexical/lib-lexical.mjs';
-import { rowsAt, callWindow, toolExcluded, CAP } from './real-lib.mjs';
+import { rowsAt, callWindow, toolExcluded, CAP, windowSha256 } from './real-lib.mjs';
 
 const [repo, base, gtPath, matrixPath, outPath] = process.argv.slice(2);
 const gt = JSON.parse(readFileSync(gtPath, 'utf8'));
@@ -26,10 +26,29 @@ for (const token of tokens) {
       total_visible_lines: w.total_visible,
       returned_lines: w.rows.length,
       truncated: w.truncated,
+      window_sha256: windowSha256(w.rows),
     };
   }
 }
 
+// Visibility assumptions the oracle depends on. Any failure is a stop for the oracle (the scorer then refuses to score).
+function visibilityGuards(repo, rev) {
+  const ls = (args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).split('\n').filter(Boolean);
+  const rbAll = ls(['ls-tree', '-r', '-l', rev, '--', 'app', 'lib']).filter((l) => l.endsWith('.rb'));
+  const sizes = rbAll.map((l) => Number(l.trim().split(/\s+/)[3]));
+  const gitignores = ls(['ls-tree', '-r', '--name-only', rev]).filter((p) => /(^|\/)\.gitignore$/.test(p));
+  const ignoreFiles = ls(['ls-tree', '-r', '--name-only', rev]).filter((p) => /(^|\/)\.(rg)?ignore$/.test(p));
+  const testNamed = rbAll.filter((l) => /(_test|_spec)\.rb$/.test(l));
+  const ignoredRb = (() => { try { return ls(['ls-files', '-ci', '--exclude-standard', '--', '*.rb']).length; } catch { return 0; } })();
+  return {
+    rb_files_under_app_lib: rbAll.length,
+    rb_files_over_max_file_size: sizes.filter((s) => s > 5000000).length,
+    test_named_rb_files: testNamed.length,
+    ignore_files_tracked: ignoreFiles.length,
+    tracked_rb_matched_by_ignore_rules: ignoredRb,
+    gitignore_files_in_tree: gitignores,
+  };
+}
 const pairs = [];
 for (const q of gt.queries) {
   const own = distinctTokens(q.terms);
@@ -41,7 +60,9 @@ for (const q of gt.queries) {
   }
 }
 
-const universe = new Set(['app', 'lib'].flatMap((s) => rowsAt(repo, base, '', s).map((r) => r.path)));
+const knownRbPaths = [...new Set(['app', 'lib'].flatMap((s) => rowsAt(repo, base, '', s).map((r) => r.path)))].sort();
+const universe = new Set(knownRbPaths);
+const guards = visibilityGuards(repo, base);
 const truncatingApp = tokens.filter((t) => tokenScope[`${t}|app`].truncated);
 const truncatingLib = tokens.filter((t) => tokenScope[`${t}|lib`].truncated);
 const out = {
@@ -51,6 +72,8 @@ const out = {
   cap: CAP,
   existence,
   in_scope_universe_files: universe.size,
+  known_rb_paths: knownRbPaths,
+  visibility_guards: guards,
   token_scope: tokenScope,
   pairs,
   summary: {
