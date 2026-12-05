@@ -148,6 +148,10 @@ async function main() {
       process.exitCode = 2;
       return;
     }
+    if (process.argv.includes('--preflight-only')) {
+      status.stop = 'preflight_only';
+      return;
+    }
     await runPlan(server, plan, rawDir, status);
   } finally {
     writeFileSync(join(rawDir, 'run-status-v22.json'), `${JSON.stringify(status, null, 2)}\n`);
