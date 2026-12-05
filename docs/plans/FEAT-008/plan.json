@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-008",
+  "title": "Agentic SDLC Kit Code Intelligence Provider Integration",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Add versioned MCP response envelope and capability/health tools",
+      "description": "Introduce ContextEnvelope<T> in the MCP server, wrap every successful rfe_* response, and register read-only rfe_get_capabilities and rfe_health tools reporting schema version, provider version, tool catalog, kinds, and limits.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/mcp-server/src/toolHelpers.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/src/server.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Add rfe_get_test_targets and revision binding",
+      "description": "Expose related tests for a focus symbol or changed-file list through a dedicated read-only tool, and ensure every graph, impact, and test-target response is bound to the Git revision used to build it.",
+      "acceptanceCriteria": ["ACC-003", "ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core-services/src/repoService.ts",
+        "packages/core-services/src/changedImpact.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/core-services/test/core-services.test.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Standardize MCP error codes and redaction",
+      "description": "Replace free-form error text with stable error codes and messages, and redact absolute filesystem paths, environment values, and secret contents from every error response.",
+      "acceptanceCriteria": ["ACC-005"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-server/src/toolHelpers.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "Add contract conformance fixtures for all rfe_* tools",
+      "description": "Add fixture-driven contract tests asserting the envelope, read-only annotations, node/depth bounds, confidence labels, revision binding, and stable error codes for the full tool catalog.",
+      "acceptanceCriteria": ["ACC-006", "ACC-010"],
+      "dependencies": ["TASK-002", "TASK-003"],
+      "likelyFiles": [
+        "packages/mcp-server/test/contract.test.ts",
+        "packages/mcp-server/test/fixtures/tool-catalog.json",
+        "packages/mcp-server/test/fixtures/envelopes.json"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-005",
+      "title": "Document kit integration and per-client stdio configuration",
+      "description": "Add the provider contract, MCP mapping, skill and lifecycle expectations, revision/evidence rules, and canonical stdio setup for Claude Code, Cursor, OpenCode, Antigravity, and agentic-sdlc-kit.",
+      "acceptanceCriteria": ["ACC-011", "ACC-012"],
+      "dependencies": ["TASK-004"],
+      "likelyFiles": [
+        "docs/integrations/agentic-sdlc-kit.md",
+        "docs/architecture.md",
+        "README.md"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "build"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Test-target and revision envelopes reuse the shared response contract" },
+    { "from": "TASK-001", "to": "TASK-003", "reason": "Error responses must align with the envelope and schema version" },
+    { "from": "TASK-002", "to": "TASK-004", "reason": "Conformance fixtures cover the new test-target and revision behavior" },
+    { "from": "TASK-003", "to": "TASK-004", "reason": "Conformance fixtures assert stable error codes and redaction" },
+    { "from": "TASK-004", "to": "TASK-005", "reason": "Documentation records the verified contract and client setup" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003", "TASK-004", "TASK-005"]]
+}
