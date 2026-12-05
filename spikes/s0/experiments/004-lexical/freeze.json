@@ -1,0 +1,51 @@
+{
+  "experiment_id": "004-lexical (E-LEX)",
+  "parent_experiment_set": "RFE-CAP-S0-v1",
+  "status": "PROPOSED",
+  "ratified": false,
+  "ratification_requirement": "decisions D1, D2 and D3 in protocol.md section 9 are recorded, and status is set to APPROVED in a committed approval before the first upstream call",
+  "upstream_calls_made_under_this_protocol": 0,
+  "application": {
+    "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+    "worktree": "/home/user/expense_pro-s0-fixture"
+  },
+  "upstream": {
+    "gem": "rails-ai-context",
+    "version": "5.39.1",
+    "tool": "rails_search_code",
+    "match_type": "any"
+  },
+  "frozen_inputs_sha256": {
+    "spikes/s0/ground-truth/expected-results.yml": "5c1ae70bf3c99d815bdda6c76c2b9f09e9c1b3e0635dfdb92b3b1484275490c3",
+    "spikes/s0/ground-truth/thresholds.yml": "20d473194dcc27bf81509ccdcc09a3ac3536fcf931ce24b2e236e5a9db8f4c9a"
+  },
+  "protocol_artifacts_sha256": {
+    "spikes/s0/experiments/004-lexical/protocol.md": "7cf5191c8b24ce8573eb61048fa2e9d619447428a9cc25492f370e2b8b3a9324",
+    "spikes/s0/experiments/004-lexical/plan.json": "c51c6ec2e8373e96f258608674642fc6e151e47114c535b6b48b70f0f3ac3e58",
+    "spikes/s0/experiments/004-lexical/make-plan.mjs": "b5546a9f11437dbda57c37f85a6798889c6d0b1ef2feaa0b715a78b9860b72c8",
+    "spikes/s0/experiments/004-lexical/fixture-checks.mjs": "69e504c40a14d3f2cce6e74c2ee05ed0ad9f71744e4c4b9935ba655fb118f4e8",
+    "spikes/s0/experiments/004-lexical/fixture-checks.json": "c8068dde17374787cbc3095b6a8f254c76697ab1bc1926f7d8cc98e28c00451c"
+  },
+  "plan_summary": {
+    "calls": 22,
+    "per_query_calls": { "Q-INVOICE": 4, "Q-NOTIFICATION": 5, "Q-EXPORT": 4, "Q-REFUND": 4, "Q-ACCESS": 5 },
+    "limit_lines": 2000,
+    "file_type": "rb",
+    "exclude_tests": true,
+    "exact_match": false,
+    "group_by_file": false,
+    "context_lines": 0,
+    "path": "omitted (tool default)"
+  },
+  "pre_registered_ceilings_before_ranking": {
+    "literal_phrase": "1/10",
+    "keyword_and": "8/10",
+    "keyword_or": "10/10"
+  },
+  "not_in_this_freeze": [
+    "scorer script (to be frozen with the ratified protocol, before the run)",
+    "GT-SCOPE queries and numeric v2 criterion (protocol section 8; reported-only under v1)",
+    "E-SYM qualified-name operational definition for non-target candidates"
+  ],
+  "result_status": "NOT RUN"
+}

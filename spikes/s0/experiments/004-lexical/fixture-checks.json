@@ -1,0 +1,342 @@
+{
+  "experiment": "004-lexical",
+  "stage": "pre-registration local checks (no upstream calls)",
+  "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+  "manifest_sha256": "5c1ae70bf3c99d815bdda6c76c2b9f09e9c1b3e0635dfdb92b3b1484275490c3",
+  "manifest_targets_consistent": true,
+  "all_targets_exist": true,
+  "gt_lx_01_note_file_must_not_contain_generate": {
+    "contains_generate": false,
+    "passes": true
+  },
+  "line_limit_pre_registered": 2000,
+  "term_analysis": {
+    "generate invoice": {
+      "tokens": [
+        "generate",
+        "invoice"
+      ],
+      "token_lines_in_scope": {
+        "generate": 41,
+        "invoice": 3
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 1,
+      "or_keyword_files": 17
+    },
+    "invoice generation": {
+      "tokens": [
+        "invoice",
+        "generation"
+      ],
+      "token_lines_in_scope": {
+        "invoice": 3,
+        "generation": 0
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 0,
+      "or_keyword_files": 3
+    },
+    "billing invoice": {
+      "tokens": [
+        "billing",
+        "invoice"
+      ],
+      "token_lines_in_scope": {
+        "billing": 1,
+        "invoice": 3
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 1,
+      "or_keyword_files": 3
+    },
+    "send notification": {
+      "tokens": [
+        "send",
+        "notification"
+      ],
+      "token_lines_in_scope": {
+        "send": 8,
+        "notification": 45
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 0,
+      "or_keyword_files": 11
+    },
+    "customer alert": {
+      "tokens": [
+        "customer",
+        "alert"
+      ],
+      "token_lines_in_scope": {
+        "customer": 0,
+        "alert": 14
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 0,
+      "or_keyword_files": 7
+    },
+    "delivery": {
+      "tokens": [
+        "delivery"
+      ],
+      "token_lines_in_scope": {
+        "delivery": 10
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 6,
+      "and_keyword_files": 6,
+      "or_keyword_files": 6
+    },
+    "export report": {
+      "tokens": [
+        "export",
+        "report"
+      ],
+      "token_lines_in_scope": {
+        "export": 8,
+        "report": 82
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 2,
+      "or_keyword_files": 27
+    },
+    "csv export": {
+      "tokens": [
+        "csv",
+        "export"
+      ],
+      "token_lines_in_scope": {
+        "csv": 43,
+        "export": 8
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 3,
+      "or_keyword_files": 6
+    },
+    "report download": {
+      "tokens": [
+        "report",
+        "download"
+      ],
+      "token_lines_in_scope": {
+        "report": 82,
+        "download": 9
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 3,
+      "or_keyword_files": 26
+    },
+    "process refund": {
+      "tokens": [
+        "process",
+        "refund"
+      ],
+      "token_lines_in_scope": {
+        "process": 31,
+        "refund": 19
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 1,
+      "or_keyword_files": 23
+    },
+    "refund payment": {
+      "tokens": [
+        "refund",
+        "payment"
+      ],
+      "token_lines_in_scope": {
+        "refund": 19,
+        "payment": 88
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 3,
+      "or_keyword_files": 31
+    },
+    "payment reversal": {
+      "tokens": [
+        "payment",
+        "reversal"
+      ],
+      "token_lines_in_scope": {
+        "payment": 88,
+        "reversal": 0
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 0,
+      "or_keyword_files": 28
+    },
+    "authorize access": {
+      "tokens": [
+        "authorize",
+        "access"
+      ],
+      "token_lines_in_scope": {
+        "authorize": 4,
+        "access": 69
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 0,
+      "or_keyword_files": 18
+    },
+    "access policy": {
+      "tokens": [
+        "access",
+        "policy"
+      ],
+      "token_lines_in_scope": {
+        "access": 69,
+        "policy": 1
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 1,
+      "or_keyword_files": 15
+    },
+    "permission check": {
+      "tokens": [
+        "permission",
+        "check"
+      ],
+      "token_lines_in_scope": {
+        "permission": 1,
+        "check": 105
+      },
+      "exceeds_line_limit": false,
+      "literal_phrase_files": 0,
+      "and_keyword_files": 1,
+      "or_keyword_files": 21
+    }
+  },
+  "targets": [
+    {
+      "id": "GT-LX-01",
+      "query": "Q-INVOICE",
+      "file": "app/services/billing/invoice_service.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": false,
+        "keyword_and": true,
+        "keyword_or": true
+      }
+    },
+    {
+      "id": "GT-LX-02",
+      "query": "Q-INVOICE",
+      "file": "app/services/invoice_generator.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": false,
+        "keyword_and": false,
+        "keyword_or": true
+      }
+    },
+    {
+      "id": "GT-LX-03",
+      "query": "Q-NOTIFICATION",
+      "file": "app/services/notifications/delivery_service.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": true,
+        "keyword_and": true,
+        "keyword_or": true
+      }
+    },
+    {
+      "id": "GT-LX-04",
+      "query": "Q-NOTIFICATION",
+      "file": "app/services/notifications/notification_dispatcher.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": false,
+        "keyword_and": false,
+        "keyword_or": true
+      }
+    },
+    {
+      "id": "GT-LX-05",
+      "query": "Q-EXPORT",
+      "file": "app/services/reports/csv_exporter.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": false,
+        "keyword_and": true,
+        "keyword_or": true
+      }
+    },
+    {
+      "id": "GT-LX-06",
+      "query": "Q-EXPORT",
+      "file": "app/jobs/exports/report_download_job.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": false,
+        "keyword_and": true,
+        "keyword_or": true
+      }
+    },
+    {
+      "id": "GT-LX-07",
+      "query": "Q-REFUND",
+      "file": "app/services/payments/refund_processor.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": false,
+        "keyword_and": true,
+        "keyword_or": true
+      }
+    },
+    {
+      "id": "GT-LX-08",
+      "query": "Q-REFUND",
+      "file": "app/services/refunds/create.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": false,
+        "keyword_and": true,
+        "keyword_or": true
+      }
+    },
+    {
+      "id": "GT-LX-09",
+      "query": "Q-ACCESS",
+      "file": "app/policies/users/access_policy.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": false,
+        "keyword_and": true,
+        "keyword_or": true
+      }
+    },
+    {
+      "id": "GT-LX-10",
+      "query": "Q-ACCESS",
+      "file": "app/services/authorization/permission_checker.rb",
+      "exists_at_revision": true,
+      "reachable": {
+        "literal_phrase": false,
+        "keyword_and": true,
+        "keyword_or": true
+      }
+    }
+  ],
+  "ceilings_before_ranking_cut": {
+    "targets_total": 10,
+    "literal_phrase": 1,
+    "keyword_and": 8,
+    "keyword_or": 10,
+    "note": "in-scope file-level reachability of each mapping, before the top-30 cut and before any upstream ranking. Upper bounds, not results."
+  }
+}
