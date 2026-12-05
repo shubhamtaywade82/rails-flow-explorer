@@ -3,12 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=9.0.0"
+  },
   "scripts": {
-    "dev": "pnpm --parallel --filter @rails-flow-explorer/server --filter @rails-flow-explorer/web dev",
+    "build:packages": "pnpm --filter './packages/*' build",
+    "dev": "pnpm build:packages && pnpm --parallel --filter @rails-flow-explorer/server --filter @rails-flow-explorer/web dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm build:packages && pnpm -r typecheck",
     "lint": "eslint .",
-    "test": "pnpm -r test"
+    "test": "pnpm build:packages && pnpm -r test"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
