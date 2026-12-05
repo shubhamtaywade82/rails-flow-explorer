@@ -461,7 +461,7 @@ Short lists (fewer than 30 candidates): Q-INVOICE, Q-NOTIFICATION, Q-EXPORT. Can
 | An error reply with arbitrary text would classify as served | served requires a result, `isError` not true, no static marker and the expected heading | an error-flagged reply with arbitrary text is never served |
 | No check of the call count before a GO | GO requires `calls_made == calls_planned` and a consistent status, record set and scorer input | a partial run with no runner stop is not a GO |
 
-v2.2.1 (`freeze-v2.2.1.json`) is corrective harness work only. It was validated locally with 27 tests, plus a preflight-only pass against the real runtime that made no search call. No upstream run was made for it, and none is authorised by it. The v2.2 frozen inputs and the run 2 evidence are unchanged.
+v2.2.1 (`freeze-v2.2.1.json`) is corrective harness work only. It was validated locally with 33 tests (revision 2 adds the position-by-position identity and argument check requested in review), plus a preflight-only pass against the real runtime that made no search call. No upstream run was made for it, and none is authorised by it. The v2.2 frozen inputs and the run 2 evidence are unchanged.
 
 **Stage register.**
 

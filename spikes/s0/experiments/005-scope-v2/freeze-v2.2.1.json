@@ -1,9 +1,15 @@
 {
   "experiment": "005-scope-v2",
   "protocol": "v2.2.1",
+  "revision": 2,
+  "supersedes": {
+    "revision": 1,
+    "commit": "65bf8aa"
+  },
+  "revision_reason": "The review asked that the consistency validator verify call identity and arguments, not only the number of calls. Revision 2 checks every position of the record list against the plan (name, seq and arguments), reads the records in seq order without a name-keyed map that could hide a duplicate, and adds regression tests for a duplicated request with a missing one, a correct name with wrong arguments, and a sequence gap. Revision 1's runner and tier rules are unchanged.",
   "status": "FROZEN_FOR_REVIEW",
   "approved_for_upstream_run": false,
-  "note": "Corrective harness release. The review asks for local validation only; no upstream run is authorised by this freeze.",
+  "note": "Corrective harness release. No upstream run is authorised by this freeze.",
   "v22_frozen_inputs_unchanged": true,
   "v22_frozen_inputs_sha256": {
     "spikes/s0/experiments/005-scope-v2/protocol.md": "99a29f1b375e8d8ed502266825f36cef71581d0d15f709c1aa7f857d9e7d60e2",
@@ -24,18 +30,18 @@
     "spikes/s0/experiments/005-scope-v2/test-scope-v22.mjs": "26c0ab8e74c2d92a5c8f29c14433e37024add9d64c59996d9b2a38b5341ea5d1"
   },
   "v221_files_sha256": {
-    "spikes/s0/experiments/005-scope-v2/runner-logic-v221.mjs": "9ec95f64b5b585f92f65b5b6442f1e18fafc7b268d1e37af4103770af967663d",
-    "spikes/s0/experiments/005-scope-v2/score-scope-v221.mjs": "820234bd9b1e201effc1db6c8f18c45866c40a11cb9ecaa35933eda973712e01",
+    "spikes/s0/experiments/005-scope-v2/runner-logic-v221.mjs": "7eeffa34dca884c0704aa0c070f306be2ef3d2458987c28115f0665796d1b167",
+    "spikes/s0/experiments/005-scope-v2/score-scope-v221.mjs": "bcf3a31f135cf7891367e5546d61bbe8cc9820079c720f9b69f0b2992b4b6c87",
     "spikes/s0/experiments/005-scope-v2/run-scope-v221.mjs": "b6cd38180fcc350a91402647560928718ff57f3b0c7ce12a92db4e5fa2f13005",
-    "spikes/s0/experiments/005-scope-v2/run-score-scope-v221.mjs": "fe79f33764d4cd8f30e5ffac9e1beb833e2412bce5d32295975a743cb22113e1",
-    "spikes/s0/experiments/005-scope-v2/test-scope-v221.mjs": "7a9beaa69634e7df74476a81e9376963812d245f8df9e4aacaaa7e0fa183cea0"
+    "spikes/s0/experiments/005-scope-v2/run-score-scope-v221.mjs": "3bb16cdd4c5463c7058351e29c9760c82c6320a9f3b33ee4194dde6b62e9d339",
+    "spikes/s0/experiments/005-scope-v2/test-scope-v221.mjs": "4a5562ea641d052f0e8c596d2ad3852ca8bf5567988b61cfd407ab0372a491f0"
   },
   "run2_evidence": {
     "path": "spikes/s0/captures/007-scope-v2-run2.json",
     "sha256": "c04633ace2428bfaf77e596618207a71b0ea2ee7f1cda0166bb349891075bb32",
     "status": "ACCEPTED as valid evidence under tested conditions (review, see run-2-record.md)"
   },
-  "v221_preflight_status_sha256": "ead0548cac9f22454443ec24a7b240352941ae33cbd0bf4b3eb3ea977e414916",
+  "v221_preflight_run_status_sha256": "0c10c83539d3b35698704fabd0340187118e9eec6a0c4dafa9950917f989a8e8",
   "defects_corrected": {
     "tier_probe_timeout": {
       "correction": "timeout recorded as probe_timeout; zero search calls",
@@ -53,9 +59,9 @@
   "tests_at_freeze": {
     "test-scope.mjs (v2.1)": "31 pass",
     "test-scope-v22.mjs": "14 pass",
-    "test-scope-v221.mjs": "27 pass"
+    "test-scope-v221.mjs": "33 pass"
   },
   "upstream_search_calls_made_under_v221": 0,
-  "upstream_non_search_calls_made_under_v221": 1,
-  "upstream_non_search_note": "tier probe in the local preflight-only validation"
+  "upstream_non_search_calls_made_under_v221": 2,
+  "upstream_non_search_note": "tier probe in the local preflight-only validations (revision 1 and revision 2)"
 }
