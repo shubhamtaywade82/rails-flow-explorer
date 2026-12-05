@@ -1,0 +1,1709 @@
+{
+  "experiment": "005-scope-v2",
+  "stage": "E-SCOPE",
+  "protocol": "v2.1 (RUN)",
+  "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+  "plan_sha256": "a1786837229debcd3ca09aafd50b7eaabde9cd00216973b893f94df03a7acc01",
+  "probe_plan_sha256": "d8fa04e934588adb9107a8084f1dcef7a589a975340446ea1c0406b762d59264",
+  "truth_sha256": "fad801cd97fdb1449ab0e33ae86cf497b4356769a2162b6a29610ebdc45542ff",
+  "gem": "rails-ai-context 5.39.1",
+  "engine": "ripgrep 14.1.0 on PATH (probe environment)",
+  "result": "INCONCLUSIVE",
+  "stop": "static_banner",
+  "stop_arm": "SC-01",
+  "by_gt": {
+    "GT-SCOPE-01": {
+      "arms": 4,
+      "pass": 0,
+      "fail": 0,
+      "inconclusive": 4
+    },
+    "GT-SCOPE-02": {
+      "arms": 4,
+      "pass": 0,
+      "fail": 0,
+      "inconclusive": 4
+    },
+    "PATH-SCOPE": {
+      "arms": 4,
+      "pass": 0,
+      "fail": 0,
+      "inconclusive": 4
+    },
+    "MISSING-PATH": {
+      "arms": 1,
+      "pass": 0,
+      "fail": 0,
+      "inconclusive": 1
+    },
+    "GT-SCOPE-03": {
+      "arms": 2,
+      "pass": 0,
+      "fail": 0,
+      "inconclusive": 2
+    },
+    "TRUNCATION": {
+      "arms": 3,
+      "pass": 0,
+      "fail": 0,
+      "inconclusive": 3
+    },
+    "DETERMINISM": {
+      "arms": 1,
+      "pass": 1,
+      "fail": 0,
+      "inconclusive": 0
+    }
+  },
+  "invariants": {
+    "static_banner": 18,
+    "unparsed_lines": 0,
+    "path_only_lines": 0,
+    "duplicate_rows": 0,
+    "transport_errors": 0,
+    "discovery_state_mismatch": 0
+  },
+  "upstream_calls": 20,
+  "raw_directory": "spikes/s0/captures/raw/007-scope-v2 (git-ignored; response text stays there)",
+  "arms": [
+    {
+      "id": "SC-01",
+      "kind": "positive",
+      "gt": "GT-SCOPE-01",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "b8d408ed5269db358a56bfb3a5e7f02c827033ce78a4130a3103682adfee7bbb",
+      "duration_ms": 41,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 1,
+            "plus": false,
+            "scanned": null,
+            "label": null,
+            "shown": 1
+          }
+        ],
+        "hints": [],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "engines/s0_engine/app/services/s0_engine/engine_thing.rb",
+            "line": 3
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-02",
+      "kind": "positive",
+      "gt": "GT-SCOPE-02",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "e0304f38eaf7606ae7d69ad493bb06d396f7dd9a90def9c710fdff0925de660c",
+      "duration_ms": 21,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 1,
+            "plus": false,
+            "scanned": null,
+            "label": null,
+            "shown": 1
+          }
+        ],
+        "hints": [],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "packs/s0_pack/app/services/s0_pack/pack_thing.rb",
+            "line": 3
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-03",
+      "kind": "negative",
+      "gt": "GT-SCOPE-01",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "97c642c470fb4881100b30f84341f57cd2db8cfd9451997a8bb636d078b6eb29",
+      "duration_ms": 23,
+      "observed": {
+        "is_error": false,
+        "counts": [],
+        "hints": [],
+        "empties": [
+          {
+            "pattern": "EngineThing",
+            "label": "app"
+          }
+        ],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-04",
+      "kind": "negative",
+      "gt": "GT-SCOPE-02",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "0cde05f30b58c846d408f04b304149e072a0ed10657bcaaf0433812bc018659d",
+      "duration_ms": 19,
+      "observed": {
+        "is_error": false,
+        "counts": [],
+        "hints": [],
+        "empties": [
+          {
+            "pattern": "PackThing",
+            "label": "app"
+          }
+        ],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-05",
+      "kind": "positive",
+      "gt": "PATH-SCOPE",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "e0ea53e17e37073c77b460c7a72ac051a0deb4a451762761a552f805e425c155",
+      "duration_ms": 11,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 1,
+            "plus": false,
+            "scanned": null,
+            "label": "lib",
+            "shown": 1
+          }
+        ],
+        "hints": [],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "lib/tasks/s0_reopened_thing_extension.rb",
+            "line": 5
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-06",
+      "kind": "negative",
+      "gt": "GT-SCOPE-01",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "2bf696baab246601ef174330cd3ec832f19b0bcc42bcaa234f828d54bd90153b",
+      "duration_ms": 16,
+      "observed": {
+        "is_error": false,
+        "counts": [],
+        "hints": [],
+        "empties": [
+          {
+            "pattern": "EngineThing",
+            "label": "lib"
+          }
+        ],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-07",
+      "kind": "positive",
+      "gt": "GT-SCOPE-01",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "8146756cb27dc4b96ee0c6389d3093cfe59196d4daa5b92f076453c4539ec88b",
+      "duration_ms": 15,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 1,
+            "plus": false,
+            "scanned": null,
+            "label": "engines",
+            "shown": 1
+          }
+        ],
+        "hints": [],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "engines/s0_engine/app/services/s0_engine/engine_thing.rb",
+            "line": 3
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-08",
+      "kind": "positive",
+      "gt": "PATH-SCOPE",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "6189915e26790a80ddd4d784a157ade14c7445b8460da4d19e5011cb82ce5fd1",
+      "duration_ms": 11,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 1,
+            "plus": false,
+            "scanned": null,
+            "label": "app/services/s0/visibility/singleton_scope.rb",
+            "shown": 1
+          }
+        ],
+        "hints": [],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "app/services/s0/visibility/singleton_scope.rb",
+            "line": 4
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-09",
+      "kind": "positive",
+      "gt": "PATH-SCOPE",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "a2627f95d0bfcda56f31b0bb3b405b0dae9b4b67c3cad942dd43fc4b2395bfe1",
+      "duration_ms": 15,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 1,
+            "plus": false,
+            "scanned": null,
+            "label": null,
+            "shown": 1
+          }
+        ],
+        "hints": [],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "app/services/s0/visibility/singleton_scope.rb",
+            "line": 4
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-10",
+      "kind": "negative",
+      "gt": "PATH-SCOPE",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "43ef60b6afce118e8a16d4a8bbfa443bb1013d2e20a8b20c9bf15fd4b2113340",
+      "duration_ms": 11,
+      "observed": {
+        "is_error": false,
+        "counts": [],
+        "hints": [],
+        "empties": [
+          {
+            "pattern": "extended_value",
+            "label": "app"
+          }
+        ],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-11",
+      "kind": "negative",
+      "gt": "GT-SCOPE-02",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "c5219031787347ffec220efe564b318f27959108171ddc56c2e10dbcc81e3b0a",
+      "duration_ms": 13,
+      "observed": {
+        "is_error": false,
+        "counts": [],
+        "hints": [],
+        "empties": [
+          {
+            "pattern": "PackThing",
+            "label": "engines"
+          }
+        ],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "SC-12",
+      "kind": "positive",
+      "gt": "GT-SCOPE-02",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "3e37611ed3e6b99f7a98bb096c1a536395b918ecbb82364bad3e07395964629e",
+      "duration_ms": 11,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 1,
+            "plus": false,
+            "scanned": null,
+            "label": "packs",
+            "shown": 1
+          }
+        ],
+        "hints": [],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "packs/s0_pack/app/services/s0_pack/pack_thing.rb",
+            "line": 3
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "MP-01",
+      "kind": "refusal_not_found",
+      "gt": "MISSING-PATH",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "11014ad17c8c7f94693ea6b3848d8f921388ee10833d5822213a4e1971c93db9",
+      "duration_ms": 6,
+      "observed": {
+        "is_error": false,
+        "counts": [],
+        "hints": [],
+        "empties": [],
+        "not_found": [
+          {
+            "path": "app/services/does_not_exist",
+            "listing": [
+              "app",
+              "bin",
+              "config",
+              "db",
+              "docs",
+              "engines",
+              "frontend",
+              "itr_service",
+              "lib",
+              "log",
+              "packs",
+              "public",
+              "script",
+              "storage",
+              "test"
+            ]
+          }
+        ],
+        "not_allowed": [],
+        "entries": [],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "PT-01",
+      "kind": "refusal_not_allowed",
+      "gt": "GT-SCOPE-03",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "274c8011cc316328f0b1104da47c3b32667a685bdcd8cc40eb7f402f7ed9065e",
+      "duration_ms": 7,
+      "observed": {
+        "is_error": true,
+        "counts": [],
+        "hints": [],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [
+          {
+            "path": "../etc"
+          }
+        ],
+        "entries": [],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "PT-02",
+      "kind": "refusal_not_allowed",
+      "gt": "GT-SCOPE-03",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "2fe57ebef89643942e01846fa201bb4c0377ecc29831ea8c00d93d740893f4ce",
+      "duration_ms": 4,
+      "observed": {
+        "is_error": true,
+        "counts": [],
+        "hints": [],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [
+          {
+            "path": "/etc"
+          }
+        ],
+        "entries": [],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "TR-01",
+      "kind": "truncated",
+      "gt": "TRUNCATION",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "d0c45458c430f3cac0a2ba71b29e5c8f63edc887b5ec55a127b179ebed944f52",
+      "duration_ms": 152,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 200,
+            "plus": true,
+            "scanned": 200,
+            "label": null,
+            "shown": 100
+          }
+        ],
+        "hints": [
+          {
+            "from": 1,
+            "to": 100,
+            "total": 200,
+            "plus": true,
+            "next": 100
+          }
+        ],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "app/controllers/api/v1/ai_controller.rb",
+            "line": 4
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 18
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 30
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 37
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 44
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 48
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 67
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 71
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 76
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 80
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 84
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 10
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 16
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 21
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 26
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 33
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 37
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 41
+          },
+          {
+            "path": "app/controllers/api/v1/broker_snapshots_controller.rb",
+            "line": 10
+          },
+          {
+            "path": "app/controllers/api/v1/broker_snapshots_controller.rb",
+            "line": 22
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 14
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 23
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 34
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 65
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 77
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 85
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 98
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 103
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 112
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 123
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 128
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 137
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 157
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 177
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 187
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 199
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 209
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 30
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 36
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 41
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 48
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 52
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 56
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 5
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 7
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 11
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 17
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 22
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 31
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 35
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 36
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 39
+          },
+          {
+            "path": "app/controllers/api/v1/dashboard_controller.rb",
+            "line": 4
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 14
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 19
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 25
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 32
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 46
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 50
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 62
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 69
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 73
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 93
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 97
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 11
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 15
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 20
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 28
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 36
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 45
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 64
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 85
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 101
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 118
+          },
+          {
+            "path": "app/controllers/api/v1/debt_planner_controller.rb",
+            "line": 4
+          },
+          {
+            "path": "app/controllers/api/v1/debt_planner_controller.rb",
+            "line": 9
+          },
+          {
+            "path": "app/controllers/api/v1/debt_plans_controller.rb",
+            "line": 4
+          },
+          {
+            "path": "app/controllers/api/v1/debt_plans_controller.rb",
+            "line": 29
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 8
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 9
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 12
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 14
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 18
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 23
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 28
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 29
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 30
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 36
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 40
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 41
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 49
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 11
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 15
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 23
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 33
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 39
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "TR-02",
+      "kind": "truncated",
+      "gt": "TRUNCATION",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "fc94fe3948b47bdc2e27f36dad9012065c999ceb241549487cd470bdff2cd717",
+      "duration_ms": 89,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 200,
+            "plus": true,
+            "scanned": 200,
+            "label": "app",
+            "shown": 100
+          }
+        ],
+        "hints": [
+          {
+            "from": 1,
+            "to": 100,
+            "total": 200,
+            "plus": true,
+            "next": 100
+          }
+        ],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "app/controllers/api/v1/ai_controller.rb",
+            "line": 4
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 18
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 30
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 37
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 44
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 48
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 67
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 71
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 76
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 80
+          },
+          {
+            "path": "app/controllers/api/v1/base_controller.rb",
+            "line": 84
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 10
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 16
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 21
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 26
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 33
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 37
+          },
+          {
+            "path": "app/controllers/api/v1/bills_controller.rb",
+            "line": 41
+          },
+          {
+            "path": "app/controllers/api/v1/broker_snapshots_controller.rb",
+            "line": 10
+          },
+          {
+            "path": "app/controllers/api/v1/broker_snapshots_controller.rb",
+            "line": 22
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 14
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 23
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 34
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 65
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 77
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 85
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 98
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 103
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 112
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 123
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 128
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 137
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 157
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 177
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 187
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 199
+          },
+          {
+            "path": "app/controllers/api/v1/brokers_controller.rb",
+            "line": 209
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 30
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 36
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 41
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 48
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 52
+          },
+          {
+            "path": "app/controllers/api/v1/budgets_controller.rb",
+            "line": 56
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 5
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 7
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 11
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 17
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 22
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 31
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 35
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 36
+          },
+          {
+            "path": "app/controllers/api/v1/categories_controller.rb",
+            "line": 39
+          },
+          {
+            "path": "app/controllers/api/v1/dashboard_controller.rb",
+            "line": 4
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 14
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 19
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 25
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 32
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 46
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 50
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 62
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 69
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 73
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 93
+          },
+          {
+            "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+            "line": 97
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 11
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 15
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 20
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 28
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 36
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 45
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 64
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 85
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 101
+          },
+          {
+            "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+            "line": 118
+          },
+          {
+            "path": "app/controllers/api/v1/debt_planner_controller.rb",
+            "line": 4
+          },
+          {
+            "path": "app/controllers/api/v1/debt_planner_controller.rb",
+            "line": 9
+          },
+          {
+            "path": "app/controllers/api/v1/debt_plans_controller.rb",
+            "line": 4
+          },
+          {
+            "path": "app/controllers/api/v1/debt_plans_controller.rb",
+            "line": 29
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 8
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 9
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 12
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 14
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 18
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 23
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 28
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 29
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 30
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 36
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 40
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 41
+          },
+          {
+            "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+            "line": 49
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 11
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 15
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 23
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 33
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 39
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "TR-03",
+      "kind": "window",
+      "gt": "TRUNCATION",
+      "status": "inconclusive",
+      "reasons": [
+        "static_banner"
+      ],
+      "discovery_state": null,
+      "raw_sha256": "82847abcc764727dc1eb60d5662bf4dc7b1ee17241d6d1af699292cc5abaa191",
+      "duration_ms": 101,
+      "observed": {
+        "is_error": false,
+        "counts": [
+          {
+            "total": 200,
+            "plus": true,
+            "scanned": 200,
+            "label": "app",
+            "shown": 50
+          }
+        ],
+        "hints": [
+          {
+            "from": 101,
+            "to": 150,
+            "total": 200,
+            "plus": true,
+            "next": 150
+          }
+        ],
+        "empties": [],
+        "not_found": [],
+        "not_allowed": [],
+        "entries": [
+          {
+            "path": "app/controllers/api/v1/dhan/base_controller.rb",
+            "line": 43
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/credential_controller.rb",
+            "line": 5
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/credential_controller.rb",
+            "line": 10
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/investments_controller.rb",
+            "line": 5
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/investments_controller.rb",
+            "line": 17
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/investments_controller.rb",
+            "line": 24
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/investments_controller.rb",
+            "line": 30
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/portfolio_controller.rb",
+            "line": 5
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/portfolio_controller.rb",
+            "line": 9
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/portfolio_controller.rb",
+            "line": 15
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/portfolio_controller.rb",
+            "line": 21
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/portfolio_controller.rb",
+            "line": 25
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/token_controller.rb",
+            "line": 7
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/token_controller.rb",
+            "line": 21
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+            "line": 7
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+            "line": 11
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+            "line": 15
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+            "line": 22
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+            "line": 35
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+            "line": 56
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+            "line": 84
+          },
+          {
+            "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+            "line": 107
+          },
+          {
+            "path": "app/controllers/api/v1/emi_payments_controller.rb",
+            "line": 4
+          },
+          {
+            "path": "app/controllers/api/v1/employments_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/employments_controller.rb",
+            "line": 10
+          },
+          {
+            "path": "app/controllers/api/v1/employments_controller.rb",
+            "line": 19
+          },
+          {
+            "path": "app/controllers/api/v1/employments_controller.rb",
+            "line": 27
+          },
+          {
+            "path": "app/controllers/api/v1/employments_controller.rb",
+            "line": 32
+          },
+          {
+            "path": "app/controllers/api/v1/employments_controller.rb",
+            "line": 44
+          },
+          {
+            "path": "app/controllers/api/v1/employments_controller.rb",
+            "line": 48
+          },
+          {
+            "path": "app/controllers/api/v1/employments_controller.rb",
+            "line": 52
+          },
+          {
+            "path": "app/controllers/api/v1/expenses_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/expenses_controller.rb",
+            "line": 29
+          },
+          {
+            "path": "app/controllers/api/v1/expenses_controller.rb",
+            "line": 35
+          },
+          {
+            "path": "app/controllers/api/v1/expenses_controller.rb",
+            "line": 40
+          },
+          {
+            "path": "app/controllers/api/v1/expenses_controller.rb",
+            "line": 47
+          },
+          {
+            "path": "app/controllers/api/v1/expenses_controller.rb",
+            "line": 51
+          },
+          {
+            "path": "app/controllers/api/v1/income_scenarios_controller.rb",
+            "line": 8
+          },
+          {
+            "path": "app/controllers/api/v1/income_scenarios_controller.rb",
+            "line": 12
+          },
+          {
+            "path": "app/controllers/api/v1/income_scenarios_controller.rb",
+            "line": 18
+          },
+          {
+            "path": "app/controllers/api/v1/income_scenarios_controller.rb",
+            "line": 23
+          },
+          {
+            "path": "app/controllers/api/v1/income_scenarios_controller.rb",
+            "line": 29
+          },
+          {
+            "path": "app/controllers/api/v1/income_scenarios_controller.rb",
+            "line": 36
+          },
+          {
+            "path": "app/controllers/api/v1/income_scenarios_controller.rb",
+            "line": 40
+          },
+          {
+            "path": "app/controllers/api/v1/income_scenarios_controller.rb",
+            "line": 54
+          },
+          {
+            "path": "app/controllers/api/v1/incomes_controller.rb",
+            "line": 6
+          },
+          {
+            "path": "app/controllers/api/v1/incomes_controller.rb",
+            "line": 21
+          },
+          {
+            "path": "app/controllers/api/v1/incomes_controller.rb",
+            "line": 40
+          },
+          {
+            "path": "app/controllers/api/v1/incomes_controller.rb",
+            "line": 79
+          },
+          {
+            "path": "app/controllers/api/v1/incomes_controller.rb",
+            "line": 85
+          }
+        ],
+        "unparsed_lines": 1,
+        "path_only_lines": 0,
+        "static_banner": true
+      }
+    },
+    {
+      "id": "DT-01",
+      "kind": "determinism",
+      "gt": "DETERMINISM",
+      "status": "pass",
+      "reasons": [],
+      "discovery_state": null,
+      "raw_sha256": "d0c45458c430f3cac0a2ba71b29e5c8f63edc887b5ec55a127b179ebed944f52",
+      "duration_ms": 130,
+      "observed": null
+    }
+  ]
+}
