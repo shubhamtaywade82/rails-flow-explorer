@@ -9,18 +9,22 @@ import { tierOfProbe, planRun, consistencyProblems } from './runner-logic-v221.m
 import { runScope, RUNTIME } from './run-scope-v221.mjs';
 import { RUNTIME as RUNTIME_V22 } from './run-scope-v22.mjs';
 import { scoreRunV221 } from './score-scope-v221.mjs';
-import { loadRecordsV22 } from './run-score-scope-v22.mjs';
+import { loadRecordList } from './run-score-scope-v221.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const probePlan = JSON.parse(readFileSync(join(HERE, 'probe-plan.json'), 'utf8'));
 const plan = JSON.parse(readFileSync(join(HERE, 'plan.json'), 'utf8'));
 const truth = JSON.parse(readFileSync(join(HERE, 'ground-truth-scope-v2.yml'), 'utf8'));
 const CAPTURES_RAW = join(HERE, '..', '..', 'captures', 'raw');
+const pad = (n) => String(n).padStart(3, '0');
 
 const text = (t, isError = false) => ({ result: { content: [{ type: 'text', text: t }], isError } });
 const SERVED = text('# Runtime Info\n\n## Connection Pool\n\n_counts_');
 const STATIC_PROBE = text('[UNAVAILABLE: static tier] Live runtime state requires a booted Rails app (static tier active: x).');
 const searchOk = (n) => text(`**1 match**, showing 1\nx.rb:${n}: a`);
+
+// A record-list entry in the shape loadRecordList() produces. position is 1-based, so seq is the plan position.
+const entryFor = (step, record, position = plan.indexOf(step) + 1) => ({ seq: pad(position), name: step.id ?? step.name, arguments: step.args ?? step.arguments, record });
 
 // ---------- pure rules ----------
 describe('tierOfProbe (v2.2.1): only a valid served-runtime result is served', () => {
@@ -54,23 +58,42 @@ describe('planRun (v2.2.1): every failure path makes zero search calls', () => {
   });
 });
 
-describe('consistency (v2.2.1): status, raw records and scorer input must agree', () => {
-  const names = plan.map((s) => s.id);
+describe('consistency (v2.2.1): position, name, seq and arguments must match the plan', () => {
+  const list = (steps) => steps.map((s, i) => ({ seq: pad(i + 1), name: s.id ?? s.name, arguments: s.args ?? s.arguments }));
+  const planned = list(plan);
+  const status = (calls_made, stop = null, stop_arm = null) => ({ calls_planned: 19, calls_made, stop, stop_arm });
+  test('the planned list itself is consistent', () => {
+    assert.deepEqual(consistencyProblems({ plan, runStatus: status(19), recordList: planned }), []);
+  });
   test('a partial run with no runner stop is a problem', () => {
-    const p = consistencyProblems({ plan, runStatus: { calls_planned: 19, calls_made: 18, stop: null, stop_arm: null }, recordNames: names.slice(0, 18) });
+    const p = consistencyProblems({ plan, runStatus: status(18), recordList: planned.slice(0, 18) });
     assert.ok(p.includes('partial run with no runner stop'));
   });
-  test('a status count that disagrees with the record set is a problem', () => {
-    const p = consistencyProblems({ plan, runStatus: { calls_planned: 19, calls_made: 19, stop: null, stop_arm: null }, recordNames: names.slice(0, 18) });
+  test('a status count that disagrees with the record list is a problem', () => {
+    const p = consistencyProblems({ plan, runStatus: status(19), recordList: planned.slice(0, 18) });
     assert.ok(p.some((x) => x.startsWith('calls_made 19 differs')));
   });
+  test('one duplicated request and one missing request are never consistent', () => {
+    const dup = planned.map((e, i) => (i === 7 ? { ...planned[6], seq: pad(8) } : e));  // SC-07 twice, SC-08 absent
+    const p = consistencyProblems({ plan, runStatus: status(19), recordList: dup });
+    assert.ok(p.includes('position 8 is SC-07, planned SC-08'));
+  });
+  test('the right name with the wrong arguments is a problem', () => {
+    const wrong = planned.map((e, i) => (i === 6 ? { ...e, arguments: planned[7].arguments } : e));  // SC-07 with SC-08's arguments
+    const p = consistencyProblems({ plan, runStatus: status(19), recordList: wrong });
+    assert.ok(p.includes('position 7 (SC-07) arguments differ from the plan'));
+  });
+  test('a sequence gap is a problem', () => {
+    const gap = planned.map((e, i) => (i === 4 ? { ...e, seq: pad(7) } : e));
+    const p = consistencyProblems({ plan, runStatus: status(19), recordList: gap });
+    assert.ok(p.includes('position 5 has seq 007'));
+  });
   test('records out of planned order are a problem', () => {
-    const shuffled = [names[1], names[0], ...names.slice(2)];
-    const p = consistencyProblems({ plan, runStatus: { calls_planned: 19, calls_made: 19, stop: null, stop_arm: null }, recordNames: shuffled });
-    assert.ok(p.includes('raw records are not the first planned calls, in order'));
+    const shuffled = [planned[1], planned[0], ...planned.slice(2)];
+    assert.ok(consistencyProblems({ plan, runStatus: status(19), recordList: shuffled }).some((x) => x.startsWith('position 1 is')));
   });
   test('a consistent runtime stop has no problems', () => {
-    const p = consistencyProblems({ plan, runStatus: { calls_planned: 19, calls_made: 3, stop: 'runtime_mode_failure', stop_arm: 'SC-03' }, recordNames: names.slice(0, 3) });
+    const p = consistencyProblems({ plan, runStatus: status(3, 'runtime_mode_failure', 'SC-03'), recordList: planned.slice(0, 3) });
     assert.deepEqual(p, []);
   });
 });
@@ -78,7 +101,7 @@ describe('consistency (v2.2.1): status, raw records and scorer input must agree'
 // ---------- runner, through the real runScope() with a fake server ----------
 function fakeServer({ tier = async () => SERVED, search = (n) => searchOk(n), initFails = false } = {}) {
   let searches = 0;
-  const server = {
+  return {
     stderr: ['[rails-ai-context] MCP server started (stdio transport)'],
     sink: { end() {} },
     child: { kill() {} },
@@ -91,7 +114,6 @@ function fakeServer({ tier = async () => SERVED, search = (n) => searchOk(n), in
       return search(searches);
     },
   };
-  return server;
 }
 const deps = (server, boot = async () => ({ started: true, boot_ms: 1, static_lines: [] })) => ({
   localChecks: () => ({ fixture_head_is_revision: true, fixture_tracked_clean: true, no_banner_text_in_tracked_rb: true, ruby_3_4_9: true, bundler_2_6_9: true, bundle_check: true, gem_5_39_1: true, gem_sha256_matches: true }),
@@ -152,16 +174,15 @@ describe('runScope (v2.2.1), real runner with a fake server', () => {
     const status = await runScope({ plan: probePlan, rawDir: dir, deps: deps(server) });
     assert.deepEqual([status.stop, status.calls_made, server.searches], ['transport_error', 2, 2]);
   }));
-  test('after a served run, the raw record set and the status agree', () => withRawDir(async (dir) => {
+  test('after a served run, the raw record list and the status agree on disk', () => withRawDir(async (dir) => {
     const server = fakeServer();
     const status = await runScope({ plan: probePlan, rawDir: dir, deps: deps(server) });
-    const records = loadRecordsV22(dir);
-    const scored = scoreRunV221({ plan, records, truth, runStatus: status });
+    const scored = scoreRunV221({ plan, recordList: loadRecordList(dir), truth, runStatus: status });
     assert.deepEqual(scored.consistency_problems, []);
   }));
 });
 
-describe('scorer (v2.2.1): a partial run cannot be a GO', () => {
+describe('scorer (v2.2.1): an inconsistent or partial run cannot be a GO', () => {
   const synth = (a, e) => {
     if (a.kind === 'refusal_not_found') return `Path not found: ${a.args.path}. Top-level directories: app, bin`;
     if (a.kind === 'refusal_not_allowed') return `Path not allowed: ${a.args.path}`;
@@ -173,34 +194,42 @@ describe('scorer (v2.2.1): a partial run cannot be a GO', () => {
     const hint = e.hint ? `\n_Showing ${e.hint.from}-${e.hint.to} of 200+ lines. Use offset:${e.hint.next} for next page._` : '';
     return `**200+ matches - first 200 lines scanned**${e.label ? ` in ${e.label}` : ''}, showing ${e.header.shown}\n${e.entries.map((x) => `${x.path}:${x.line}: s`).join('\n')}${hint}`;
   };
-  const fullRecords = () => {
-    const records = {};
-    for (const a of plan) {
-      const e = truth.arms.find((x) => x.id === (a.baseline ?? a.id));
-      records[a.id] = { arguments: a.args, response: text(a.kind === 'determinism' ? synth(plan.find((p) => p.id === a.baseline), truth.arms.find((x) => x.id === a.baseline)) : synth(a, e), a.kind === 'refusal_not_allowed') };
-    }
-    return records;
+  const armRecord = (a) => {
+    const e = truth.arms.find((x) => x.id === (a.baseline ?? a.id));
+    const body = a.kind === 'determinism' ? synth(plan.find((p) => p.id === a.baseline), truth.arms.find((x) => x.id === a.baseline)) : synth(a, e);
+    return { name: a.id, arguments: a.args, response: text(body, a.kind === 'refusal_not_allowed') };
   };
+  // The planned list with valid records for every planned call, in order.
+  const fullList = () => plan.map((a, i) => entryFor(a, armRecord(a), i + 1));
+  const fullStatus = { calls_planned: 19, calls_made: 19, stop: null, stop_arm: null };
+
   test('a complete, consistent, valid run scores GO', () => {
-    const out = scoreRunV221({ plan, records: fullRecords(), truth, runStatus: { calls_planned: 19, calls_made: 19, stop: null, stop_arm: null } });
+    const out = scoreRunV221({ plan, recordList: fullList(), truth, runStatus: fullStatus });
     assert.equal(out.result, 'GO', JSON.stringify(out.arms.filter((r) => r.status !== 'pass').map((r) => [r.id, r.reasons])));
   });
   test('18 of 19 records with a matching status and no runner stop is INCONCLUSIVE', () => {
-    const records = fullRecords();
-    delete records['DT-01'];
-    const out = scoreRunV221({ plan, records, truth, runStatus: { calls_planned: 19, calls_made: 18, stop: null, stop_arm: null } });
+    const out = scoreRunV221({ plan, recordList: fullList().slice(0, 18), truth, runStatus: { calls_planned: 19, calls_made: 18, stop: null, stop_arm: null } });
     assert.deepEqual([out.result, out.stop], ['INCONCLUSIVE', 'consistency_failed']);
   });
   test('a status that claims 19 calls with a missing record is INCONCLUSIVE', () => {
-    const records = fullRecords();
-    delete records['DT-01'];
-    const out = scoreRunV221({ plan, records, truth, runStatus: { calls_planned: 19, calls_made: 19, stop: null, stop_arm: null } });
+    const out = scoreRunV221({ plan, recordList: fullList().slice(0, 18), truth, runStatus: fullStatus });
     assert.equal(out.result, 'INCONCLUSIVE');
   });
-  test('a runtime stop is kept as the stop reason, with a consistent record set', () => {
-    const records = {};
-    for (const a of plan.slice(0, 3)) records[a.id] = { arguments: a.args, response: text('_[STATIC] App boot failed (x)._') };
-    const out = scoreRunV221({ plan, records, truth, runStatus: { calls_planned: 19, calls_made: 3, stop: 'runtime_mode_failure', stop_arm: 'SC-03' } });
+  test('19 calls with one duplicated request and one missing request never qualify for GO', () => {
+    const list = fullList().map((e, i) => (i === 7 ? { ...fullList()[6], seq: pad(8) } : e));  // SC-07 twice, SC-08 absent
+    const out = scoreRunV221({ plan, recordList: list, truth, runStatus: fullStatus });
+    assert.deepEqual([out.result, out.stop], ['INCONCLUSIVE', 'consistency_failed']);
+    assert.ok(out.consistency_problems.includes('position 8 is SC-07, planned SC-08'));
+  });
+  test('a correct name with the wrong arguments never qualifies for GO', () => {
+    const list = fullList().map((e, i) => (i === 6 ? { ...e, arguments: fullList()[7].arguments } : e));
+    const out = scoreRunV221({ plan, recordList: list, truth, runStatus: fullStatus });
+    assert.equal(out.result, 'INCONCLUSIVE');
+    assert.ok(out.consistency_problems.some((p) => p.includes('arguments differ')));
+  });
+  test('a runtime stop is kept as the stop reason, with a consistent record list', () => {
+    const list = plan.slice(0, 3).map((a, i) => entryFor(a, { name: a.id, arguments: a.args, response: text('_[STATIC] App boot failed (x)._') }, i + 1));
+    const out = scoreRunV221({ plan, recordList: list, truth, runStatus: { calls_planned: 19, calls_made: 3, stop: 'runtime_mode_failure', stop_arm: 'SC-03' } });
     assert.deepEqual([out.result, out.stop, out.consistency_problems], ['INCONCLUSIVE', 'runtime_mode_failure', []]);
   });
 });

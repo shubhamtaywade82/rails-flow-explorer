@@ -2,7 +2,8 @@
 // Corrective only. v2.2 modules stay frozen and unedited. These rules fail closed where v2.2 did not:
 //   - an unavailable, malformed, error, or timed-out tier probe is never served;
 //   - a timeout on the tier probe is recorded as probe_timeout, with zero search calls;
-//   - a GO requires calls_made === calls_planned and a consistent status, raw record set and scorer input.
+//   - a GO requires that every planned call is present once, in order, with its planned arguments, and that the status agrees.
+import { sameArgs } from './lib-scope.mjs';
 
 const STATIC_MARKER = /\[UNAVAILABLE: static tier\]|\[STATIC\]/;
 const SERVED_HEADING = '# Runtime Info';
@@ -30,14 +31,27 @@ export function planRun({ localPassed, bootPassed, probe }) {
   return { stop: null, reason: null, searchCallsAllowed: true };
 }
 
-// Consistency of the runner status, the raw record set and the scorer input. Any problem means the run is not scored as complete.
-export function consistencyProblems({ plan, runStatus, recordNames }) {
+// A plan step is an arm (id, args) or a probe step (name, arguments). Both are accepted.
+export const planName = (step) => step.id ?? step.name;
+export const planArgs = (step) => step.args ?? step.arguments;
+
+// Checks the record list against the plan, position by position. recordList is in seq order, one entry per raw record file:
+// { seq, name, arguments }. A duplicated request, a missing request, a gap in seq, a wrong name or wrong arguments at any
+// position, a partial run with no runner stop, and a status that disagrees with the record list are all problems.
+export function consistencyProblems({ plan, runStatus, recordList }) {
   const problems = [];
   if (runStatus.calls_planned !== plan.length) problems.push(`calls_planned ${runStatus.calls_planned} differs from the plan (${plan.length})`);
-  if (runStatus.calls_made !== recordNames.length) problems.push(`calls_made ${runStatus.calls_made} differs from the raw records (${recordNames.length})`);
-  const expected = plan.slice(0, recordNames.length).map((step) => step.id ?? step.name);
-  if (JSON.stringify(expected) !== JSON.stringify(recordNames)) problems.push('raw records are not the first planned calls, in order');
-  if (runStatus.stop === null && runStatus.calls_made !== plan.length) problems.push('partial run with no runner stop');
-  if (runStatus.stop_arm && recordNames.at(-1) !== runStatus.stop_arm) problems.push('stop_arm is not the last recorded call');
+  if (runStatus.calls_made !== recordList.length) problems.push(`calls_made ${runStatus.calls_made} differs from the raw records (${recordList.length})`);
+  if (recordList.length > plan.length) problems.push(`${recordList.length} raw records for ${plan.length} planned calls`);
+  recordList.forEach((record, index) => {
+    const step = plan[index];
+    const position = index + 1;
+    if (!step) return;
+    if (record.seq !== String(position).padStart(3, '0')) problems.push(`position ${position} has seq ${record.seq}`);
+    if (record.name !== planName(step)) problems.push(`position ${position} is ${record.name}, planned ${planName(step)}`);
+    else if (!sameArgs(record.arguments, planArgs(step))) problems.push(`position ${position} (${record.name}) arguments differ from the plan`);
+  });
+  if (runStatus.stop === null && recordList.length !== plan.length) problems.push('partial run with no runner stop');
+  if (runStatus.stop_arm && recordList.at(-1)?.name !== runStatus.stop_arm) problems.push('stop_arm is not the last recorded call');
   return problems;
 }
