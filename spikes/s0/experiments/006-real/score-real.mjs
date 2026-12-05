@@ -70,9 +70,10 @@ function callState(call, rec, oracle) {
   return { call, status, entries: parsed.status === 'ok' ? parsed.entries : [], truncated: parsed.truncated, identity: parsed.identity, unexpected: parsed.unexpected, oracleAgrees, static: parsed.static };
 }
 
-// Candidate list for one token: the app window, then the lib window, unique paths in first-occurrence order.
-// Counts scope leaks, test paths, phantoms, out-of-scope rows and collapsed duplicates; a phantom occupies a slot.
-function candidateList(token, calls, known, tally) {
+// Candidate list for one token: the app window, then the lib window. Each path enters once, at its first occurrence.
+// Rows of one file (several matching lines) collapse here and are counted as duplicate rows: a diagnostic, not a failure.
+// Counts scope leaks, test paths, phantoms and out-of-scope rows; a phantom occupies a slot. Exported for the boundary tests.
+export function candidateList(token, calls, known, tally) {
   const seen = new Set();
   const list = [];
   for (const root of ROOTS) {
@@ -82,12 +83,35 @@ function candidateList(token, calls, known, tally) {
       if (TEST_PATH.test(e.path)) { tally.testLeaks += 1; continue; }
       if (!known.has(e.path)) tally.phantoms += 1;
       if (!inScope(e.path)) { tally.outOfScope += 1; continue; }
-      if (seen.has(e.path)) { tally.duplicatesCollapsed += 1; continue; }
+      if (seen.has(e.path)) { tally.duplicateRows += 1; continue; }
       seen.add(e.path);
       list.push({ path: e.path, line: e.line, kind: 'content', root });
     }
   }
   return list;
+}
+
+// Paths that occur more than once in a list. After collapse this must be empty. Exported for the boundary tests.
+export function duplicatePathsAfterCollapse(list) {
+  const seen = new Set();
+  const repeated = new Set();
+  for (const h of list) {
+    if (seen.has(h.path)) repeated.add(h.path);
+    seen.add(h.path);
+  }
+  return [...repeated];
+}
+
+// The candidate-stage invariants, from the tallies and every list the ranking reads (token lists and selected top lists).
+// Exported so the boundary tests can feed constructed candidates through the same rule the scorer applies.
+export function candidateInvariants({ tally, queryLists }) {
+  return {
+    no_scope_leak: tally.scopeLeaks === 0,
+    no_test_path_returned: tally.testLeaks === 0,
+    no_phantom_path: tally.phantoms === 0,
+    no_out_of_scope_candidates: tally.outOfScope === 0,
+    no_duplicate_path_after_collapse: queryLists.every((list) => duplicatePathsAfterCollapse(list).length === 0),
+  };
 }
 
 // records: [{ seq, name, arguments, response }] in seq order. preflight: { served }. oracle: real-oracle-base-v2.
@@ -130,7 +154,7 @@ export function scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, 
 
   // Stage 4: candidate lists per token, with the leak, phantom and duplicate tallies.
   const known = new Set(oracle.known_rb_paths);
-  const tally = { scopeLeaks: 0, testLeaks: 0, phantoms: 0, outOfScope: 0, duplicatesCollapsed: 0 };
+  const tally = { scopeLeaks: 0, testLeaks: 0, phantoms: 0, outOfScope: 0, duplicateRows: 0 };
   const queryTokens = expectedQueryTokens(groundTruth).map((qt) => ({ id: qt.query, tokens: qt.tokens }));
 
   // Stage 5: per-query ranking with the frozen E-LEX round-robin; retrievals from every token list.
@@ -141,16 +165,11 @@ export function scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, 
     for (const { token, list } of lists) list.forEach((h, rank) => {
       retrievals.set(h.path, [...(retrievals.get(h.path) ?? []), { token, token_rank: rank, root: h.root, line: h.line }]);
     });
-    const listsUnique = lists.every(({ list }) => new Set(list.map((h) => h.path)).size === list.length);
-    return { id: qt.id, tokens: qt.tokens, top, retrievals, listsUnique };
+    return { id: qt.id, tokens: qt.tokens, top, retrievals, lists };
   });
-  check('no_scope_leak', tally.scopeLeaks === 0);
-  check('no_test_path_returned', tally.testLeaks === 0);
-  check('no_phantom_path', tally.phantoms === 0);
-  // Approved gate (thresholds section 5): zero out-of-scope candidates. Duplicate rows of one file (several matching lines) are
-  // collapsed by path and reported, not failed; after collapse each token list must hold each path once.
-  check('no_out_of_scope_candidates', tally.outOfScope === 0);
-  check('candidate_lists_unique_after_collapse', queries.every((q) => q.listsUnique));
+  // Candidate-stage invariants (thresholds section 5). Duplicate rows are reported; duplicate paths after collapse fail.
+  const queryLists = queries.flatMap((q) => [...q.lists.map((x) => x.list), q.top]);
+  for (const [name, ok] of Object.entries(candidateInvariants({ tally, queryLists }))) check(name, ok);
 
   // Stage 6: one outcome per expected pair.
   const pairs = [];
@@ -190,7 +209,11 @@ export function scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, 
     incomplete_pairs: I,
     invariants,
     failed_invariants: failedInvariants,
-    counts: { scope_leaks: tally.scopeLeaks, test_paths: tally.testLeaks, phantoms: tally.phantoms, out_of_scope_excluded: tally.outOfScope, duplicates_collapsed: tally.duplicatesCollapsed },
+    counts: {
+      scope_leaks: tally.scopeLeaks, test_paths: tally.testLeaks, phantoms: tally.phantoms, out_of_scope_excluded: tally.outOfScope,
+      duplicate_rows_collapsed: tally.duplicateRows,
+      duplicate_paths_after_collapse: queryLists.reduce((n, list) => n + duplicatePathsAfterCollapse(list).length, 0),
+    },
     pairs,
     queries: queries.map((q) => ({ id: q.id, found: pairs.filter((p) => p.query === q.id && p.outcome.startsWith('found')).length })),
     calls: calls.map((c) => ({ name: c.call.name, status: c.status, truncated: c.truncated, entries: c.entries.length })),

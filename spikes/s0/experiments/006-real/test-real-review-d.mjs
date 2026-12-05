@@ -3,13 +3,12 @@
 // runner's refusal before any server start.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scoreRealRun, pairOutcome } from './score-real.mjs';
+import { scoreRealRun, pairOutcome, candidateList, candidateInvariants, duplicatePathsAfterCollapse, verdictOf } from './score-real.mjs';
 import { groundTruthProblems } from './real-plan.mjs';
 import { runReal } from './run-real.mjs';
-import { buildFreezeRecord, checkFreezeGate, REQUIRED_COVERED, S0_ROOT } from './real-gate.mjs';
 import {
   matrix, groundTruth, oracle, runStatus, served, clone, skip, rowsOfCall, replyFor, recordFor, fullRecords, score,
 } from './real-fixtures.mjs';
@@ -55,9 +54,10 @@ describe('out-of-scope and duplicate candidates', { skip }, () => {
     assert.equal(out.verdict, 'GO');
     assert.equal(out.counts.out_of_scope_excluded, 0);
     assert.equal(out.invariants.no_out_of_scope_candidates, true);
-    assert.equal(out.invariants.candidate_lists_unique_after_collapse, true);
+    assert.equal(out.invariants.no_duplicate_path_after_collapse, true);
     // One file can match a token on several lines. Those rows collapse by path; the count is reported, never a failure.
-    assert.ok(out.counts.duplicates_collapsed > 0);
+    assert.ok(out.counts.duplicate_rows_collapsed > 0);
+    assert.equal(out.counts.duplicate_paths_after_collapse, 0);
   });
 });
 
@@ -133,70 +133,47 @@ describe('the runner refuses before any server start', () => {
   });
 });
 
-describe('the runner, with the real gate function, refuses a missing, unapproved or altered freeze', { skip }, () => {
-  const RUN_DIR = join(SCRATCH, 'gate-runner');
-  const APPROVAL = { approved_by: 'TEST FIXTURE', approval_reference: 'fixture: not an approval' };
-  const marker = (name) => join(RUN_DIR, `${name}.marker`);
-  const spec = (name) => ({
-    command: process.execPath,
-    args: ['-e', "require('fs').writeFileSync(process.env.MARK, 'spawned')"],
-    cwd: HERE,
-    env: { ...process.env, MARK: marker(name) },
-  });
-  // A copy of every required artifact, so the altered case never touches the repository.
-  const stagedRoot = (name) => {
-    const root = join(RUN_DIR, `root-${name}`);
-    rmSync(root, { recursive: true, force: true });
-    for (const rel of REQUIRED_COVERED) {
-      mkdirSync(dirname(join(root, rel)), { recursive: true });
-      cpSync(join(S0_ROOT, rel), join(root, rel));
-    }
-    return root;
-  };
-  const writeFreeze = (name, record) => {
-    mkdirSync(RUN_DIR, { recursive: true });
-    const p = join(RUN_DIR, `${name}-freeze.json`);
-    writeFileSync(p, `${JSON.stringify(record, null, 2)}\n`);
-    return p;
-  };
-  const runWith = (name, freezePath, root) => {
-    mkdirSync(RUN_DIR, { recursive: true });
-    rmSync(marker(name), { force: true });
-    return runReal({
-      rawDir: join(RUN_DIR, name), groundTruth, matrix, oracle,
-      gate: () => checkFreezeGate({ freezePath, root }),
-      localChecks: () => true, serverSpec: spec(name), bootWaitMs: 1500, callTimeoutMs: 1000,
-    });
-  };
 
-  test('a missing freeze record: gate_refused, no server start', async () => {
-    const s = await runWith('missing', join(RUN_DIR, 'absent-freeze.json'), S0_ROOT);
-    assert.equal(s.stop, 'gate_refused');
-    assert.equal(s.calls_made, 0);
-    assert.equal(existsSync(marker('missing')), false);
+describe('candidate-stage boundary: duplicates and out-of-scope, with constructed candidates', () => {
+  const calls = (app, lib) => [
+    { call: { token: 't', arguments: { path: 'app' } }, entries: app },
+    { call: { token: 't', arguments: { path: 'lib' } }, entries: lib },
+  ];
+  const fresh = () => ({ scopeLeaks: 0, testLeaks: 0, phantoms: 0, outOfScope: 0, duplicateRows: 0 });
+  const known = new Set(['app/a.rb', 'app/b.rb', 'lib/c.rb', 'app/notes.txt']);
+  const failedOf = (inv) => Object.entries(inv).filter(([, ok]) => !ok).map(([k]) => k);
+
+  test('repeated matching lines of one file collapse to one candidate; the repeats are counted as rows, not failures', () => {
+    const tally = fresh();
+    const list = candidateList('t', calls([{ path: 'app/a.rb', line: 1 }, { path: 'app/a.rb', line: 9 }, { path: 'app/b.rb', line: 2 }], []), known, tally);
+    assert.deepEqual(list.map((h) => h.path), ['app/a.rb', 'app/b.rb']);
+    assert.equal(tally.duplicateRows, 1);
+    assert.deepEqual(candidateInvariants({ tally, queryLists: [list] }) , {
+      no_scope_leak: true, no_test_path_returned: true, no_phantom_path: true,
+      no_out_of_scope_candidates: true, no_duplicate_path_after_collapse: true,
+    });
   });
-  test('an unapproved candidate: gate_refused, no server start', async () => {
-    const root = stagedRoot('unapproved');
-    const freeze = writeFreeze('unapproved', buildFreezeRecord({ root, paths: REQUIRED_COVERED, status: 'CANDIDATE_NOT_APPROVED' }));
-    const s = await runWith('unapproved', freeze, root);
-    assert.equal(s.stop, 'gate_refused');
-    assert.match(s.stop_detail, /not APPROVED/);
-    assert.equal(existsSync(marker('unapproved')), false);
+  test('a duplicate path that survives collapse fails the invariant, and the verdict is INCONCLUSIVE', () => {
+    const tally = fresh();
+    const surviving = [{ path: 'app/a.rb' }, { path: 'app/a.rb' }];
+    const inv = candidateInvariants({ tally, queryLists: [surviving] });
+    assert.equal(inv.no_duplicate_path_after_collapse, false);
+    assert.deepEqual(duplicatePathsAfterCollapse(surviving), ['app/a.rb']);
+    assert.equal(verdictOf({ F: 31, I: 0, Qf: 5, Qp: 5, failedInvariants: failedOf(inv) }).verdict, 'INCONCLUSIVE');
   });
-  test('an approved freeze over an artifact altered afterwards: gate_refused, no server start', async () => {
-    const root = stagedRoot('altered');
-    const freeze = writeFreeze('altered', buildFreezeRecord({ root, paths: REQUIRED_COVERED, status: 'APPROVED', approval: APPROVAL }));
-    appendFileSync(join(root, 'experiments/006-real/run-real.mjs'), '\n// altered after approval\n');
-    const s = await runWith('altered', freeze, root);
-    assert.equal(s.stop, 'gate_refused');
-    assert.match(s.stop_detail, /changed since the freeze: experiments\/006-real\/run-real\.mjs/);
-    assert.equal(existsSync(marker('altered')), false);
+  test('a duplicate path in a selected top list fails the invariant too', () => {
+    const tally = fresh();
+    const inv = candidateInvariants({ tally, queryLists: [[{ path: 'app/a.rb' }], [{ path: 'app/b.rb' }, { path: 'app/b.rb' }]] });
+    assert.deepEqual(failedOf(inv), ['no_duplicate_path_after_collapse']);
   });
-  test('control: an approved, bound freeze over unchanged artifacts passes the gate and the server command starts', async () => {
-    const root = stagedRoot('valid');
-    const freeze = writeFreeze('valid', buildFreezeRecord({ root, paths: REQUIRED_COVERED, status: 'APPROVED', approval: APPROVAL }));
-    const s = await runWith('valid', freeze, root);
-    assert.notEqual(s.stop, 'gate_refused');
-    assert.equal(existsSync(marker('valid')), true);
+  test('an out-of-scope row is excluded from the candidates and fails its guard, with the verdict INCONCLUSIVE', () => {
+    // Constructed. The tool\'s rb filter and the root check mean no parsed reply can carry this row; the guard is tested directly.
+    const tally = fresh();
+    const list = candidateList('t', calls([{ path: 'app/notes.txt', line: 3 }, { path: 'app/a.rb', line: 1 }], []), known, tally);
+    assert.deepEqual(list.map((h) => h.path), ['app/a.rb']);
+    assert.equal(tally.outOfScope, 1);
+    const inv = candidateInvariants({ tally, queryLists: [list] });
+    assert.equal(inv.no_out_of_scope_candidates, false);
+    assert.equal(verdictOf({ F: 31, I: 0, Qf: 5, Qp: 5, failedInvariants: failedOf(inv) }).verdict, 'INCONCLUSIVE');
   });
 });

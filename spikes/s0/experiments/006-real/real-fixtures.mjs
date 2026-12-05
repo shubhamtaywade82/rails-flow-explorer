@@ -6,6 +6,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scoreRealRun } from './score-real.mjs';
 import { rowsAt } from './real-lib.mjs';
+import { generateKeyPairSync } from 'node:crypto';
+import { buildFreezeRecord, REQUIRED_COVERED } from './real-gate.mjs';
+import { approveFreeze } from './real-approval.mjs';
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const CHECKOUT = '/home/user/checkouts/expense_pro-6b5d0f7';
@@ -58,3 +61,19 @@ export function fullRecords(override = {}) {
 export const score = (records, extra = {}) => scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, preflight: served, ...extra });
 export const callNamed = (name) => matrix.calls.find((c) => c.name === name);
 export const rowsForFile = (file) => matrix.calls.filter((c) => rowsOfCall(c).some((r) => r.path === file));
+
+// Test-side authority: an Ed25519 key pair generated in memory for the tests only. It is never pinned and its private key is
+// never written to disk. A record signed with it is a test fixture, not an approval.
+export const TEST_AUTHORITY = generateKeyPairSync('ed25519', {
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
+// A record taken through the transitions up to and including upTo, each signed by the test authority, over the given root.
+export function authorisedRecord(root, paths = REQUIRED_COVERED, upTo = 'AUTHORIZED_FOR_EXECUTION') {
+  let record = buildFreezeRecord({ root, paths });
+  for (const stage of ['APPROVED_FOR_FREEZE', 'FROZEN', 'AUTHORIZED_FOR_EXECUTION']) {
+    record = approveFreeze(record, { stage, privateKeyPem: TEST_AUTHORITY.privateKey, approved_by: 'TEST AUTHORITY', approval_reference: `test fixture, not an approval (${stage})` });
+    if (stage === upTo) break;
+  }
+  return record;
+}
