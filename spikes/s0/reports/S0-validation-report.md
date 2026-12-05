@@ -30,7 +30,7 @@ Evidence head at drafting: `3a84f2e` on `ccr-7c0b2f14-t9cn9u`
 
 **Architectural implication (§9):** RFE must not depend on this upstream tool for qualified symbol identity.
 
-**Lexical search is a separate question.** A failure of identity capability does not show that `rails_search_code` fails at lexical retrieval. That is tested by experiments not yet run (§10, E-LEX and E-REAL).
+**Lexical search is a separate question.** A failure of identity capability does not show that `rails_search_code` fails at lexical retrieval. That is tested by E-LEX, run once and INCONCLUSIVE (§10.4), and by E-REAL, not yet run (§10).
 
 ### Deviations and limitations (read before relying on the result)
 
@@ -92,7 +92,7 @@ Neither change alters a per-hit verdict. The experiment 003 scorer is a copy of 
 |---|---|---|---|
 | 002 definition/class | `2c5fa1e` (plan sha256 `b931e47b…`, truth `323acd51…`, rules `8c4b9b69…`) | scorer and capture in `f026326` | `spikes/s0/captures/002-definition-class.json` |
 | 003 booted rerun | freeze in `ad1adef` (same plan, truth, rules hashes as 002; scorer sha256 `0130edd9…`) | `3a84f2e` | `spikes/s0/captures/003-booted-b1.json` |
-| E-LEX protocol (PROPOSED, not ratified, not run) | `spikes/s0/experiments/004-lexical/` (`protocol.md`, `plan.json`, `freeze.json`, local `fixture-checks.json`) | `75a68a7` | none; no upstream calls |
+| E-LEX protocol v1.1 (APPROVED) and run | `spikes/s0/experiments/004-lexical/` (`protocol.md`, `plan.json`, `freeze.json`, `lib-lexical.mjs`, `score-core.mjs`, `score-lexical.mjs`); evidence `spikes/s0/captures/005-lexical.json` | freeze `f31c57f`; evidence in the commit after it | one run, 22 calls, no retries; stop `unparsed_lines` (§10.4) |
 
 Upstream probe: `532f0ca`. The 002 and 003 plan, truth and rules files are byte-identical; this was re-verified against the 003 freeze hashes.
 
@@ -269,7 +269,7 @@ Criteria are quoted from `thresholds.yml` and `expected-results.yml`. None of th
 
 | ID | Experiment | Input | Acceptance criterion (frozen) | Status |
 |---|---|---|---|---|
-| E-LEX | Lexical queries Q-INVOICE, Q-NOTIFICATION, Q-EXPORT, Q-REFUND, Q-ACCESS | Fixture `7529de0`; GT-LX-01..10 | `lexical_fixture_recall` ≥ 9/10 in top 30; GT-SM-01 excluded; not sufficient alone. Pre-registered ceilings before ranking (local, upper bounds): literal phrase 1/10, keyword AND 8/10, keyword OR 10/10 | Protocol **PROPOSED** (`004-lexical`, `75a68a7`), not ratified. Not run |
+| E-LEX | Lexical queries Q-INVOICE, Q-NOTIFICATION, Q-EXPORT, Q-REFUND, Q-ACCESS | Fixture `7529de0`; GT-LX-01..10 | `lexical_fixture_recall` ≥ 9/10 in top 30; GT-SM-01 excluded; not sufficient alone. Pre-registered ceilings before ranking (local, upper bounds): literal phrase 1/10, keyword AND 8/10, keyword OR 10/10 | Protocol **v1.1 APPROVED** (`f31c57f`). **Run once: INCONCLUSIVE** (stop `unparsed_lines`; §10.4) |
 | E-SEM | GT-SM-01 against Q-INVOICE | Fixture | Recorded either way; never scored toward GO | Not run |
 | E-REAL | REAL-01..05 | **Base** `6b5d0f7` only | `real_query_coverage` ≥ 4/5 (≥1 documented implementation in top 30); `real_implementation_recall` ≥ 0.80 over 31 expected implementations (9 + 7 + 3 + 4 + 8) | Not run |
 | E-SYM | Frozen `symbol_metadata_coverage` | Candidates from E-LEX and E-REAL | ≥ 0.80 over unique `(query, file)` pairs in top 30; 0 incorrect qualified names; 0 incorrect definition-file assignments | Not run. B1 evidence suggests it will fail; it must be measured |
@@ -288,7 +288,7 @@ These gaps affect the remaining experiments. They must be resolved by a **protoc
 3. **GT-SCOPE criteria.** `thresholds.yml` has no numeric criterion for the scope experiments. Without one, their result can only be reported, not gated. If they are meant to gate, that needs a v2 threshold amendment through review.
 4. **Denominator for `symbol_metadata_coverage`** includes "content and path candidates". The manifest does not define how path-only candidates are identified or scored.
 
-**Status (protocol proposed in `spikes/s0/experiments/004-lexical/`, `75a68a7`):** gaps 1, 2 and 4 are addressed in the proposed E-LEX protocol (protocol §3, §5.2, §5.5). Gap 3 has a proposed v2 criterion (protocol §8), which is not in effect. Decisions D1 (term-to-call mapping), D2 (GT-SCOPE criterion) and D3 (accept the ranking-test reading) require ratification before any run. Open: the operational definition of qualified names for non-target candidates, which E-SYM needs and which is not yet frozen.
+**Status:** gaps 1, 2 and 4 are addressed in E-LEX protocol v1.1 (`f31c57f`; protocol §3, §4, §5). Decisions D1 (term-to-call mapping) and D3 (ranking-test reading) were ratified on 2026-12-05. D2 (GT-SCOPE criterion) was ratified only as a separately versioned GT-SCOPE v2 document. That document does not exist yet and is not in effect. Open: the operational definition of qualified names for non-target candidates, which E-SYM needs and which is not yet frozen.
 
 ### 10.2 Decision rule
 
@@ -302,12 +302,42 @@ The frozen rule permits CONDITIONAL_GO for an isolated, documented limitation. W
 
 Each of these needs separate approval. None is authorised by this report:
 
-- E-LEX and E-SEM (after ratification of protocol 004: decisions D1–D3, then a committed APPROVED status)
+- E-LEX re-run: a decision between options A and B in §10.4. Option A needs a committed v1.2 freeze before any call.
+- E-SEM: needs its own protocol freeze, committed before its first call.
 - E-REAL (base worktree only, after the protocol freeze)
 - E-SCOPE (after a criterion is frozen)
 - E-SEC (synthetic canaries in a third local worktree)
 - E-PERF and E-TRACE
 - E-VIS: not authorised. The stop rule blocks it.
+
+---
+
+### 10.4 E-LEX result: INCONCLUSIVE under protocol v1.1 (run once)
+
+**Outcome: INCONCLUSIVE.** Under v1.1 the lexical gate is neither met nor failed. The stop rule `unparsed_lines` fired (protocol §6.6).
+
+| Item | Result |
+|---|---|
+| Protocol and freeze | v1.1 APPROVED, committed at `f31c57f` before any upstream call. All frozen input hashes matched at preflight |
+| Preflight | Passed. HEAD `7529de0`, origin expense_pro, tracked and untracked clean, fixture checks pass |
+| Served mode | Booted under the 003 bundle environment. 0 of 22 responses carry the static banner |
+| Calls | 22 of 22 returned a result. No transport errors, no `isError`, no retries |
+| Stop | `unparsed_lines`. Three responses use the tool's zero-result form, `No results found for '<pattern>' in app.`: `Q-INVOICE-generation`, `Q-NOTIFICATION-customer`, `Q-REFUND-reversal`. Each has no count line and no entries |
+| Candidate denominator | 127. Short lists (fewer than 30 candidates): Q-INVOICE, Q-NOTIFICATION, Q-EXPORT |
+| Post-run fixture | Clean. Ignored paths are within the allowlist. `tmp/local_secret.txt` unchanged: 128 bytes, same mtime and inode |
+| Evidence | `spikes/s0/captures/005-lexical.json`: paths, lines, counts, booleans and hashes. It contains no response text. Raw responses stay local in `captures/raw/004-lexical/`, which is git-ignored |
+
+**Why the stop fired.** Protocol 6.2 pre-registered only `**0 matches**, showing 0` as an empty result. It declared the zero-result shape unobserved and stopped on any other shape. The tool's actual zero-result line is different. The stop worked as designed: the lines were classified as unparsed, not guessed. The cause is a parser-shape assumption, not a retrieval result.
+
+**Diagnostic, not a gate result.** The three zero-result responses contain no entries, so their candidate lists are empty however they are classified. In `005-lexical.json`, all 10 targets sit in the top 30 of their query, at positions 3 to 21. The evidence's gate block still shows `found: 10`. That number is not a gate outcome, because the run stopped.
+
+**Not done.** The run was not rescored under a changed parser. Changing the zero-result rule after this run and then reporting PASS on the same records would be a post-hoc result.
+
+**Decision needed.**
+- **A (recommended).** Freeze protocol v1.2. It pre-registers the observed zero-result line, quoted exactly, as a well-formed empty list. The report discloses v1.2 as an amendment made after an INCONCLUSIVE stop. Then run E-LEX once more into a fresh run directory (22 calls). A fresh run is scored by the rules it was produced under. Rescoring this run would reclassify the same data.
+- **B.** Keep E-LEX INCONCLUSIVE and open. Under the frozen S0 rule, lexical retrieval stays unresolved, and GO is not reachable.
+
+**Observation for the report.** Booting the application creates `tmp/local_secret.txt` in the fixture worktree. The code that writes it is Rails: `Rails::Application::Configuration#generate_local_secret` (railties 8.1.3.1, `configuration.rb:653`). It writes a 128-byte development `secret_key_base` when no credentials key exists. The file is git-ignored. Its contents were never read or copied. The installed rails-ai-context gem contains no reference to it.
 
 ---
 
@@ -323,7 +353,7 @@ Each of these needs separate approval. None is authorised by this report:
 | Symbol identity, `definition` and `class`, static | Complete: **negative** (002) |
 | Symbol identity, booted runtime | Complete: **negative**, same result (003) |
 | Symbol-resolution investigation | **Closed, negative** under tested conditions |
-| Lexical search (E-LEX) | Protocol proposed (`75a68a7`), not ratified; not run |
+| Lexical search (E-LEX) | Protocol v1.1 APPROVED (`f31c57f`). Run once: **INCONCLUSIVE** (unparsed zero-result shape; §10.4) |
 | Real-application queries (E-REAL) | Not started |
 | Frozen `symbol_metadata_coverage` (E-SYM) | Not started |
 | Visibility (E-VIS) | Blocked by stop rule |
