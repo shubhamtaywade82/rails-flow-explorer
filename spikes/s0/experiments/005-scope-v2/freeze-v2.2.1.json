@@ -1,0 +1,61 @@
+{
+  "experiment": "005-scope-v2",
+  "protocol": "v2.2.1",
+  "status": "FROZEN_FOR_REVIEW",
+  "approved_for_upstream_run": false,
+  "note": "Corrective harness release. The review asks for local validation only; no upstream run is authorised by this freeze.",
+  "v22_frozen_inputs_unchanged": true,
+  "v22_frozen_inputs_sha256": {
+    "spikes/s0/experiments/005-scope-v2/protocol.md": "99a29f1b375e8d8ed502266825f36cef71581d0d15f709c1aa7f857d9e7d60e2",
+    "spikes/s0/experiments/005-scope-v2/protocol-v2.2-amendments.md": "e90c7c97a6e8f677da3489ef0302f60f7dfd89fac32a3b26987f7596b61ba25f",
+    "spikes/s0/experiments/005-scope-v2/plan.json": "a1786837229debcd3ca09aafd50b7eaabde9cd00216973b893f94df03a7acc01",
+    "spikes/s0/experiments/005-scope-v2/probe-plan.json": "d8fa04e934588adb9107a8084f1dcef7a589a975340446ea1c0406b762d59264",
+    "spikes/s0/experiments/005-scope-v2/oracle-scope.mjs": "2f23c3c63863c791f54340cfaf5672c19ed354e22a48a43693de8ccb4f2f645c",
+    "spikes/s0/experiments/005-scope-v2/ground-truth-scope-v2.yml": "fad801cd97fdb1449ab0e33ae86cf497b4356769a2162b6a29610ebdc45542ff",
+    "spikes/s0/experiments/005-scope-v2/lib-scope.mjs": "ccd18ac6f57f3bb3ef44234dcd2d346c7663c3b9653bfadada3295c0b737b562",
+    "spikes/s0/experiments/005-scope-v2/score-scope.mjs": "c0d88c96eccf7b2a4e9b2c70886ad389759b2cce6424bb051378e12dc5131b60",
+    "spikes/s0/experiments/005-scope-v2/run-score-scope.mjs": "0333fb2cc7815596d07df1c99ed567a4fb90d5dfa12af72eec3897e31130e4fc",
+    "spikes/s0/experiments/005-scope-v2/thresholds-scope-v2.yml": "44d03491bd965f0fed1af617665b1efe0c870e172ed999d32245461207c6cbea",
+    "spikes/s0/experiments/005-scope-v2/test-scope.mjs": "5589e62c8b0eab018acba69f4324245ae1e5857f15d4bc4bf5f49264d84835f0",
+    "spikes/s0/experiments/005-scope-v2/runner-logic-v22.mjs": "9f7cfc33ee46b66c63eebdbd6465481d9f1d75e4a69e5cc63678d511bd7e56b4",
+    "spikes/s0/experiments/005-scope-v2/score-scope-v22.mjs": "6bda503f21832eebe1dd9a42ea322a9a15ca01e7488d9a4b9ef09a1c40c9db82",
+    "spikes/s0/experiments/005-scope-v2/run-scope-v22.mjs": "73d69855256c6889e69cf5f00bc7266e78da8b67db22de934a67dbcc675dc046",
+    "spikes/s0/experiments/005-scope-v2/run-score-scope-v22.mjs": "16f809b55dfd4ec85098801070e1a39cc89ca188a2db2abb17b2acd1018e7488",
+    "spikes/s0/experiments/005-scope-v2/test-scope-v22.mjs": "26c0ab8e74c2d92a5c8f29c14433e37024add9d64c59996d9b2a38b5341ea5d1"
+  },
+  "v221_files_sha256": {
+    "spikes/s0/experiments/005-scope-v2/runner-logic-v221.mjs": "9ec95f64b5b585f92f65b5b6442f1e18fafc7b268d1e37af4103770af967663d",
+    "spikes/s0/experiments/005-scope-v2/score-scope-v221.mjs": "820234bd9b1e201effc1db6c8f18c45866c40a11cb9ecaa35933eda973712e01",
+    "spikes/s0/experiments/005-scope-v2/run-scope-v221.mjs": "b6cd38180fcc350a91402647560928718ff57f3b0c7ce12a92db4e5fa2f13005",
+    "spikes/s0/experiments/005-scope-v2/run-score-scope-v221.mjs": "fe79f33764d4cd8f30e5ffac9e1beb833e2412bce5d32295975a743cb22113e1",
+    "spikes/s0/experiments/005-scope-v2/test-scope-v221.mjs": "7a9beaa69634e7df74476a81e9376963812d245f8df9e4aacaaa7e0fa183cea0"
+  },
+  "run2_evidence": {
+    "path": "spikes/s0/captures/007-scope-v2-run2.json",
+    "sha256": "c04633ace2428bfaf77e596618207a71b0ea2ee7f1cda0166bb349891075bb32",
+    "status": "ACCEPTED as valid evidence under tested conditions (review, see run-2-record.md)"
+  },
+  "v221_preflight_status_sha256": "ead0548cac9f22454443ec24a7b240352941ae33cbd0bf4b3eb3ea977e414916",
+  "defects_corrected": {
+    "tier_probe_timeout": {
+      "correction": "timeout recorded as probe_timeout; zero search calls",
+      "test": "a tier-probe timeout is recorded as probe_timeout with zero search calls"
+    },
+    "error_response_classified_served": {
+      "correction": "served requires a result, isError not true, no static marker, and the expected heading",
+      "test": "an error flag with arbitrary text is never served"
+    },
+    "missing_call_count_guard": {
+      "correction": "GO requires calls_made === calls_planned and a consistent status, record set and scorer input",
+      "test": "18 of 19 records with no runner stop is INCONCLUSIVE"
+    }
+  },
+  "tests_at_freeze": {
+    "test-scope.mjs (v2.1)": "31 pass",
+    "test-scope-v22.mjs": "14 pass",
+    "test-scope-v221.mjs": "27 pass"
+  },
+  "upstream_search_calls_made_under_v221": 0,
+  "upstream_non_search_calls_made_under_v221": 1,
+  "upstream_non_search_note": "tier probe in the local preflight-only validation"
+}

@@ -46,3 +46,7 @@
 - It does not establish whole-root completeness. The TR-01 window contains only `app/` rows, which is the predicted limit.
 - It does not establish semantic discovery, qualified symbols, the Ruby fallback engine, or production readiness.
 - E-REAL remains blocked.
+
+## Acceptance (recorded after the review)
+
+Accepted as valid experimental evidence under the tested conditions. Defects found after the run do not invalidate it: the probe timeout path did not activate, the error-classification defect did not occur, and the call-count guard did not affect this complete 19-call run. Those defects are corrected in v2.2.1 (`freeze-v2.2.1.json`), which was validated locally with no upstream run. The claim is narrow: see `S0-validation-report.md` section 11A. This record and the evidence capture are not modified.
