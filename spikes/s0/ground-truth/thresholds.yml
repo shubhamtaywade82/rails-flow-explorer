@@ -2,7 +2,7 @@
 # Approved in review. Never edited after the freeze. Any change requires RFE-CAP-S0-v2 and a separate review.
 schema_version: 1
 experiment_id: RFE-CAP-S0-v1
-status: DRAFT_PENDING_APPROVAL
+status: APPROVED
 
 minimum_samples:
   evaluated_symbols: 15
