@@ -4,6 +4,7 @@
 // Usage: node make-call-matrix-real.mjs <real-ground-truth.json> <out.json>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { normalizeTerm, distinctTokens, caselessPattern } from '../004-lexical/lib-lexical.mjs';
+import { BASE_SHA } from './real-pins.mjs';
 
 const SCOPES = ['app', 'lib'];   // implementation_search roots (ground-truth measurement_scope)
 const LIMIT = 200;               // max_search_results (configuration.rb); one call returns the whole scanned window
@@ -53,6 +54,7 @@ const calls = [...seen.values()].map((c, i) => ({
 
 const matrix = {
   schema: 'call-matrix-real-v1',
+  base_sha: BASE_SHA,
   status: 'DRAFT_NOT_APPROVED',
   source: 'real-ground-truth.json',
   source_sha256_note: 'see real-ground-truth.json source_sha256',

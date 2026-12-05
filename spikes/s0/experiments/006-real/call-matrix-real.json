@@ -1,5 +1,6 @@
 {
   "schema": "call-matrix-real-v1",
+  "base_sha": "6b5d0f762170e61644106ac940ed68b496eb6e68",
   "status": "DRAFT_NOT_APPROVED",
   "source": "real-ground-truth.json",
   "source_sha256_note": "see real-ground-truth.json source_sha256",

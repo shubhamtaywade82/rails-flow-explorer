@@ -42,8 +42,10 @@ Duplicates collapse to one entry and are counted.
 | 3 | selected at position 10 or less | `found_top10` |
 | 4 | selected at position 30 or less | `found_top30` |
 | 5 | returned by a list, not selected | `retrieved_outside_top30` |
-| 6 | not returned; a matching call is truncated, refused, missing or invalid | `unknown_incomplete` (counted once in I) |
-| 7 | not returned; every matching call complete | `oracle_disagreement` (INCONCLUSIVE) |
+| 6 | not returned; some matching call is complete (its window must contain the file) | `oracle_disagreement` (INCONCLUSIVE), whatever its siblings did |
+| 7 | not returned; no matching call complete, and a matching call is truncated, refused, missing or invalid | `unknown_incomplete` (counted once in I) |
+
+Correction (review round C, S-4): rules 6 and 7 were previously ordered the other way, so a complete matching call that omitted the file, with a truncated sibling, was counted as unknown. A complete window contains every visible row, so that omission is a tool-versus-oracle disagreement and no sibling state can rescue it.
 
 There is no `not_retrieved_complete` outcome.
 
@@ -110,8 +112,53 @@ Every pair that is not found is reported with one cause, mapped from its outcome
 
 A pair's cause is never reported as absence of the capability. The report states the count of each cause next to the missed pairs.
 
-## 8. Implemented tests (`test-real.mjs`, 28 passing)
+## 8. Implemented tests (`test-real.mjs` 28, `test-real-review-c.mjs` 26, `test-real-e2e.mjs` 15; all passing)
 
 - Positive control: a conforming run built from the base oracle's visible rows scores GO with 25 found pairs (the predicted count, checked in the test file only; the scorer never reads the prediction).
 - M1 to M20: the mutations in section 5, each asserting its stated result.
 - Review tests: query-coverage bound transitions (3/5 against 4/5); the precedence of `no_matching_token`, `oracle_disagreement` and `found_top10`; an invariant failure is INCONCLUSIVE whatever the counts; header pattern and root-label identity; refusal text with the wrong error flag; visibility guards (ignore rules and oversize files); an incomplete pair across several token calls counted once in I.
+
+## 9. Review round C: additional mutations and the end-to-end test
+
+Status: implemented and passing. The scorer is not frozen and no run has been scored.
+
+**S-1 (the plan is derived, the matrix is checked).** `real-plan.mjs` derives the 78 calls from the ground truth. The matrix must equal that derivation call for call, in order, with exact arguments, `used_by`, `calls_by_query` and the pinned counts.
+
+| # | Mutation of the matrix | Result |
+|---|---|---|
+| M21 | a call dropped | INCONCLUSIVE (`plan_matches_matrix`) |
+| M22 | a call duplicated | INCONCLUSIVE (`plan_matches_matrix`) |
+| M23 | two calls swapped | INCONCLUSIVE (`plan_matches_matrix`) |
+| M24 | one argument changed (limit 100) | INCONCLUSIVE (`plan_matches_matrix`) |
+| M25 | one root changed | INCONCLUSIVE (`plan_matches_matrix`) |
+| M26 | `used_by` changed | INCONCLUSIVE (`query_token_association`, `plan_matches_matrix`) |
+| M27 | a count pin changed | INCONCLUSIVE (`plan_matches_matrix`) |
+| M28 | a ground-truth term changed, matrix unchanged (stale) | INCONCLUSIVE (`plan_matches_matrix`) |
+
+**S-2 (invalid replies fail closed).** An ordinary reply with `isError` true parses as `invalid` (M29). A JSON-RPC error, a missing result, or an empty text reply each fail `no_transport_failure` or `replies_in_registered_format` (M30).
+
+**S-3 (base identity is pinned).** `real-pins.mjs` pins the base SHA, the manifest hash, and the counts (31 pairs, 29 unique files, 5 queries, 39 tokens, 78 calls, 145 universe, cap 200).
+
+| # | Mutation | Result |
+|---|---|---|
+| M31 | oracle from another commit | INCONCLUSIVE (`base_identity`) |
+| M32 | matrix from another commit | INCONCLUSIVE (`base_identity`) |
+| M33 | ground truth with another manifest hash | INCONCLUSIVE (`ground_truth_identity`) |
+| M34 | ground truth with one expected pair removed | INCONCLUSIVE (`ground_truth_identity`) |
+| M35 | oracle with another in-scope universe | INCONCLUSIVE (`base_identity`) |
+
+**S-4 (pair states, on real base data).** No expected pair rests on truncation alone: all 31 pairs have a complete matching window that contains the file (test 'base data'). The cases are:
+
+| # | Case | Result |
+|---|---|---|
+| M36 | both matching windows refused, neither returns the file | `unknown_incomplete`, cause `scope`, counted once in I; the bound is below 25, so NO_GO by the bound rule |
+| M37 | one matching token returns the file, the other is refused | `found` (positive evidence wins) |
+| M38 | a complete window omits the file, with a truncated sibling | `oracle_disagreement`, INCONCLUSIVE (rule order corrected above) |
+| M39 | the truncated window omits the file, the siblings are refused | `unknown_incomplete`, cause `truncation` |
+
+**End-to-end (`test-real-e2e.mjs`, 15 passing).** The real runner (`run-real.mjs`) drives a fake stdio server (`fake-real-server.mjs`) that answers from the base oracle's rows and contacts no upstream server. The raw directory is then scored by the CLI (`run-score-real.mjs`).
+
+- Conforming run: the probe, then exactly the 78 planned calls in order, each with the planned arguments (checked on the server's request log); run status complete; raw directory scores GO at 25 of 31 (the prediction is compared in the test file only).
+- Tampered raw directories, each INCONCLUSIVE: a missing record; a duplicated record; a changed argument (`record_consistency`); a record whose content disagrees with its file name (`boundary_check_failed`); a manifest that does not hash to its pin (`boundary_check_failed`).
+- Server failure modes: a wrong response identity at call 10 (`replies_in_registered_format`); an ordinary reply with `isError` true at call 10; a transport error at call 20 (partial run, `run_completed_without_stop`); a static tier probe (zero search calls, `preflight_served`); a static banner at boot (zero tool calls).
+- The live runner refuses to start without `--run`, and the refusal creates nothing.
