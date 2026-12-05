@@ -1,0 +1,140 @@
+[
+  {
+    "name": "VIS-01-call",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "call",
+      "match_type": "trace",
+      "exact_match": true,
+      "limit": 200,
+      "context_lines": 0,
+      "path": "app/services/billing/invoice_service.rb"
+    },
+    "frozen_case": "VIS-01",
+    "expected": [
+      {
+        "symbol": "Billing::InvoiceService#call",
+        "file": [
+          "app/services/billing/invoice_service.rb"
+        ],
+        "visibility": "public"
+      }
+    ]
+  },
+  {
+    "name": "VIS-02-sum_items",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "sum_items",
+      "match_type": "trace",
+      "exact_match": true,
+      "limit": 200,
+      "context_lines": 0,
+      "path": "app/services/s0/visibility/bare_private.rb"
+    },
+    "frozen_case": "VIS-02",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::BarePrivate#sum_items",
+        "file": [
+          "app/services/s0/visibility/bare_private.rb"
+        ],
+        "visibility": "private"
+      }
+    ]
+  },
+  {
+    "name": "VIS-03-call",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "call",
+      "match_type": "trace",
+      "exact_match": true,
+      "limit": 200,
+      "context_lines": 0,
+      "path": "app/services/s0/visibility/private_symbol.rb"
+    },
+    "frozen_case": "VIS-03",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::PrivateSymbol#call",
+        "file": [
+          "app/services/s0/visibility/private_symbol.rb"
+        ],
+        "visibility": "public"
+      }
+    ]
+  },
+  {
+    "name": "VIS-04-internal_call",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "internal_call",
+      "match_type": "trace",
+      "exact_match": true,
+      "limit": 200,
+      "context_lines": 0,
+      "path": "app/services/s0/visibility/private_symbol.rb"
+    },
+    "frozen_case": "VIS-04",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::PrivateSymbol#internal_call",
+        "file": [
+          "app/services/s0/visibility/private_symbol.rb"
+        ],
+        "visibility": "private"
+      }
+    ]
+  },
+  {
+    "name": "VIS-05-build",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "build",
+      "match_type": "trace",
+      "exact_match": true,
+      "limit": 200,
+      "context_lines": 0,
+      "path": "app/services/s0/visibility/singleton_scope.rb"
+    },
+    "frozen_case": "VIS-05",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::SingletonScope.build",
+        "file": [
+          "app/services/s0/visibility/singleton_scope.rb"
+        ],
+        "visibility": "public"
+      }
+    ]
+  },
+  {
+    "name": "VIS-06-hidden_factory",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "hidden_factory",
+      "match_type": "trace",
+      "exact_match": true,
+      "limit": 200,
+      "context_lines": 0,
+      "path": "app/services/s0/visibility/singleton_scope.rb"
+    },
+    "frozen_case": "VIS-06",
+    "expected": [
+      {
+        "symbol": "S0::Visibility::SingletonScope.hidden_factory",
+        "file": [
+          "app/services/s0/visibility/singleton_scope.rb"
+        ],
+        "visibility": "private"
+      }
+    ]
+  }
+]
