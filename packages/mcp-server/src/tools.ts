@@ -5,18 +5,23 @@ import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
 import { z } from "zod";
 import {
   CAPABILITY_KINDS,
+  DEFAULT_LIST_LIMIT,
+  IMPACT_LIST_KEYS,
+  capLists,
   MCP_SCHEMA_VERSION,
   RFE_MCP_VERSION,
   RFE_TOOL_NAMES,
   buildUiUrl,
-  collectEvidence,
   envelopeResult,
   errorResult,
   filterAndBoundGraph,
+  nodesWithinDepth,
+  rankSearchMatches,
   findSymbolNode,
 } from "./toolHelpers.js";
 
 const RO = { readOnlyHint: true } as const;
+const LIMIT = z.number().int().positive().max(250).optional();
 
 function capabilityManifest() {
   return {
@@ -81,17 +86,13 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
   }, async ({ repoId, query, limit }) => {
     try {
       const explored = await repoService.exploreGraph({ repoId, query, mode: "feature_flow" });
-      const needle = query.toLowerCase();
-      const scored = explored.graph.nodes.filter((n) =>
-        n.label.toLowerCase().includes(needle) || (n.file ?? "").toLowerCase().includes(needle) || ["route", "controller", "service", "job"].includes(n.kind)
-      );
+      const scored = rankSearchMatches(explored.graph.nodes, query);
       const matches = scored.slice(0, limit ?? 20);
       return envelopeResult({ matches }, {
         repository: repoId,
         revision: explored.graph.revision,
         providers: explored.graph.providers,
         truncated: scored.length > matches.length,
-        evidence: collectEvidence(matches),
       });
     } catch (err) {
       return errorResult(err);
@@ -108,12 +109,13 @@ function registerFeatureGraphTool(server: McpServer, repoService: RepoService, u
       includeEvidence: z.boolean().optional(), maxDepth: z.number().int().positive().max(10).optional(),
     },
     annotations: RO,
-  }, async ({ repoId, query, mode, focus, kinds, confidences, includeEvidence }) => {
+  }, async ({ repoId, query, mode, focus, kinds, confidences, includeEvidence, maxDepth }) => {
     try {
       const res = await repoService.exploreGraph({ repoId, query, mode, ...(focus ? { focusNodeId: focus } : {}) });
       const bounded = filterAndBoundGraph(res.graph, {
         ...(kinds ? { kinds } : {}), ...(confidences ? { confidences } : {}),
         ...(includeEvidence !== undefined ? { includeEvidence } : {}),
+        ...(focus && maxDepth ? { nodeIds: nodesWithinDepth(res.graph, focus, maxDepth) } : {}),
       });
       const uiUrl = buildUiUrl(uiBaseUrl, { repoId, query, mode, ...(focus ? { focus } : {}) });
       return envelopeResult({ cached: res.cached, uiUrl, graph: bounded.graph }, {
@@ -121,7 +123,6 @@ function registerFeatureGraphTool(server: McpServer, repoService: RepoService, u
         revision: res.graph.revision,
         providers: res.graph.providers,
         truncated: bounded.truncated,
-        evidence: collectEvidence([...bounded.graph.nodes, ...bounded.graph.edges]),
       });
     } catch (err) {
       return errorResult(err);
@@ -132,20 +133,21 @@ function registerFeatureGraphTool(server: McpServer, repoService: RepoService, u
 function registerSymbolTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_get_symbol", {
     description: "Inspect a single symbol node along with incoming/outgoing relationships and evidence.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), symbol: z.string().min(1) },
+    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), symbol: z.string().min(1), limit: LIMIT },
     annotations: RO,
-  }, async ({ repoId, query, symbol }) => {
+  }, async ({ repoId, query, symbol, limit }) => {
     try {
       const { graph } = await repoService.exploreGraph({ repoId, query, mode: "feature_flow" });
       const node = findSymbolNode(graph.nodes, symbol);
       if (!node) return errorResult(new Error(`Symbol not found: ${symbol}`));
       const incoming = graph.edges.filter((e) => e.target === node.id);
       const outgoing = graph.edges.filter((e) => e.source === node.id);
-      return envelopeResult({ node, incoming, outgoing }, {
+      const capped = capLists({ node, incoming, outgoing }, ["incoming", "outgoing"], limit ?? DEFAULT_LIST_LIMIT);
+      return envelopeResult(capped.data, {
         repository: repoId,
         revision: graph.revision,
         providers: graph.providers,
-        evidence: collectEvidence([node, ...incoming, ...outgoing]),
+        truncated: capped.truncated,
       });
     } catch (err) {
       return errorResult(err);
@@ -192,25 +194,26 @@ function registerPathTool(server: McpServer, repoService: RepoService): void {
 function registerImpactTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_impact_analysis", {
     description: "Analyze separated invocation callers, data/schema links, and related tests for a symbol.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), focusNodeId: z.string().min(1) },
+    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), focusNodeId: z.string().min(1), limit: LIMIT },
     annotations: RO,
-  }, async ({ repoId, query, focusNodeId }) => {
+  }, async ({ repoId, query, focusNodeId, limit }) => {
     try {
       const res = await repoService.exploreGraph({ repoId, query, mode: "impact_analysis", focusNodeId });
       if (!res.impact) return errorResult(new Error("Missing impact report"));
       const impact = res.impact;
-      return envelopeResult({
+      const capped = capLists({
         focusNodeId: impact.focusNodeId,
         directCallers: impact.directCallers,
         transitiveCallers: impact.transitiveCallers,
         mixinConsumers: impact.mixinConsumers ?? [],
         dataDependents: impact.dataDependents ?? [],
         relatedTests: impact.relatedTests,
-      }, {
+      }, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
+      return envelopeResult(capped.data, {
         repository: repoId,
         revision: res.graph.revision,
         providers: res.graph.providers,
-        evidence: collectEvidence([...impact.graph.nodes, ...impact.graph.edges]),
+        truncated: capped.truncated,
       });
     } catch (err) {
       return errorResult(err);
@@ -243,21 +246,16 @@ function registerExplainTool(server: McpServer, repoService: RepoService): void 
 function registerChangedImpactTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_get_changed_impact", {
     description: "Compute blast radius for git-diffed or explicitly provided changed files.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), files: z.array(z.string()).optional() },
+    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), files: z.array(z.string()).optional(), limit: LIMIT },
     annotations: RO,
-  }, async ({ repoId, query, files }) => {
+  }, async ({ repoId, query, files, limit }) => {
     try {
       const report = await repoService.analyzeChangedImpact(repoId, query, files);
-      return envelopeResult(report, {
+      const capped = capLists(report, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
+      return envelopeResult(capped.data, {
         repository: repoId,
         revision: report.revision,
-        evidence: collectEvidence([
-          ...report.matchedSymbols,
-          ...report.directCallers,
-          ...report.transitiveCallers,
-          ...report.dataDependents,
-          ...report.relatedTests,
-        ]),
+        truncated: capped.truncated,
         unverifiedNotes: report.unverifiedNotes,
       });
     } catch (err) {

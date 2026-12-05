@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-009",
+  "title": "Token-Bounded rfe-mcp Responses",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Compact JSON and drop duplicated top-level evidence",
+      "description": "Serialize responses without indentation and stop repeating per-item evidence in the envelope for graph, search, symbol and impact tools.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/mcp-server/src/toolHelpers.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Cap impact, changed-impact and symbol lists",
+      "description": "Add an optional limit (default 50, max 250) and set truncated when any list is cut.",
+      "acceptanceCriteria": ["ACC-003"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-server/src/toolHelpers.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Bound feature graph by maxDepth around focus",
+      "description": "Keep only nodes within maxDepth hops of focus when both are given.",
+      "acceptanceCriteria": ["ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-server/src/toolHelpers.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "Rank search matches before kind-only entrypoints",
+      "description": "Return label/file matches first and fill remaining slots with entrypoint kinds.",
+      "acceptanceCriteria": ["ACC-005"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-005",
+      "title": "Build the query graph before finding a path",
+      "description": "rfe_find_path explores the query graph first so a cache miss no longer returns an empty path.",
+      "acceptanceCriteria": ["ACC-006", "ACC-007"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-server", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Caps build on the deduplicated envelope" },
+    { "from": "TASK-001", "to": "TASK-003", "reason": "Depth bound builds on the deduplicated envelope" },
+    { "from": "TASK-001", "to": "TASK-004", "reason": "Search ranking builds on the deduplicated envelope" },
+    { "from": "TASK-001", "to": "TASK-005", "reason": "Path fix builds on the deduplicated envelope" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003", "TASK-004", "TASK-005"]]
+}

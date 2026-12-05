@@ -41,7 +41,7 @@ export interface EnvelopeOptions {
 }
 
 export function jsonResult(payload: unknown) {
-  return { content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }] };
+  return { content: [{ type: "text" as const, text: JSON.stringify(payload) }] };
 }
 
 export function errorResult(err: unknown) {
@@ -67,18 +67,20 @@ export function envelopeResult<T>(data: T, options: EnvelopeOptions = {}) {
   return jsonResult(envelope(data, options));
 }
 
-export function collectEvidence(items: Array<{ evidence: GraphEvidence[] }>): GraphEvidence[] {
-  const seen = new Set<string>();
-  const collected: GraphEvidence[] = [];
-  for (const item of items) {
-    for (const evidence of item.evidence) {
-      const key = `${evidence.provider}|${evidence.kind}|${evidence.file ?? ""}|${evidence.startLine ?? ""}|${evidence.endLine ?? ""}|${evidence.description}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      collected.push(evidence);
-    }
+export const DEFAULT_LIST_LIMIT = 50;
+export const IMPACT_LIST_KEYS = ["matchedSymbols", "directCallers", "transitiveCallers", "mixinConsumers", "dataDependents", "relatedTests"];
+
+/** Slice the named array fields of `data` to `limit`; report whether any was cut. */
+export function capLists<T extends object>(data: T, keys: string[], limit: number): { data: T; truncated: boolean } {
+  const capped = { ...data } as Record<string, unknown>;
+  let truncated = false;
+  for (const key of keys) {
+    const list = capped[key];
+    if (!Array.isArray(list) || list.length <= limit) continue;
+    capped[key] = list.slice(0, limit);
+    truncated = true;
   }
-  return collected;
+  return { data: capped as T, truncated };
 }
 
 export function buildUiUrl(
@@ -95,12 +97,12 @@ export function buildUiUrl(
 
 export function filterAndBoundGraph(
   graph: FeatureGraph,
-  opts: { kinds?: string[]; confidences?: string[]; includeEvidence?: boolean; maxNodes?: number }
+  opts: { kinds?: string[]; confidences?: string[]; includeEvidence?: boolean; maxNodes?: number; nodeIds?: Set<string> }
 ): { graph: FeatureGraph; truncated: boolean } {
   const kindSet = opts.kinds?.length ? new Set(opts.kinds) : null;
   const confSet = opts.confidences?.length ? new Set(opts.confidences) : null;
   const limit = Math.max(1, Math.min(opts.maxNodes ?? 120, 250));
-  const filteredNodes = graph.nodes.filter((n) => !kindSet || kindSet.has(n.kind));
+  const filteredNodes = graph.nodes.filter((n) => (!kindSet || kindSet.has(n.kind)) && (!opts.nodeIds || opts.nodeIds.has(n.id)));
   const truncated = filteredNodes.length > limit;
   const keptNodes = filteredNodes.slice(0, limit).map((n) =>
     opts.includeEvidence === false ? { ...n, evidence: [] } : n
@@ -110,6 +112,29 @@ export function filterAndBoundGraph(
     .filter((e) => keptIds.has(e.source) && keptIds.has(e.target) && (!confSet || confSet.has(e.confidence)))
     .map((e) => (opts.includeEvidence === false ? { ...e, evidence: [] } : e));
   return { graph: { ...graph, nodes: keptNodes, edges: keptEdges }, truncated };
+}
+
+/** Node ids within `maxDepth` hops of `focusId`, following edges in either direction. */
+export function nodesWithinDepth(graph: FeatureGraph, focusId: string, maxDepth: number): Set<string> {
+  const reached = new Set([focusId]);
+  let frontier = new Set([focusId]);
+  for (let depth = 0; depth < maxDepth && frontier.size > 0; depth++) {
+    const neighbors = graph.edges.flatMap((e) =>
+      frontier.has(e.source) ? [e.target] : frontier.has(e.target) ? [e.source] : []
+    );
+    frontier = new Set(neighbors.filter((id) => !reached.has(id)));
+    frontier.forEach((id) => reached.add(id));
+  }
+  return reached;
+}
+
+const ENTRYPOINT_KINDS = new Set(["route", "controller", "service", "job"]);
+
+/** Nodes matching `query` by label or file first, then the remaining entrypoint nodes. */
+export function rankSearchMatches(nodes: GraphNode[], query: string): GraphNode[] {
+  const needle = query.toLowerCase();
+  const isMatch = (n: GraphNode) => n.label.toLowerCase().includes(needle) || (n.file ?? "").toLowerCase().includes(needle);
+  return [...nodes.filter(isMatch), ...nodes.filter((n) => !isMatch(n) && ENTRYPOINT_KINDS.has(n.kind))];
 }
 
 export function findSymbolNode(nodes: GraphNode[], symbol: string): GraphNode | undefined {

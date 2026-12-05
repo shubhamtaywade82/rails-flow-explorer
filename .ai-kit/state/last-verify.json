@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "runId": "run-1796459672869",
+  "runId": "run-1796487472334",
   "status": "passed",
   "checks": [
     {
@@ -10,9 +10,9 @@
         "pnpm",
         "test"
       ],
-      "durationMs": 18506,
+      "durationMs": 22750,
       "evidence": [
-        " working-tree fingerprint on reindex and new commits  317ms\napps/web test:  ✓ test/App.test.tsx (8 tests) 4573ms\napps/web test:    ✓ Rails Flow Explorer UI > loads repository, renders modes, switches to Sequence View, and inspects node source  1152ms\napps/web test:    ✓ Rails Flow Explorer UI > supports theme toggle, collapsible drawers, Add Repo popover, focus clearing, and safe reindex  1426ms\napps/web test:    ✓ Rails Flow Explorer UI > renders 15-kind badges, dims unrelated nodes, toggles LR/TB layout, and shows Impact Blast Radius  300ms\napps/web test:    ✓ Rails Flow Explorer UI > supports symbol quick-jump, Only/All component filters, path swap/feedback, and sequence stepper  710ms\napps/web test:    ✓ Rails Flow Explorer UI > renders inspector overview, readable relationships, source copy, and evidence file jump  511ms\napps/web test:    ✓ Rails Flow Explorer UI > renders provider badges, canvas stats overlay, metadata tab, grouped navigator, and MCP trace console  318ms\napps/web test: \napps/web test:  Test Files  1 passed (1)\napps/web test:       Tests  8 passed (8)\napps/web test:    Start at  14:03:52\napps/web test:    Duration  6.93s (transform 328ms, setup 87ms, collect 1.31s, tests 4.57s, environment 496ms, prepare 112ms)\napps/web test: \napps/web test: Done\napps/server test:  ✓ test/e2e-sentinel-vault.test.ts (1 test) 5709ms\napps/server test:    ✓ E2E: sentinel-vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices  5707ms\napps/server test: \napps/server test:  Test Files  2 passed (2)\napps/server test:       Tests  8 passed (8)\napps/server test:    Start at  14:03:55\napps/server test:    Duration  6.94s (transform 346ms, setup 0ms, collect 1.30s, tests 6.60s, environment 0ms, prepare 296ms)\napps/server test: \napps/server test: Done\n\n$ pnpm build:packages && pnpm -r test\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json"
+        ")\npackages/mcp-server test: \npackages/mcp-server test: Done\napps/web test:  ✓ test/App.test.tsx (8 tests) 4012ms\napps/web test:    ✓ Rails Flow Explorer UI > loads repository, renders modes, switches to Sequence View, and inspects node source  708ms\napps/web test:    ✓ Rails Flow Explorer UI > supports theme toggle, collapsible drawers, Add Repo popover, focus clearing, and safe reindex  1373ms\napps/web test:    ✓ Rails Flow Explorer UI > renders 15-kind badges, dims unrelated nodes, toggles LR/TB layout, and shows Impact Blast Radius  319ms\napps/web test:    ✓ Rails Flow Explorer UI > supports symbol quick-jump, Only/All component filters, path swap/feedback, and sequence stepper  731ms\napps/web test:    ✓ Rails Flow Explorer UI > renders inspector overview, readable relationships, source copy, and evidence file jump  398ms\napps/web test:    ✓ Rails Flow Explorer UI > renders provider badges, canvas stats overlay, metadata tab, grouped navigator, and MCP trace console  327ms\napps/web test: \napps/web test:  Test Files  1 passed (1)\napps/web test:       Tests  8 passed (8)\napps/web test:    Start at  21:47:08\napps/web test:    Duration  8.96s (transform 457ms, setup 385ms, collect 3.10s, tests 4.01s, environment 895ms, prepare 103ms)\napps/web test: \napps/web test: Done\napps/server test:  ✓ test/e2e-sentinel-vault.test.ts (1 test) 8114ms\napps/server test:    ✓ E2E: sentinel-vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices  8112ms\napps/server test: \napps/server test:  Test Files  2 passed (2)\napps/server test:       Tests  8 passed (8)\napps/server test:    Start at  21:47:11\napps/server test:    Duration  9.67s (transform 415ms, setup 0ms, collect 1.63s, tests 9.08s, environment 0ms, prepare 418ms)\napps/server test: \napps/server test: Done\n\n$ pnpm build:packages && pnpm -r test\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json"
       ]
     },
     {
@@ -22,7 +22,7 @@
         "pnpm",
         "lint"
       ],
-      "durationMs": 1988,
+      "durationMs": 2849,
       "evidence": [
         "$ eslint ."
       ]
@@ -34,9 +34,9 @@
         "pnpm",
         "typecheck"
       ],
-      "durationMs": 17717,
+      "durationMs": 15565,
       "evidence": [
-        "packages/graph-core typecheck$ tsc --noEmit -p tsconfig.json\npackages/graph-core typecheck: Done\napps/web typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck: Done\npackages/core-services typecheck$ tsc --noEmit -p tsconfig.json\npackages/core-services typecheck: Done\npackages/mcp-server typecheck$ tsc --noEmit -p tsconfig.json\napps/server typecheck$ tsc --noEmit -p tsconfig.json\napps/web typecheck: Done\npackages/mcp-server typecheck: Done\napps/server typecheck: Done\n\n$ pnpm build:packages && pnpm -r typecheck\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json"
+        "packages/graph-core typecheck$ tsc --noEmit -p tsconfig.json\npackages/graph-core typecheck: Done\napps/web typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck: Done\npackages/core-services typecheck$ tsc --noEmit -p tsconfig.json\npackages/core-services typecheck: Done\napps/server typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-server typecheck$ tsc --noEmit -p tsconfig.json\napps/web typecheck: Done\npackages/mcp-server typecheck: Done\napps/server typecheck: Done\n\n$ pnpm build:packages && pnpm -r typecheck\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json"
       ]
     },
     {
@@ -46,9 +46,9 @@
         "pnpm",
         "build"
       ],
-      "durationMs": 10796,
+      "durationMs": 12362,
       "evidence": [
-        "packages/graph-core build$ tsc -p tsconfig.json\npackages/graph-core build: Done\napps/web build$ tsc --noEmit -p tsconfig.json && vite build\npackages/mcp-adapters build$ tsc -p tsconfig.json\npackages/mcp-adapters build: Done\npackages/core-services build$ tsc -p tsconfig.json\npackages/core-services build: Done\napps/server build$ tsc -p tsconfig.json\npackages/mcp-server build$ tsc -p tsconfig.json\napps/web build: vite v6.4.6 building for production...\napps/web build: transforming...\npackages/mcp-server build: Done\napps/server build: Done\napps/web build: ✓ 1686 modules transformed.\napps/web build: rendering chunks...\napps/web build: computing gzip size...\napps/web build: dist/index.html                   0.55 kB │ gzip:   0.34 kB\napps/web build: dist/assets/index-BL8kfX2L.css   34.35 kB │ gzip:   6.41 kB\napps/web build: dist/assets/index-CAHyBJ-h.js   580.48 kB │ gzip: 177.88 kB\napps/web build: \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 4.53s\napps/web build: Done\n\n$ pnpm -r build"
+        "packages/graph-core build$ tsc -p tsconfig.json\npackages/graph-core build: Done\napps/web build$ tsc --noEmit -p tsconfig.json && vite build\npackages/mcp-adapters build$ tsc -p tsconfig.json\npackages/mcp-adapters build: Done\npackages/core-services build$ tsc -p tsconfig.json\npackages/core-services build: Done\napps/server build$ tsc -p tsconfig.json\npackages/mcp-server build$ tsc -p tsconfig.json\napps/web build: vite v6.4.6 building for production...\napps/web build: transforming...\npackages/mcp-server build: Done\napps/server build: Done\napps/web build: ✓ 1686 modules transformed.\napps/web build: rendering chunks...\napps/web build: computing gzip size...\napps/web build: dist/index.html                   0.55 kB │ gzip:   0.34 kB\napps/web build: dist/assets/index-BL8kfX2L.css   34.35 kB │ gzip:   6.41 kB\napps/web build: dist/assets/index-CAHyBJ-h.js   580.48 kB │ gzip: 177.88 kB\napps/web build: \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 5.85s\napps/web build: Done\n\n$ pnpm -r build"
       ]
     },
     {

@@ -45,6 +45,14 @@ function makeFixtureGraph(repository: string, revision: string, query: string): 
   };
 }
 
+// A second route calling CheckoutService gives impact lists more than one entry.
+function makeWideFixtureGraph(repository: string, revision: string, query: string): FeatureGraph {
+  const graph = makeFixtureGraph(repository, revision, query);
+  const route = { id: "route:GET:/orders", kind: "route" as const, label: "GET /orders", file: "config/routes.rb", metadata: {}, evidence: [] };
+  const edge = { id: "e4", source: route.id, target: "service:CheckoutService", kind: "calls" as const, confidence: "inferred" as const, evidence: [] };
+  return { ...graph, nodes: [...graph.nodes, route], edges: [...graph.edges, edge] };
+}
+
 function parseJsonResult<T>(result: { content: Array<{ type: string; text?: string }> }): T {
   const text = result.content.find((c) => c.type === "text")?.text ?? "{}";
   return JSON.parse(text) as T;
@@ -199,5 +207,77 @@ describe("@rails-flow-explorer/mcp-server", () => {
     expect(refreshRes.data.status).toBe("refreshed");
 
     await Promise.all([client.close(), mcpServer.close()]);
+  });
+
+  async function connectClient(buildGraph = makeFixtureGraph) {
+    const repoService = new RepoService(cache, async ({ repository, revision, query }) => buildGraph(repository, revision, query));
+    const registered = await repoService.registerRepo(repoDir, "shop");
+    const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "test-agent", version: "0.1.0" });
+    await Promise.all([mcpServer.connect(serverTransport), client.connect(clientTransport)]);
+    const call = async (name: string, args: Record<string, unknown>) =>
+      (await client.callTool({ name, arguments: { repoId: registered.id, query: "checkout", ...args } })) as { content: Array<{ type: string; text?: string }> };
+    const close = () => Promise.all([client.close(), mcpServer.close()]);
+    return { call, close };
+  }
+
+  it("returns compact JSON without duplicating per-item evidence at the top level", async () => {
+    const { call, close } = await connectClient();
+    const graphRaw = await call("rfe_get_feature_graph", {});
+    expect(graphRaw.content[0]?.text).not.toContain("\n  ");
+    const graph = parseJsonResult<Envelope<{ graph: FeatureGraph }>>(graphRaw);
+    expect(graph.evidence).toEqual([]);
+    expect(graph.data.graph.nodes[0]?.evidence.length).toBeGreaterThan(0);
+    for (const [tool, args] of [
+      ["rfe_search_feature", {}],
+      ["rfe_get_symbol", { symbol: "service:CheckoutService" }],
+      ["rfe_impact_analysis", { focusNodeId: "service:CheckoutService" }],
+      ["rfe_get_changed_impact", { files: ["app/services/checkout_service.rb"] }],
+    ] as const) {
+      expect(parseJsonResult<Envelope<unknown>>(await call(tool, args)).evidence).toEqual([]);
+    }
+    const explain = parseJsonResult<Envelope<unknown>>(await call("rfe_explain_edge", { edgeId: "e1" }));
+    expect(explain.evidence[0]?.description).toBe("Route invokes service");
+    await close();
+  });
+
+  it("finds a path without a prior graph exploration", async () => {
+    const { call, close } = await connectClient();
+    const res = parseJsonResult<Envelope<{ path: string[] }>>(await call("rfe_find_path", { sourceId: "route:POST:/orders", targetId: "model:Order" }));
+    expect(res.data.path).toEqual(["route:POST:/orders", "service:CheckoutService", "model:Order"]);
+    await close();
+  });
+
+  it("ranks query matches ahead of kind-only entrypoints in search", async () => {
+    const { call, close } = await connectClient();
+    const res = parseJsonResult<Envelope<{ matches: Array<{ id: string }> }>>(await call("rfe_search_feature", { limit: 1 }));
+    expect(res.data.matches.map((m) => m.id)).toEqual(["service:CheckoutService"]);
+    expect(res.truncated).toBe(true);
+    await close();
+  });
+
+  it("bounds the feature graph to maxDepth hops around focus", async () => {
+    const { call, close } = await connectClient();
+    const res = parseJsonResult<Envelope<{ graph: FeatureGraph }>>(await call("rfe_get_feature_graph", { focus: "route:POST:/orders", maxDepth: 1 }));
+    expect(res.data.graph.nodes.map((n) => n.id).sort()).toEqual(["route:POST:/orders", "service:CheckoutService"]);
+    expect(res.data.graph.edges.map((e) => e.id)).toEqual(["e1"]);
+    await close();
+  });
+
+  it("caps symbol and impact lists at limit and flags truncation", async () => {
+    const { call, close } = await connectClient(makeWideFixtureGraph);
+    const uncappedKeys = new Set(["changedFiles", "unverifiedNotes"]);
+    const listsWithin = (data: Record<string, unknown>) =>
+      Object.entries(data).filter(([key, list]) => !uncappedKeys.has(key) && Array.isArray(list)).every(([, list]) => (list as unknown[]).length <= 1);
+    for (const [tool, args] of [
+      ["rfe_get_symbol", { symbol: "service:CheckoutService" }],
+      ["rfe_impact_analysis", { focusNodeId: "service:CheckoutService" }],
+      ["rfe_get_changed_impact", { files: ["app/services/checkout_service.rb"] }],
+    ] as const) {
+      const res = parseJsonResult<Envelope<Record<string, unknown>>>(await call(tool, { ...args, limit: 1 }));
+      expect({ tool, truncated: res.truncated, within: listsWithin(res.data) }).toEqual({ tool, truncated: true, within: true });
+    }
+    await close();
   });
 });
