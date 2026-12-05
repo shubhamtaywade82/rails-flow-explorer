@@ -2,8 +2,8 @@
 // The plan (the 78 planned calls, their order and arguments) is derived from the ground truth and the frozen E-LEX module.
 // The call matrix is checked against this derivation; it never defines its own completeness. The runner and the scorer
 // both use this plan, so a matrix that drops, duplicates, reorders or re-argues a call is an identity failure.
-import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { canonicalSha256 } from './real-canon.mjs';
 import { normalizeTerm, distinctTokens, caselessPattern } from '../004-lexical/lib-lexical.mjs';
 import {
   BASE_SHA, MANIFEST_SHA256, PAIR_COUNT, UNIQUE_FILE_COUNT, QUERY_COUNT, TOKEN_COUNT, ROOTS, CALL_COUNT,
@@ -11,9 +11,6 @@ import {
 } from './real-pins.mjs';
 
 const pad3 = (n) => String(n).padStart(3, '0');
-
-// Content hash of a parsed artifact. Stable for a given file, because the file was written from this same object shape.
-export const canonicalSha256 = (obj) => createHash('sha256').update(JSON.stringify(obj)).digest('hex');
 
 // Per query, distinct tokens in first-appearance order (the D1 normalisation), as the matrix records them.
 export function expectedQueryTokens(groundTruth) {

@@ -84,7 +84,7 @@ if (isMain) {
   const inputPaths = Object.fromEntries([['matrix', matrixPath], ['ground_truth', truthPath], ['oracle', oraclePath]]
     .map(([k, p]) => [k, sha256(readFileSync(p))]));
   const extraBoundary = [
-    ...checkFreezeGate(),
+    ...checkFreezeGate({ requiredState: 'FROZEN' }),
     ...(sha256(truthBytes) === GROUND_TRUTH_FILE_SHA256 ? [] : ['ground-truth file does not hash to its pin']),
   ];
   const evidence = scoreRawDir({

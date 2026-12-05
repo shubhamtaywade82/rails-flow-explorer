@@ -138,7 +138,7 @@ Rules:
 ## 10. Execution procedure (for later approval; not run)
 
 1. **Final review.** The approval register is closed, and the matrix and this protocol are reviewed.
-2. **Freeze and approval.** `make-freeze-real.mjs` writes a candidate record over every required artifact, hashed from disk, with status `CANDIDATE_NOT_APPROVED`. The approver then adds an approval block (`approved_by`, `approval_reference`, and `covered_digest` copied from the candidate), sets status `APPROVED`, and saves the result as `freeze-real.json`. The execution gate (`real-gate.mjs`) refuses unless that record is approved, bound to its covered hashes, and matched by every covered file on disk. Approval is a human act; the gate verifies the binding, not the identity of the approver. `--run` alone never authorises execution. No freeze exists in this revision, and none is authorised.
+2. **Freeze and authorisation.** `make-freeze-real.mjs` writes a candidate over every required artifact, hashed from disk, with status `CANDIDATE_NOT_APPROVED` and no approvals. Each later state is a signed transition by the human owner of the signing key, made with `sign-approval-real.mjs` outside this environment: `APPROVED_FOR_FREEZE`, then `FROZEN`, then `AUTHORIZED_FOR_EXECUTION`. No state can be skipped. Each signature covers the stage, the covered digest, the approver and the reference, and verifies against the key pinned in `real-pins.mjs`. That key is null in this revision, so nothing verifies and nothing can be authorised. The gate (`real-gate.mjs`) requires `AUTHORIZED_FOR_EXECUTION` for a live run and `FROZEN` for scoring. `--run` alone never authorises execution. No freeze exists in this revision, and none is authorised.
 3. **Preflight, zero search calls.**
    - separate checkout at `6b5d0f7`, clean, `Gemfile` and `Gemfile.lock` unchanged;
    - Ruby 3.4.9, Bundler 2.6.9, `bundle check`;
@@ -185,3 +185,4 @@ The decisions and their status are in `approval-register.md`. Approved as record
 | `run-score-real.mjs` | the raw-directory scorer CLI; any boundary failure, including the freeze gate, makes the verdict INCONCLUSIVE |
 | `rg-parity-real.mjs`, `rg-parity-base-effective-ignore.json` | effective-ignore parity on the base checkout |
 | `test-real.mjs`, `test-real-review-c.mjs`, `test-real-review-d.mjs`, `test-real-gate.mjs`, `test-real-e2e.mjs`, `real-fixtures.mjs`, `fake-real-server.mjs` | tests: the scorer, review rounds C and D, the gate, and the fake-server end-to-end run |
+| `real-canon.mjs`, `real-approval.mjs`, `sign-approval-real.mjs`, `test-real-approval.mjs` | stable serialisation; the signed approvals and the state transitions; the signing tool for the owner of the key; the approval tests |

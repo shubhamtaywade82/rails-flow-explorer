@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { runReal } from './run-real.mjs';
 import { scoreRawDir, loadRawDir } from './run-score-real.mjs';
 import { expectedPlan } from './real-plan.mjs';
-import { buildFreezeRecord, checkFreezeGate, REQUIRED_COVERED, S0_ROOT } from './real-gate.mjs';
-import { matrix, groundTruth, oracle, prediction, skip } from './real-fixtures.mjs';
+import { checkFreezeGate, S0_ROOT } from './real-gate.mjs';
+import { matrix, groundTruth, oracle, prediction, skip, TEST_AUTHORITY, authorisedRecord } from './real-fixtures.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../captures/raw/006-real-e2e');
@@ -20,11 +20,10 @@ const plan = expectedPlan(groundTruth);
 // The gate under test is the real freeze check, pointed at a fixture record written from the current artifacts. The fixture
 // is labelled as such, lives in the git-ignored captures directory, and is not the real freeze path.
 const FIXTURE_FREEZE = join(ROOT, 'fixture-freeze.json');
-const fixtureGate = () => checkFreezeGate({ freezePath: FIXTURE_FREEZE, root: S0_ROOT });
+const fixtureGate = () => checkFreezeGate({ freezePath: FIXTURE_FREEZE, root: S0_ROOT, publicKeyPem: TEST_AUTHORITY.publicKey });
 function writeFixtureFreeze() {
   mkdirSync(ROOT, { recursive: true });
-  const approval = { approved_by: 'TEST FIXTURE', approval_reference: 'fixture: not an approval' };
-  writeFileSync(FIXTURE_FREEZE, `${JSON.stringify(buildFreezeRecord({ root: S0_ROOT, paths: REQUIRED_COVERED, status: 'APPROVED', approval }), null, 2)}\n`);
+  writeFileSync(FIXTURE_FREEZE, `${JSON.stringify(authorisedRecord(S0_ROOT), null, 2)}\n`);
 }
 
 async function runFake(name, { mode = 'conforming', target = 0 } = {}) {
