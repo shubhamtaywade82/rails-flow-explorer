@@ -1,5 +1,6 @@
 schemaVersion: 1
 name: rails-flow-explorer
+kind: monorepo
 stack:
   - node-typescript
 commands:
@@ -11,3 +12,5 @@ commands:
     - ['pnpm', 'typecheck']
   build:
     - ['pnpm', 'build']
+release:
+  channel: internal

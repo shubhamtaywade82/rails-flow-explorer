@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  node-ci:
+    name: Node CI
+    uses: shubhamtaywade82/engineering-workflows/.github/workflows/node-ci.yml@27970bd5c1529ae41b57de86337ed4b0aacb96e0
+    with:
+      node-versions: '["24"]'
+      package-manager: pnpm
+      pnpm-version: '12.21.0'
+      verify-command: pnpm lint && pnpm typecheck && pnpm test && pnpm build
