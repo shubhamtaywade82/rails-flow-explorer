@@ -1,6 +1,6 @@
 # E-REAL scoring design
 
-**Status: DESIGN, for review. No scorer is implemented or run by this document.** The scorer is built after approval, from this design, and must pass the mutation tests in section 5 before it scores any run.
+**Status: design, with the scorer and its gates built and tested locally (review round D). Nothing is frozen and nothing is executed.** Local validation is complete. Protocol approval, freeze approval and live-execution authorisation are separate decisions, and none is granted. The scorer must pass the mutation tests in sections 5 and 9, and the gate tests, before it scores any run.
 
 ## 1. Inputs
 
@@ -39,13 +39,16 @@ Duplicates collapse to one entry and are counted.
 |---|---|---|
 | 1 | matches none of its query's tokens, and no list returned it | `no_matching_token` |
 | 2 | a list returned it, but no matching token at base | `oracle_disagreement` (INCONCLUSIVE) |
-| 3 | selected at position 10 or less | `found_top10` |
-| 4 | selected at position 30 or less | `found_top30` |
-| 5 | returned by a list, not selected | `retrieved_outside_top30` |
-| 6 | not returned; some matching call is complete (its window must contain the file) | `oracle_disagreement` (INCONCLUSIVE), whatever its siblings did |
-| 7 | not returned; no matching call complete, and a matching call is truncated, refused, missing or invalid | `unknown_incomplete` (counted once in I) |
+| 3 | a list returned it from a token that does not match it | `oracle_disagreement` (INCONCLUSIVE) |
+| 4 | a complete matching call did not return it (its window must contain it), whatever any sibling did | `oracle_disagreement` (INCONCLUSIVE) |
+| 5 | selected at position 10 or less | `found_top10` |
+| 6 | selected at position 30 or less | `found_top30` |
+| 7 | returned by a list, not selected | `retrieved_outside_top30` |
+| 8 | not returned; no matching call complete; a matching call is truncated, refused, missing, invalid or static | `unknown_incomplete` (counted once in I) |
 
-Correction (review round C, S-4): rules 6 and 7 were previously ordered the other way, so a complete matching call that omitted the file, with a truncated sibling, was counted as unknown. A complete window contains every visible row, so that omission is a tool-versus-oracle disagreement and no sibling state can rescue it.
+Correction (review round D). Rules 3 and 4 used to come after the found and ranking outcomes, so a selected position or a retrieval from another token could hide a complete window that omitted the file. Rules 3 and 4 now run first. The code (`pairOutcome`) and the tests (`test-real-review-d.mjs`) follow that order.
+
+Correction (review round C, S-4). Before round C, a complete matching call that omitted the file, next to a truncated sibling, was counted as `unknown_incomplete`. A complete window contains every visible row, so that omission is a tool-versus-oracle disagreement, and no sibling state can rescue it.
 
 There is no `not_retrieved_complete` outcome.
 
@@ -162,3 +165,17 @@ Status: implemented and passing. The scorer is not frozen and no run has been sc
 - Tampered raw directories, each INCONCLUSIVE: a missing record; a duplicated record; a changed argument (`record_consistency`); a record whose content disagrees with its file name (`boundary_check_failed`); a manifest that does not hash to its pin (`boundary_check_failed`).
 - Server failure modes: a wrong response identity at call 10 (`replies_in_registered_format`); an ordinary reply with `isError` true at call 10; a transport error at call 20 (partial run, `run_completed_without_stop`); a static tier probe (zero search calls, `preflight_served`); a static banner at boot (zero tool calls).
 - The live runner refuses to start without `--run`, and the refusal creates nothing.
+
+## 10. Review round D: precedence, gates and the execution gate
+
+Status: implemented and tested locally. Not frozen. Not executed.
+
+- **Precedence (`pairOutcome`).** Rules 3 and 4 of the stage-6 table run before every found and ranking outcome. Tests: `test-real-review-d.mjs`, including the base pair `registry.rb`, where the adapter window omits the file and the exchange window returns it. That pair is INCONCLUSIVE, not found.
+- **Invariants.** `no_out_of_scope_candidates` (zero, an approved gate) and `candidate_lists_unique_after_collapse`. Duplicate rows of one file are collapsed by path and reported, never failed. The conforming run collapses 2,910 rows, because one file matches on several lines. Whether the thresholds text intends a literal zero for collapsed duplicates is a decision for the reviewer. The literal reading would make every run INCONCLUSIVE.
+- **Structural note.** The out-of-scope count is shadowed by the scope-leak and test-path checks. Every visible `.rb` under `app/` or `lib/` passes the in-scope rule unless it is a test path, and a test path is counted first. The invariant is enforced, but no reply can trigger it on its own.
+- **Ground-truth identity.** The derived file is pinned by canonical content (`GROUND_TRUTH_CANONICAL_SHA256`) and by bytes (`GROUND_TRUTH_FILE_SHA256`). A swapped expected file keeps every count and fails the content pin. A pair the oracle lacks is an identity failure (`oracle_covers_ground_truth`), not an exception.
+- **Identity before any server start.** `runReal` checks identity (matrix, ground truth, oracle and plan), then the execution gate, then the local checks. Each refusal leaves zero server starts and zero calls. The defaults refuse.
+- **Execution gate (`real-gate.mjs`).** A live run and a scoring need all of: an approved freeze record (`freeze-real.json`) whose `covered_digest` is the hash of its covered artifacts, with an approval bound to that digest; every covered artifact still matching its recorded hash; every required artifact covered; the ground truth regenerating byte for byte from the manifest; and the oracle regenerating byte for byte from the base checkout. `--run` alone never authorises execution. The live CLI exits 3 without `--run`, and 4 on a gate or identity refusal.
+- **Approval is a human act.** The gate binds an approval to exact hashes. It cannot verify who approved. `make-freeze-real.mjs` writes only a candidate (status `CANDIDATE_NOT_APPROVED`), which the gate refuses.
+- **Scoring CLI.** `run-score-real.mjs` treats a missing or failing freeze gate as a boundary failure. Its verdict is INCONCLUSIVE, whatever the counts.
+- **Tests.** `test-real-gate.mjs` (17) covers missing, candidate, unbound, incomplete, stale, altered, deleted and partial freezes, regeneration, and the CLI refusals. `test-real-review-d.mjs` (19) covers precedence, the invariants, ground-truth identity and the runner refusals. The end-to-end test (`test-real-e2e.mjs`, 15) runs through the same gate with a labelled fixture freeze, which is not an approval.

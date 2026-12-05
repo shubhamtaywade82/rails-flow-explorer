@@ -1,61 +1,46 @@
 {
-  "schema": "freeze-candidate-real-v1",
-  "status": "NOT_FROZEN. Candidate manifest for final review only; no freeze is authorised and no E-REAL run has been made.",
-  "base_sha": "6b5d0f762170e61644106ac940ed68b496eb6e68",
-  "manifest_pin": {
-    "path": "spikes/s0/ground-truth/expected-results.yml",
-    "sha256": "5c1ae70bf3c99d815bdda6c76c2b9f09e9c1b3e0635dfdb92b3b1484275490c3"
+  "schema": "real-freeze-v1",
+  "status": "CANDIDATE_NOT_APPROVED",
+  "covered": {
+    "experiments/004-lexical/lib-lexical.mjs": "58ff6f84363698dadb56f6e2e9de26494194ac3f7355cdaf44d533eee89b31c7",
+    "experiments/005-scope-v2/lib-scope.mjs": "ccd18ac6f57f3bb3ef44234dcd2d346c7663c3b9653bfadada3295c0b737b562",
+    "experiments/005-scope-v2/runner-logic-v221.mjs": "7eeffa34dca884c0704aa0c070f306be2ef3d2458987c28115f0665796d1b167",
+    "experiments/006-real/approval-register.md": "b9c8a5b34596065689f4f672444a7caae13b74b8d482097226dc314ba3b23681",
+    "experiments/006-real/base-preflight-summary.json": "b97ab1da89affaf8283d8694ad79e367c9ef6b36526c8a101c0817e9469a87c2",
+    "experiments/006-real/call-matrix-real.json": "7f6884399e470dfc73a8940e9cb11efff286fc793129d855771090ca8d66fbed",
+    "experiments/006-real/extract-real-ground-truth.mjs": "3500d21addb139784beadba4f58adc0254d8e8c5a4eea607b057c7509b7629b5",
+    "experiments/006-real/fake-real-server.mjs": "506ef9978c72384e306acf10d24b9c70a7924c621d6251345be8bc9583289de3",
+    "experiments/006-real/ground-truth-real-spec.md": "7419a75f3fccaee8f24aa39e2e5f3c4f512828b1b1a7ff182767a2040c171be3",
+    "experiments/006-real/make-call-matrix-real.mjs": "0a90bd2e5241e3b3e39f14cada8ca3c0e1c686e9682ffed87692959da413b906",
+    "experiments/006-real/make-freeze-real.mjs": "9e54be81d278b5b1ef496284f29bed252a452f1d5849edd0b900d41c7477bc74",
+    "experiments/006-real/oracle-real.mjs": "6e361060d16846e50b031caabf2e4de0e6826236562ef18f772a1cd4590c1994",
+    "experiments/006-real/predict-real.mjs": "7558d7ae1cb3cfdd287573a4c4bf7992c5c33d5fd55629f8a13fe957243fd097",
+    "experiments/006-real/preflight-real-base.mjs": "b6054e928bd30d7391cb4be713770ca3dde8c0111b6746b257e2b7cffbdf8c5e",
+    "experiments/006-real/protocol.md": "4152925e22b843ae6ff6e98ad333523a75b9c7a7cce91fd08c98e84bab5d989b",
+    "experiments/006-real/real-fixtures.mjs": "4d8c218d1ff69b035f9662760c3db913e6c2c0137ae3ff0158e477f78637747c",
+    "experiments/006-real/real-gate.mjs": "c95da02804b96e3a44b7c430b16407aee51f7e470e102221bbae36da8eae51f1",
+    "experiments/006-real/real-grammar.mjs": "91d1a9445c6c0f68acacb54abf41344924734ce1d245345c1bbfa7975f8b97ad",
+    "experiments/006-real/real-ground-truth.json": "64758a248ffa5075ec9b7246b85cd98bdddbbac91df134a1ca6aaf63bc8fd55d",
+    "experiments/006-real/real-lib.mjs": "29700c8960d8ccf0655d26e0341a0e5c4f6dc73ee0d42331ab45b8ef1206eda6",
+    "experiments/006-real/real-oracle-base.json": "6b5f6a3f5b4a69ea3c8c31074475824d66e66e11163ff5c5fea1d30cca5346dc",
+    "experiments/006-real/real-pins.mjs": "f9947d5597ba5a03b8341bf610c381385692898f5d9a506503a0eb9e57ebab1c",
+    "experiments/006-real/real-plan.mjs": "eb08abb8f0976dae91805c9da6dd251010b63a18142b3a621a0ea1707dab7315",
+    "experiments/006-real/real-prediction-base.json": "a62c6324a6df835c12a5aafcad47ba4a6f6c2691632a395c47a650708cb24f77",
+    "experiments/006-real/real-stdio.mjs": "7e5a6114e05f04911bb2cff84cb91363773b457eb6e46fc790db500423ea2d87",
+    "experiments/006-real/rg-parity-base-effective-ignore.json": "fb4113cc172ff25d1c711a35ccab9123d6fe4de534d4a9eb67f92b03e62e65c3",
+    "experiments/006-real/rg-parity-real.mjs": "c1e2b3160099a24511eaa33eb9affe02b1c6bb7bcd4c76e9905833c87480d0d8",
+    "experiments/006-real/run-real.mjs": "a18e79946d79b032cd87bd767106a990400010a38f322426b5a8a6c54fd4763d",
+    "experiments/006-real/run-score-real.mjs": "639139e55fdbf2e5dfc46a5dba48ef592b90e6ca9a7bb94b0e1961f42f6a672c",
+    "experiments/006-real/score-real.mjs": "5ea58e293f9b880bbda3863ac98436a84a653f42a14d43fdef36cf5d7d849ed5",
+    "experiments/006-real/scoring-design.md": "006934ead5ce680a055c91086188761a7f68dcf198e47295b02528eacc80b82d",
+    "experiments/006-real/test-real-e2e.mjs": "1f43336ea852988553d0cfa3a47272d221aca65c2eae61a8a96683cec18be304",
+    "experiments/006-real/test-real-gate.mjs": "ca2206aae2838ca4c309e09708fdcfa3ba2ec33ceb2055fc001ab566b3d3ab5c",
+    "experiments/006-real/test-real-review-c.mjs": "fde0bef6897f720dc0f91f6a4279c87d00bea54d258d0532a05185e001e54c2e",
+    "experiments/006-real/test-real-review-d.mjs": "8c2f1f5c2be89d584a3ccd28637d89914c700b5da477028ea87dbcee49be64d1",
+    "experiments/006-real/test-real.mjs": "ca45ffb9ea4b19b888a52d6e2adc8726ffbc1b193f9f4c36be32517839c4b26a",
+    "experiments/006-real/thresholds-real-proposed.md": "2038ca11b1d6c384224448ba09e3b55805a9c42983a43ba47dabb42305e4b08e",
+    "ground-truth/expected-results.yml": "5c1ae70bf3c99d815bdda6c76c2b9f09e9c1b3e0635dfdb92b3b1484275490c3"
   },
-  "artifacts": {
-    "protocol_and_design": {
-      "006-real/protocol.md": "f1743d2f8e6f4fd7eea242082c815b73d9faf3c84fef1d50613f208a350889b8",
-      "006-real/approval-register.md": "531f6a6a307cabe9b8873f5b52b23cc2a36b94546f549a45cbb24ba35ce94ac3",
-      "006-real/scoring-design.md": "835efcaf4b8430ec71b2e0a78b6ec77b91b2652a074e188c2d3cdd4eb1e4475b",
-      "006-real/thresholds-real-proposed.md": "2038ca11b1d6c384224448ba09e3b55805a9c42983a43ba47dabb42305e4b08e",
-      "006-real/ground-truth-real-spec.md": "7419a75f3fccaee8f24aa39e2e5f3c4f512828b1b1a7ff182767a2040c171be3"
-    },
-    "derived_inputs": {
-      "006-real/real-ground-truth.json": "64758a248ffa5075ec9b7246b85cd98bdddbbac91df134a1ca6aaf63bc8fd55d",
-      "006-real/call-matrix-real.json": "7f6884399e470dfc73a8940e9cb11efff286fc793129d855771090ca8d66fbed",
-      "006-real/real-oracle-base.json": "6b5f6a3f5b4a69ea3c8c31074475824d66e66e11163ff5c5fea1d30cca5346dc",
-      "006-real/real-prediction-base.json": "a62c6324a6df835c12a5aafcad47ba4a6f6c2691632a395c47a650708cb24f77"
-    },
-    "scorer_and_pins": {
-      "006-real/score-real.mjs": "00882f1b0e79a36f3baa78a23fdaed463d7399b71058dffb5b02c3d8c3040968",
-      "006-real/real-plan.mjs": "fa0659d7e5f4c464c217e59be88063ac493a656da473547afa4edef9a3879dc8",
-      "006-real/real-grammar.mjs": "91d1a9445c6c0f68acacb54abf41344924734ce1d245345c1bbfa7975f8b97ad",
-      "006-real/real-pins.mjs": "c9af87f47a0f7284185bfd81bf5420de7df7b5a675a594c37d89a19ec5dadffd",
-      "006-real/real-lib.mjs": "29700c8960d8ccf0655d26e0341a0e5c4f6dc73ee0d42331ab45b8ef1206eda6"
-    },
-    "runner_and_cli": {
-      "006-real/run-real.mjs": "a701a372e698d03aefa458227a0898a8229bb6fd9f4ffbfcea6d419339fea0bb",
-      "006-real/real-stdio.mjs": "7e5a6114e05f04911bb2cff84cb91363773b457eb6e46fc790db500423ea2d87",
-      "006-real/run-score-real.mjs": "af5f8442994bd4f887eb79f35677bcbd9858100006bbf30ac9a751839aa34893"
-    },
-    "generators_and_checks": {
-      "006-real/extract-real-ground-truth.mjs": "9e7a87758951b14481c7420a56376d74ddfd7f50fedac66e45edd23a2275ec46",
-      "006-real/make-call-matrix-real.mjs": "0a90bd2e5241e3b3e39f14cada8ca3c0e1c686e9682ffed87692959da413b906",
-      "006-real/oracle-real.mjs": "6e361060d16846e50b031caabf2e4de0e6826236562ef18f772a1cd4590c1994",
-      "006-real/predict-real.mjs": "7558d7ae1cb3cfdd287573a4c4bf7992c5c33d5fd55629f8a13fe957243fd097",
-      "006-real/preflight-real-base.mjs": "b6054e928bd30d7391cb4be713770ca3dde8c0111b6746b257e2b7cffbdf8c5e",
-      "006-real/rg-parity-real.mjs": "c1e2b3160099a24511eaa33eb9affe02b1c6bb7bcd4c76e9905833c87480d0d8"
-    },
-    "tests_and_fakes": {
-      "006-real/test-real.mjs": "20ddbb51ed2088cde5d195e17d3b95a44d8755ec7df4ae8eed4a6dddba91f942",
-      "006-real/test-real-review-c.mjs": "fde0bef6897f720dc0f91f6a4279c87d00bea54d258d0532a05185e001e54c2e",
-      "006-real/test-real-e2e.mjs": "f16a99b99cdab2804bd366e4329d1a6e96918c7bdb14fd87d7f058b729f22985",
-      "006-real/real-fixtures.mjs": "4d8c218d1ff69b035f9662760c3db913e6c2c0137ae3ff0158e477f78637747c",
-      "006-real/fake-real-server.mjs": "506ef9978c72384e306acf10d24b9c70a7924c621d6251345be8bc9583289de3"
-    },
-    "committed_evidence": {
-      "006-real/base-preflight-summary.json": "b97ab1da89affaf8283d8694ad79e367c9ef6b36526c8a101c0817e9469a87c2",
-      "006-real/rg-parity-base-effective-ignore.json": "fb4113cc172ff25d1c711a35ccab9123d6fe4de534d4a9eb67f92b03e62e65c3"
-    },
-    "frozen_dependencies_imported": {
-      "004-lexical/lib-lexical.mjs": "58ff6f84363698dadb56f6e2e9de26494194ac3f7355cdaf44d533eee89b31c7",
-      "005-scope-v2/runner-logic-v221.mjs": "7eeffa34dca884c0704aa0c070f306be2ef3d2458987c28115f0665796d1b167",
-      "005-scope-v2/lib-scope.mjs": "ccd18ac6f57f3bb3ef44234dcd2d346c7663c3b9653bfadada3295c0b737b562"
-    }
-  },
-  "note": "The prediction (real-prediction-base.json) is planning evidence and is never an expectation. Hashes cover file bytes at this commit."
+  "covered_digest": "398fabbd19bed66c87edcd0a300b06afc289c7eae7bcf72b08fb0e0c60ec2d1f",
+  "approval": null
 }

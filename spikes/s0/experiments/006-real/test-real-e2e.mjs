@@ -3,12 +3,13 @@
 // git-ignored captures directory. Run: node --test test-real-e2e.mjs
 import { test, describe, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runReal } from './run-real.mjs';
 import { scoreRawDir, loadRawDir } from './run-score-real.mjs';
 import { expectedPlan } from './real-plan.mjs';
+import { buildFreezeRecord, checkFreezeGate, REQUIRED_COVERED, S0_ROOT } from './real-gate.mjs';
 import { matrix, groundTruth, oracle, prediction, skip } from './real-fixtures.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -16,13 +17,24 @@ const ROOT = resolve(HERE, '../../captures/raw/006-real-e2e');
 const FAKE = join(HERE, 'fake-real-server.mjs');
 const plan = expectedPlan(groundTruth);
 
+// The gate under test is the real freeze check, pointed at a fixture record written from the current artifacts. The fixture
+// is labelled as such, lives in the git-ignored captures directory, and is not the real freeze path.
+const FIXTURE_FREEZE = join(ROOT, 'fixture-freeze.json');
+const fixtureGate = () => checkFreezeGate({ freezePath: FIXTURE_FREEZE, root: S0_ROOT });
+function writeFixtureFreeze() {
+  mkdirSync(ROOT, { recursive: true });
+  const approval = { approved_by: 'TEST FIXTURE', approval_reference: 'fixture: not an approval' };
+  writeFileSync(FIXTURE_FREEZE, `${JSON.stringify(buildFreezeRecord({ root: S0_ROOT, paths: REQUIRED_COVERED, status: 'APPROVED', approval }), null, 2)}\n`);
+}
+
 async function runFake(name, { mode = 'conforming', target = 0 } = {}) {
+  writeFixtureFreeze();
   const rawDir = join(ROOT, name);
   rmSync(rawDir, { recursive: true, force: true });
   const logPath = join(rawDir, 'fake-requests.jsonl');
   const env = { ...process.env, FAKE_MODE: mode, FAKE_TARGET: String(target), FAKE_LOG: logPath };
   const status = await runReal({
-    rawDir, groundTruth, matrix, localPassed: true, bootWaitMs: 30000, callTimeoutMs: 60000,
+    rawDir, groundTruth, matrix, oracle, gate: fixtureGate, localChecks: () => true, bootWaitMs: 30000, callTimeoutMs: 60000,
     serverSpec: { command: process.execPath, args: [FAKE], cwd: HERE, env },
   });
   const requests = existsSync(logPath) ? readFileSync(logPath, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];

@@ -1,15 +1,19 @@
-// E-REAL plan derivation. Pure: no I/O, no upstream call.
+// E-REAL plan derivation and identity checks. Pure: no I/O, no upstream call.
 // The plan (the 78 planned calls, their order and arguments) is derived from the ground truth and the frozen E-LEX module.
 // The call matrix is checked against this derivation; it never defines its own completeness. The runner and the scorer
-// both use this plan, so a matrix that drops, duplicates, reorders or re-argues a call is an invariant failure.
+// both use this plan, so a matrix that drops, duplicates, reorders or re-argues a call is an identity failure.
+import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { normalizeTerm, distinctTokens, caselessPattern } from '../004-lexical/lib-lexical.mjs';
 import {
   BASE_SHA, MANIFEST_SHA256, PAIR_COUNT, UNIQUE_FILE_COUNT, QUERY_COUNT, TOKEN_COUNT, ROOTS, CALL_COUNT,
-  IN_SCOPE_UNIVERSE, MAX_SEARCH_RESULTS,
+  IN_SCOPE_UNIVERSE, MAX_SEARCH_RESULTS, GROUND_TRUTH_CANONICAL_SHA256, ORACLE_CANONICAL_SHA256,
 } from './real-pins.mjs';
 
 const pad3 = (n) => String(n).padStart(3, '0');
+
+// Content hash of a parsed artifact. Stable for a given file, because the file was written from this same object shape.
+export const canonicalSha256 = (obj) => createHash('sha256').update(JSON.stringify(obj)).digest('hex');
 
 // Per query, distinct tokens in first-appearance order (the D1 normalisation), as the matrix records them.
 export function expectedQueryTokens(groundTruth) {
@@ -58,11 +62,11 @@ export function expectedPlan(groundTruth) {
   }));
 }
 
-// Problems with the ground truth itself: the source pin, query and pair counts, unique files, duplicate pairs.
-// Counts are derived from the queries; the stored counts must agree with the derivation and with the pins.
+// Problems with the ground truth itself: the source pin, the content pin, query and pair counts, unique files, duplicate pairs.
 export function groundTruthProblems(groundTruth) {
   const problems = [];
-  if (groundTruth.source_sha256 !== MANIFEST_SHA256) problems.push('ground-truth source hash differs from the manifest pin');
+  if (groundTruth.source_sha256 !== MANIFEST_SHA256) problems.push('ground-truth source hash label differs from the manifest pin');
+  if (canonicalSha256(groundTruth) !== GROUND_TRUTH_CANONICAL_SHA256) problems.push('ground-truth content differs from the pinned derivation');
   if (groundTruth.queries.length !== QUERY_COUNT) problems.push(`${groundTruth.queries.length} queries, pinned ${QUERY_COUNT}`);
   const pairs = groundTruth.queries.flatMap((q) => q.expected_implementations.map((f) => `${q.id}|${f}`));
   const files = new Set(groundTruth.queries.flatMap((q) => q.expected_implementations));
@@ -73,12 +77,13 @@ export function groundTruthProblems(groundTruth) {
   return problems;
 }
 
-// Problems with the base identity: the matrix and the oracle must both name the pinned base, and the oracle must cover
-// the pinned in-scope universe with the pinned window cap. A valid-looking artifact from another commit fails here.
+// Problems with the base identity: the matrix and the oracle must both name the pinned base, the oracle must match its content
+// pin, and it must cover the pinned in-scope universe with the pinned window cap.
 export function baseProblems({ matrix, oracle }) {
   const problems = [];
   if (matrix.base_sha !== BASE_SHA) problems.push('matrix base sha differs from the pin');
   if (oracle.base_sha !== BASE_SHA) problems.push('oracle base sha differs from the pin');
+  if (canonicalSha256(oracle) !== ORACLE_CANONICAL_SHA256) problems.push('oracle content differs from the pinned derivation');
   if (oracle.in_scope_universe_files !== IN_SCOPE_UNIVERSE) problems.push(`oracle universe ${oracle.in_scope_universe_files}, pinned ${IN_SCOPE_UNIVERSE}`);
   if (oracle.known_rb_paths?.length !== IN_SCOPE_UNIVERSE) problems.push('oracle known path count differs from the pinned universe');
   if (oracle.cap !== MAX_SEARCH_RESULTS) problems.push(`oracle cap ${oracle.cap}, pinned ${MAX_SEARCH_RESULTS}`);
@@ -108,4 +113,9 @@ export function planProblems({ matrix, groundTruth }) {
 export function associationProblems({ matrix, groundTruth }) {
   const byName = new Map(expectedPlan(groundTruth).map((c) => [c.name, c.used_by]));
   return (matrix.calls ?? []).filter((c) => !isDeepStrictEqual(c.used_by, byName.get(c.name))).map((c) => c.name);
+}
+
+// Every identity check that can be made from the inputs alone. The runner calls this before any server or search call.
+export function identityProblems({ matrix, groundTruth, oracle }) {
+  return [...groundTruthProblems(groundTruth), ...baseProblems({ matrix, oracle }), ...planProblems({ matrix, groundTruth })];
 }

@@ -10,3 +10,10 @@ export const ROOTS = ['app', 'lib'];
 export const CALL_COUNT = 78;
 export const IN_SCOPE_UNIVERSE = 145;
 export const MAX_SEARCH_RESULTS = 200;
+
+// Content pins. Each is the sha256 of JSON.stringify(parsed artifact) at this revision, so the scorer detects a change of
+// any value (for example one expected file replaced by another) even when every count is unchanged.
+export const GROUND_TRUTH_CANONICAL_SHA256 = '92f60baf7ee7261cede35c90560bbb293d6dec611b1bb9ecd720da597b009f2f';
+export const ORACLE_CANONICAL_SHA256 = '4989dc3b349ebb7e9f3e04566e756ca99d4470036325a74ccf8663681f4db512';
+// The derived file's bytes, for the byte-level regeneration check in the execution gate (real-gate.mjs).
+export const GROUND_TRUTH_FILE_SHA256 = '64758a248ffa5075ec9b7246b85cd98bdddbbac91df134a1ca6aaf63bc8fd55d';

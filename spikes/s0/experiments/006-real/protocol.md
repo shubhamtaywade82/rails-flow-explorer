@@ -138,7 +138,7 @@ Rules:
 ## 10. Execution procedure (for later approval; not run)
 
 1. **Final review.** The approval register is closed, and the matrix and this protocol are reviewed.
-2. **Freeze.** Commit the approved documents, the ground truth, the call matrix, the oracle, the scorer, the tests and the thresholds, with their sha256 hashes, in a freeze record marked as approved for one run.
+2. **Freeze and approval.** `make-freeze-real.mjs` writes a candidate record over every required artifact, hashed from disk, with status `CANDIDATE_NOT_APPROVED`. The approver then adds an approval block (`approved_by`, `approval_reference`, and `covered_digest` copied from the candidate), sets status `APPROVED`, and saves the result as `freeze-real.json`. The execution gate (`real-gate.mjs`) refuses unless that record is approved, bound to its covered hashes, and matched by every covered file on disk. Approval is a human act; the gate verifies the binding, not the identity of the approver. `--run` alone never authorises execution. No freeze exists in this revision, and none is authorised.
 3. **Preflight, zero search calls.**
    - separate checkout at `6b5d0f7`, clean, `Gemfile` and `Gemfile.lock` unchanged;
    - Ruby 3.4.9, Bundler 2.6.9, `bundle check`;
@@ -151,11 +151,11 @@ Rules:
 6. **Consistency.** The v2.2.1 consistency rule, extended to 78 calls: every planned call is present once, in order, with its planned arguments. A disagreeing status is INCONCLUSIVE.
 7. **Post-run.** The checkout is still clean at the base SHA, and the fixture is unchanged.
 
-**Harness readiness.** The v2.2.1 wrapper has been checked end to end locally, with a fake server and no upstream call (`e2e-cli-check-v221.mjs`: clean run GO, missing request and duplicate-plus-missing both INCONCLUSIVE). The runner against a live server is not yet checked, and it is part of the preflight in step 3.
+**Harness readiness.** The v2.2.1 wrapper has been checked end to end locally, with a fake server and no upstream call (`e2e-cli-check-v221.mjs`: clean run GO, missing request and duplicate-plus-missing both INCONCLUSIVE). The E-REAL runner is checked against a fake stdio server only (`test-real-e2e.mjs`, 15 tests, no upstream call). Its live check is part of the preflight in step 3, and it cannot run until the execution gate passes.
 
 ## 11. Approval record
 
-The decisions and their status are in `approval-register.md`. Approved as recorded there: A-1, A-2 (with amendment), A-3 (with conditions), A-5, A-6, A-9 (safeguards and the bounded verdict), and the 78-call plan (A-4, parity met for 78 of 78 calls). A-7 and A-8 have evidence captured and await review. Nothing is frozen and nothing is executed.
+The decisions and their status are in `approval-register.md`. Approved as recorded there: A-1, A-2 (with amendment), A-3 (with conditions), A-5, A-6, A-9 (safeguards and the bounded verdict), and the 78-call plan (A-4, parity met for 78 of 78 calls). A-7 and A-8 were accepted in the review of f96d6c9 (base preflight accepted; `base-preflight-summary.json`). Live execution is not granted. Freeze authorisation is not granted. Nothing is frozen and nothing is executed.
 
 ## 12. Not claimed, and out of scope
 
@@ -178,3 +178,10 @@ The decisions and their status are in `approval-register.md`. Approved as record
 | `make-call-matrix-real.mjs` | the matrix generator |
 | `real-lib.mjs`, `oracle-real.mjs`, `real-oracle-base.json` | the base oracle, read with git only |
 | `predict-real.mjs`, `real-prediction-base.json`, `planning-prediction-real.md` | the pre-run prediction, labelled as planning evidence, never an expectation |
+| `real-plan.mjs`, `real-pins.mjs`, `real-grammar.mjs`, `real-lib.mjs` | plan derivation and identity checks; pins, including canonical content pins; the response grammar; the shared reader |
+| `score-real.mjs` | the scorer (pure): outcomes, invariants and the bounded verdict |
+| `real-stdio.mjs`, `run-real.mjs` | the stdio transport and the runner; the live CLI refuses without `--run` and a passing gate |
+| `real-gate.mjs`, `make-freeze-real.mjs`, `freeze-candidate-real.json` | the execution gate; the candidate freeze record, which is not an approval. `freeze-real.json` does not exist |
+| `run-score-real.mjs` | the raw-directory scorer CLI; any boundary failure, including the freeze gate, makes the verdict INCONCLUSIVE |
+| `rg-parity-real.mjs`, `rg-parity-base-effective-ignore.json` | effective-ignore parity on the base checkout |
+| `test-real.mjs`, `test-real-review-c.mjs`, `test-real-review-d.mjs`, `test-real-gate.mjs`, `test-real-e2e.mjs`, `real-fixtures.mjs`, `fake-real-server.mjs` | tests: the scorer, review rounds C and D, the gate, and the fake-server end-to-end run |

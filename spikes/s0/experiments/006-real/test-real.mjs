@@ -150,7 +150,7 @@ describe('review tests: outcomes, bounds, identity, guards, counting', () => {
   test('precedence: no matching token and not retrieved is no_matching_token; retrieved with no matching token is a disagreement; found wins over incomplete', () => {
     assert.equal(pairOutcome({ M: [], R: [], pos: null, states: [] }).outcome, 'no_matching_token');
     assert.equal(pairOutcome({ M: [], R: [{}], pos: null, states: [] }).outcome, 'oracle_disagreement');
-    assert.equal(pairOutcome({ M: ['a'], R: [{}], pos: 5, states: [{ token: 'a', state: 'truncated' }] }).outcome, 'found_top10');
+    assert.equal(pairOutcome({ M: ['a'], R: [{ token: 'a' }], pos: 5, states: [{ token: 'a', state: 'truncated' }] }).outcome, 'found_top10');
   });
   test('an invariant failure is INCONCLUSIVE whatever the counts', () => {
     assert.equal(verdictOf({ F: 31, I: 0, Qf: 5, Qp: 5, failedInvariants: ['x'] }).verdict, 'INCONCLUSIVE');
