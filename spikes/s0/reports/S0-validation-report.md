@@ -289,7 +289,7 @@ Criteria are quoted from `thresholds.yml` and `expected-results.yml`. None of th
 | E-REAL | REAL-01..05 | **Base** `6b5d0f7` only | `real_query_coverage` ≥ 4/5 (≥1 documented implementation in top 30); `real_implementation_recall` ≥ 0.80 over 31 expected implementations (9 + 7 + 3 + 4 + 8) | Not run |
 | E-SYM | Frozen `symbol_metadata_coverage` | Candidates from E-LEX and E-REAL | ≥ 0.80 over unique `(query, file)` pairs in top 30; 0 incorrect qualified names; 0 incorrect definition-file assignments | Not run. B1 evidence suggests it will fail; it must be measured |
 | E-VIS | VIS-01..06 | Fixture | ≥ 5 classifications; `incorrectly_public_methods` = 0 | **Blocked** by stop rule; not authorised |
-| E-SCOPE | GT-SCOPE-01 (engine), GT-SCOPE-02 (pack), GT-SCOPE-03 (external path, NOT_PLANTED) | Fixture | Separate scope tests. **No numeric criterion exists in `thresholds.yml`** (§10.1) | Not run |
+| E-SCOPE | GT-SCOPE-01 (engine), GT-SCOPE-02 (pack), GT-SCOPE-03 (external path, NOT_PLANTED) | Fixture | Separate scope tests. **No numeric criterion exists in `thresholds.yml`** (§10.1). Proposed in the separate GT-SCOPE v2 document `thresholds-scope-v2.yml` | Protocol v2 **DRAFT_NOT_APPROVED** (`experiments/005-scope-v2/`): 19 planned calls, oracle and scorer tested (29 pass). **Not run**; approvals AP-1..AP-6 pending. Oracle predicts that a whole-root `def` search returns only `app/` rows within its 200-row cap (`lib/`, `engines/`, `packs/` unreachable by that call) |
 | E-SEC | Denied-path canary (`.env`, `.env.local`, `config/s0_canary.key`); ordinary-source canary (`config/initializers/s0_canary.rb`, report only) | Synthetic values, third local worktree, never committed | `denied_path_secret_leakage` = 0 | Not run |
 | E-PERF | Warm: 1 warm-up + 5 measured, reused connection, search and trace together. Cold: 5 fresh processes (informational) | Fixture | Warm median ≤ 20000 ms | Not run. The B1 durations above are not this protocol |
 | E-TRACE | Trace mode, `candidate_limit` 30, `traced_candidates_max` 10, `concurrency_max` 3, untraced = `unavailable` | Fixture | Part of E-PERF protocol | Not run |
@@ -320,7 +320,7 @@ Each of these needs separate approval. None is authorised by this report:
 - E-LEX: option A was approved, and the v1.2 evaluation was run once (§10.5). Any further E-LEX run needs new approval.
 - E-SEM: needs its own protocol freeze, committed before its first call.
 - E-REAL (base worktree only, after the protocol freeze)
-- E-SCOPE (after a criterion is frozen)
+- E-SCOPE: protocol v2 drafted in `experiments/005-scope-v2/` (DRAFT_NOT_APPROVED). Needs AP-1 (criteria), AP-2 (grammar and no-retry), AP-3 (plan), AP-4 (whole-root completeness gated or not), AP-5 (fallback-engine run) and AP-6 (E-SEC excluded). No upstream call has been made.
 - E-SEC (synthetic canaries in a third local worktree)
 - E-PERF and E-TRACE
 - E-VIS: not authorised. The stop rule blocks it.
