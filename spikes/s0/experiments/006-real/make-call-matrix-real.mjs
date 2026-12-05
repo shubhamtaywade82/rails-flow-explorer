@@ -19,13 +19,15 @@ const queryTokens = gt.queries.map((q) => ({
   tokens: distinctTokens(q.terms),
 }));
 
-// One call per unique (token, scope). A token shared by two queries is called once, and both queries reuse its rows.
+// One call per unique (token, scope). A token shared by two queries is called once, and every query that uses the token is
+// recorded in used_by. Each query reads the shared rows through its own token list; its denominators stay per pair.
 const seen = new Map();
 for (const qt of queryTokens) {
   for (const token of qt.tokens) {
     for (const scope of SCOPES) {
       const key = `${token}|${scope}`;
-      if (!seen.has(key)) seen.set(key, { token, scope, first_query: qt.query });
+      if (!seen.has(key)) seen.set(key, { token, scope, used_by: [] });
+      seen.get(key).used_by.push(qt.query);
     }
   }
 }
@@ -34,7 +36,7 @@ const calls = [...seen.values()].map((c, i) => ({
   name: `RA-${String(i + 1).padStart(3, '0')}-${c.token.replace(/[^a-z0-9]/g, '')}-${c.scope}`,
   token: c.token,
   scope: c.scope,
-  first_query: c.first_query,
+  used_by: c.used_by,
   tool: 'rails_search_code',
   arguments: {
     pattern: caselessPattern(c.token),
@@ -60,6 +62,7 @@ const matrix = {
   unique_token_count: new Set(calls.map((c) => c.token)).size,
   call_count: calls.length,
   calls,
+  calls_by_query: Object.fromEntries(queryTokens.map((qt) => [qt.query, calls.filter((c) => c.used_by.includes(qt.query)).map((c) => c.name)])),
 };
 writeFileSync(outPath, `${JSON.stringify(matrix, null, 2)}\n`);
 console.log(JSON.stringify({ unique_tokens: matrix.unique_token_count, calls: matrix.call_count, per_query_tokens: queryTokens.map((q) => `${q.query}:${q.tokens.length}`) }, null, 2));

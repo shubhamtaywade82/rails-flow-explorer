@@ -1,6 +1,6 @@
 # E-REAL thresholds and decision rule
 
-**Status: PROPOSED, for review. Nothing here is frozen.** Section 1 reproduces criteria that are already approved. Sections 2 onward are proposals. They are fixed before any upstream call, and they are not changed after results are seen.
+**Status: REVISION 2. Approved items are marked in section 3. New quality gates are not approved. Nothing here is frozen.**
 
 ## 1. Approved criteria (reproduced from `ground-truth/thresholds.yml`, RFE-CAP-S0-v1, APPROVED)
 
@@ -25,24 +25,26 @@ The pre-run prediction (`real-prediction-base.json`, a prediction and not eviden
 
 | Measure | Predicted | Threshold | Note |
 |---|---|---|---|
-| Recall at 30 | 25 / 31 = 0.806 | 0.80 | Passes by one pair. 24 / 31 = 0.774 would fail |
+| Recall at 30 | 25 / 31 = 0.806 | 0.80 | 25 is the minimum passing count (0.80 × 31 = 24.8). Zero headroom: 24 / 31 = 0.774 fails |
 | Query coverage (top 30) | 5 / 5 | 4 / 5 | Every query has a documented implementation in its top 30 |
 | Recall at 10 | 7 / 31 = 0.226 | none approved | Reported, see section 3 |
 
-A one-pair margin means the approved recall result is sensitive to the ranking. The reviewer should decide whether to accept that margin before approval. Changing the threshold after results are seen is not permitted.
+The prediction sits exactly at the minimum passing count, so the approved recall result is sensitive to the ranking: one pair lost fails. The reviewer should decide whether to accept that margin before approval. Changing the threshold after results are seen is not permitted.
 
 ## 3. Proposed additions (not in effect)
 
 | ID | Proposal | Status proposed | Rationale |
 |---|---|---|---|
-| P-1 | Recall at 10 is reported for every query and for the whole set. | Informational. No gate value is proposed | Reviewer request. A gate value chosen now would be tuned to the prediction |
-| P-2 | An incomplete pair (section 4) never counts as absence. The decision rule below uses the completeness bound. | Gated (rule) | Reviewer request: no incomplete search read as absence |
-| P-3 | Role coverage per query (roles proposed in `ground-truth-real-spec.md` section 5). | Informational until the role annotation is approved | Makes capability discovery visible per role, beyond filename hits |
-| P-4 | Invariants, all must hold. | Gated | See section 5 |
-| P-5 | Irrelevant candidates in the top 10 and top 30, per query. | Informational | Reviewer request. Never changes a verdict |
-| P-6 | Truncation counts per root and per token. | Informational, plus the invariant that every truncated call is disclosed | Reviewer request: truncation as a visible state |
+| P-1 | Recall at 10 is reported for every query and for the whole set. | **Informational. Not approved as a gate.** Any gate needs separate approval and freezing (A-9) | Reviewer: a new ranking or quality metric that could change GO/NO_GO is separately approved |
+| P-2 | An incomplete pair never counts as absence; the decision rule uses the completeness bound (section 4). | **Validity safeguard, approved (A-9).** The bound rule needs explicit confirmation (section 4) | Reviewer: an incomplete pair cannot automatically become a confirmed retrieval miss |
+| P-3 | Role coverage per query (roles proposed in `ground-truth-real-spec.md` section 5). | **Informational. Not approved as a gate.** Gating needs separate approval (A-9) | Makes capability discovery visible per role; the role annotation itself is not yet approved |
+| P-4 | Invariants that protect validity (section 5). | **Validity safeguards, approved (A-9)** | Reviewer: fail closed on unexpected formats; no missing or refused scope read as zero matches |
+| P-5 | Irrelevant candidates in the top 10 and top 30, per query. | **Informational.** Never changes a verdict | Reported as the review requested |
+| P-6 | Truncation counts per root and per token, and every truncated call explicitly classified. | **Validity safeguard, approved (A-9)** for classification; the counts are informational | Reviewer: truncated responses must be explicitly classified |
 
 ## 4. Completeness bound and decision rule
+
+> **Confirmation requested.** The completeness bound below implements the safeguard that an incomplete pair cannot become a confirmed miss (A-9). It can turn a recall NO_GO into INCONCLUSIVE, which changes the verdict mapping. The review must confirm it explicitly. It is not approved by implication.
 
 Let `F` be the number of pairs found in the top 30, and `I` the number of pairs with incomplete evidence (section 7 of the protocol). Let `N = 31`.
 
