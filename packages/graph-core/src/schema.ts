@@ -98,51 +98,67 @@ export const GraphEdgeSchema = z.object({
 
 export type GraphEdge = z.infer<typeof GraphEdgeSchema>;
 
-function checkLineSpan(
-  startLine: number | undefined,
-  endLine: number | undefined,
-  label: string,
+function assertLineRange(
+  container: { file?: string | undefined; startLine?: number | undefined; endLine?: number | undefined },
+  where: string,
   ctx: z.RefinementCtx
 ): void {
-  if (startLine !== undefined && endLine !== undefined && startLine > endLine) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Invalid line range on ${label}` });
+  if (container.startLine !== undefined && container.endLine !== undefined && container.startLine > container.endLine) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [where, "startLine"],
+      message: `startLine (${container.startLine}) must be <= endLine (${container.endLine})`,
+    });
   }
 }
 
-function validateGraphIntegrity(graph: { nodes: GraphNode[]; edges: GraphEdge[] }, ctx: z.RefinementCtx): void {
+/** Collect node IDs while reporting duplicate IDs and invalid line ranges. */
+function checkNodeIntegrity(graph: Pick<FeatureGraph, "nodes">, ctx: z.RefinementCtx): Set<string> {
   const nodeIds = new Set<string>();
   for (const node of graph.nodes) {
     if (nodeIds.has(node.id)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Duplicate node ID: ${node.id}` });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nodes"], message: `duplicate node id: ${node.id}` });
     }
     nodeIds.add(node.id);
-    checkLineSpan(node.startLine, node.endLine, node.id, ctx);
-    for (const ev of node.evidence) checkLineSpan(ev.startLine, ev.endLine, node.id, ctx);
+    assertLineRange(node, `node ${node.id}`, ctx);
+    node.evidence.forEach((ev, idx) => assertLineRange(ev, `node ${node.id} evidence ${idx}`, ctx));
   }
+  return nodeIds;
+}
+
+/** Report duplicate edge IDs, dangling endpoints, and invalid line ranges. */
+function checkEdgeIntegrity(graph: Pick<FeatureGraph, "edges">, nodeIds: Set<string>, ctx: z.RefinementCtx): void {
   const edgeIds = new Set<string>();
   for (const edge of graph.edges) {
     if (edgeIds.has(edge.id)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Duplicate edge ID: ${edge.id}` });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["edges"], message: `duplicate edge id: ${edge.id}` });
     }
     edgeIds.add(edge.id);
-    if (!nodeIds.has(edge.source)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Edge ${edge.id} references missing source: ${edge.source}` });
+    for (const endpoint of [edge.source, edge.target] as const) {
+      if (!nodeIds.has(endpoint)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["edges", edge.id], message: `edge references missing node: ${endpoint}` });
+      }
     }
-    if (!nodeIds.has(edge.target)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Edge ${edge.id} references missing target: ${edge.target}` });
-    }
+    edge.evidence.forEach((ev, idx) => assertLineRange(ev, `edge ${edge.id} evidence ${idx}`, ctx));
   }
 }
 
-export const FeatureGraphSchema = z.object({
-  repository: z.string().min(1),
-  revision: z.string().min(1),
-  query: z.string().min(1),
-  nodes: z.array(GraphNodeSchema),
-  edges: z.array(GraphEdgeSchema),
-  generatedAt: z.string().min(1),
-  providers: z.array(z.string()),
-}).superRefine(validateGraphIntegrity);
+/** Validate graph shape plus structural integrity: unique IDs, existing endpoints, and line ranges. */
+export const FeatureGraphSchema = z
+  .object({
+    repository: z.string().min(1),
+    revision: z.string().min(1),
+    query: z.string().min(1),
+    nodes: z.array(GraphNodeSchema),
+    edges: z.array(GraphEdgeSchema),
+    generatedAt: z.string().min(1),
+    providers: z.array(z.string()),
+    warnings: z.array(z.string()).optional(),
+  })
+  .superRefine((graph, ctx) => {
+    const nodeIds = checkNodeIntegrity(graph, ctx);
+    checkEdgeIntegrity(graph, nodeIds, ctx);
+  });
 
 export type FeatureGraph = z.infer<typeof FeatureGraphSchema>;
 

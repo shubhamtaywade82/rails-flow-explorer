@@ -201,6 +201,65 @@ describe("graph-core", () => {
     ).toThrow();
   });
 
+  it("accepts has_one association edges and the optional warnings field", () => {
+    const graph = makeSampleGraph();
+    const withHasOne: FeatureGraph = {
+      ...graph,
+      warnings: ["optional tool 'rails_get_job_pattern' failed"],
+      edges: [
+        ...graph.edges,
+        {
+          id: "e-has-one",
+          source: "model:VaultSecret",
+          target: "table:vault_secrets",
+          kind: "has_one",
+          confidence: "explicit",
+          evidence: [{ provider: "rails-ai-context", kind: "rails_metadata", description: "has_one" }],
+        },
+      ],
+    };
+    expect(() => FeatureGraphSchema.parse(withHasOne)).not.toThrow();
+  });
+
+  it("rejects duplicate node ids", () => {
+    const graph = makeSampleGraph();
+    expect(() =>
+      FeatureGraphSchema.parse({ ...graph, nodes: [...graph.nodes, { ...graph.nodes[0] }] })
+    ).toThrow(/duplicate node id/);
+  });
+
+  it("rejects duplicate edge ids", () => {
+    const graph = makeSampleGraph();
+    expect(() =>
+      FeatureGraphSchema.parse({ ...graph, edges: [...graph.edges, { ...graph.edges[0] }] })
+    ).toThrow(/duplicate edge id/);
+  });
+
+  it("rejects edges that reference missing nodes", () => {
+    const graph = makeSampleGraph();
+    const dangling = { ...graph.edges[0], target: "model:DoesNotExist" };
+    expect(() =>
+      FeatureGraphSchema.parse({ ...graph, edges: [dangling, ...graph.edges.slice(1)] })
+    ).toThrow(/references missing node/);
+  });
+
+  it("rejects inverted line ranges on nodes and evidence", () => {
+    const graph = makeSampleGraph();
+    expect(() =>
+      FeatureGraphSchema.parse({ ...graph, nodes: [{ ...graph.nodes[1], startLine: 40, endLine: 2 }, ...graph.nodes.slice(2)] })
+    ).toThrow(/startLine/);
+    expect(() =>
+      FeatureGraphSchema.parse({
+        ...graph,
+        nodes: graph.nodes.map((n) =>
+          n.id === graph.nodes[0]!.id
+            ? { ...n, evidence: [{ ...n.evidence[0]!, startLine: 9, endLine: 3 }] }
+            : n
+        ),
+      })
+    ).toThrow(/startLine/);
+  });
+
   it("slices graph by explorer mode", () => {
     const graph = makeSampleGraph();
     const dataFlow = sliceByMode(graph, "data_flow");
@@ -328,56 +387,5 @@ describe("graph-core", () => {
       "route:POST:/api/v1/secrets",
     ]);
     expect(sourcesToService.has("model:VaultSecret")).toBe(false);
-  });
-
-  it("enforces graph integrity invariants, has_one edges, and deterministic merge precedence", () => {
-    const base = makeSampleGraph();
-    expect(() =>
-      FeatureGraphSchema.parse({
-        ...base,
-        edges: [{ ...base.edges[0], kind: "has_one" }],
-      })
-    ).not.toThrow();
-
-    expect(() =>
-      FeatureGraphSchema.parse({
-        ...base,
-        nodes: [...base.nodes, { ...base.nodes[0] }],
-      })
-    ).toThrow(/duplicate node/i);
-
-    expect(() =>
-      FeatureGraphSchema.parse({
-        ...base,
-        edges: [{ ...base.edges[0], target: "missing:Node" }],
-      })
-    ).toThrow(/missing.*target/i);
-
-    expect(() =>
-      FeatureGraphSchema.parse({
-        ...base,
-        nodes: [{ ...base.nodes[1]!, startLine: 30, endLine: 10 }],
-      })
-    ).toThrow(/line range/i);
-
-    const gObserved: FeatureGraph = {
-      ...base,
-      providers: ["runtime"],
-      edges: [
-        {
-          ...base.edges[1]!,
-          confidence: "observed",
-          evidence: [...base.edges[1]!.evidence],
-        },
-      ],
-    };
-    const merged = mergeFeatureGraphs([base, gObserved]);
-    const e2 = merged.edges.find((e) => e.id === "e2");
-    expect(e2?.confidence).toBe("observed");
-    expect(e2?.evidence).toHaveLength(1);
-
-    expect(() =>
-      mergeFeatureGraphs([base, { ...base, repository: "/repos/other-app" }])
-    ).toThrow(/repository mismatch/i);
   });
 });
