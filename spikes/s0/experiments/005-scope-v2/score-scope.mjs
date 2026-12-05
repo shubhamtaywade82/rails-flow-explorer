@@ -80,15 +80,35 @@ const JUDGES = {
   refusal_not_allowed: refusalNotAllowedReasons,
 };
 
+// Protocol 7.1: the discovery state the response discloses must equal the state the oracle requires.
+const EXPECTED_STATE = {
+  positive: 'complete_in_scope',
+  negative: 'complete_in_scope',
+  truncated: 'truncated_incomplete',
+  window: 'truncated_incomplete',
+  refusal_not_found: 'refused',
+  refusal_not_allowed: 'refused',
+};
+
+export function discoveryStateOf(p) {
+  if (p.notFound.length || p.notAllowed.length) return 'refused';
+  if (p.counts.length && p.counts[0].plus) return 'truncated_incomplete';
+  if (p.counts.length || p.empties.length) return 'complete_in_scope';
+  return 'none';
+}
+
 export function scoreArm(arm, record, exp) {
   const call = callOf(record, arm.args);
   if (call.status !== 'ok') return result(arm, 'inconclusive', [call.status]);
   const p = parseScopeText(call.text);
-  if (p.staticBanner) return result(arm, 'inconclusive', ['static_banner'], { raw_sha256: sha256(call.text) });
+  const raw_sha256 = sha256(call.text);
+  if (p.staticBanner) return result(arm, 'inconclusive', ['static_banner'], { raw_sha256 });
   const shape = shapeErrorOf(p);
-  if (shape) return result(arm, 'inconclusive', [shape], { raw_sha256: sha256(call.text) });
-  const reasons = JUDGES[arm.kind](arm, exp, call, p);
-  return result(arm, reasons.length ? 'fail' : 'pass', reasons, { raw_sha256: sha256(call.text) });
+  if (shape) return result(arm, 'inconclusive', [shape], { raw_sha256 });
+  const discovery_state = discoveryStateOf(p);
+  const reasons = [...JUDGES[arm.kind](arm, exp, call, p)];
+  if (discovery_state !== EXPECTED_STATE[arm.kind]) reasons.push('discovery_state');
+  return result(arm, reasons.length ? 'fail' : 'pass', reasons, { discovery_state, raw_sha256 });
 }
 
 // Determinism: the repeated call must reproduce the baseline raw response byte for byte.

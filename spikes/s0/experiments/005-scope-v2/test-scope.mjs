@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { callOf, parseScopeText, sameArgs, shapeErrorOf } from './lib-scope.mjs';
-import { scoreArm, scoreDeterminism, gate, scoreRun } from './score-scope.mjs';
+import { scoreArm, scoreDeterminism, gate, scoreRun, discoveryStateOf } from './score-scope.mjs';
 import { CAP, REVISION, assertFixtureAssumptions, budgetFor, buildGroundTruth, expectedFor, isExcluded, rowsFor } from './oracle-scope.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -143,6 +143,21 @@ describe('judges', () => {
     const body = Array.from({ length: 50 }, (_, i) => `app/f${100 + i}.rb:${101 + i}: x`).join('\n');
     const text = `${truncHeader('app').replace('showing 100', 'showing 50')}\n${body}\n_Showing 101-150 of 200+ lines. Use offset:150 for next page._`;
     assert.equal(scoreArm(tr03, rec(tr03, text), exp).status, 'pass');
+  });
+
+  test('discovery state: a capped header is never reported as complete', () => {
+    const capped = '**200+ matches - first 200 lines scanned** in engines, showing 1\nengines/s0_engine/x.rb:3: a';
+    const out = scoreArm(sc01, rec(sc01, capped), posExp);
+    assert.equal(out.status, 'fail');
+    assert.ok(out.reasons.includes('discovery_state'));
+    assert.equal(out.discovery_state, 'truncated_incomplete');
+  });
+
+  test('discovery state classes: complete, truncated, refused, none', () => {
+    assert.equal(discoveryStateOf(parseScopeText("No results found for 'a' in app.")), 'complete_in_scope');
+    assert.equal(discoveryStateOf(parseScopeText('**1 match**, showing 1\nx.rb:1: a')), 'complete_in_scope');
+    assert.equal(discoveryStateOf(parseScopeText('Path not allowed: ../etc')), 'refused');
+    assert.equal(discoveryStateOf(parseScopeText('')), 'none');
   });
 
   test('static banner is inconclusive, never a pass', () => {

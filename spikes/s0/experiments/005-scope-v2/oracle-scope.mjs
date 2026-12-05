@@ -2,8 +2,8 @@
 // exclusions only. It never calls the upstream tool and does not read the gem's search code at run time.
 // Usage: node oracle-scope.mjs --plan plan.json --fixture <worktree> --out ground-truth-scope-v2.yml
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const REVISION = '7529de07d3b89858c2378e1b77df860dcab4760c';
@@ -80,6 +80,9 @@ export function assertFixtureAssumptions(root) {
   if (nonAscii.length) problems.push(`non-ASCII .rb paths (byte order assumption): ${nonAscii.join(', ')}`);
   if (configured.length) problems.push(`tracked .rb configuring RailsAiContext (defaults may not hold): ${configured.join(', ')}`);
   if (gitLines(root, ['ls-files', '--', '.rails-ai-context.yml']).length) problems.push('.rails-ai-context.yml is tracked');
+  const ignored = gitLines(root, ['ls-files', '-ci', '--exclude-standard', '--', '*.rb']);
+  if (ignored.length) problems.push(`tracked .rb matched by ignore rules (ripgrep would skip it): ${ignored.join(', ')}`);
+  if (existsSync(join(root, '.ignore')) || existsSync(join(root, '.rgignore'))) problems.push('root .ignore or .rgignore present (ripgrep would honour it)');
   return problems;
 }
 
@@ -128,7 +131,7 @@ export function buildGroundTruth(plan, root) {
   if (problems.length) throw new Error(`fixture assumptions violated:\n  ${problems.join('\n  ')}`);
   return {
     schema: 'gt-scope-v2',
-    status: 'DRAFT_NOT_APPROVED',
+    status: 'v2.1',
     revision: REVISION,
     cap: CAP,
     arms: plan.map((arm) => expectedFor(arm, root)),

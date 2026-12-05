@@ -1,6 +1,6 @@
 {
   "schema": "gt-scope-v2",
-  "status": "DRAFT_NOT_APPROVED",
+  "status": "v2.1",
   "revision": "7529de07d3b89858c2378e1b77df860dcab4760c",
   "cap": 200,
   "arms": [
