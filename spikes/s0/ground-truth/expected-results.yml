@@ -3,7 +3,7 @@
 # Lives in rails-flow-explorer, never in the app under test: a copy inside expense_pro would be a search hit.
 schema_version: 1
 experiment_id: RFE-CAP-S0-v1
-status: DRAFT_PENDING_APPROVAL
+status: APPROVED
 
 revisions:
   base_app:
