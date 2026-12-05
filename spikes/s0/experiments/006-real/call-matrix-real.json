@@ -1,0 +1,1649 @@
+{
+  "schema": "call-matrix-real-v1",
+  "status": "DRAFT_NOT_APPROVED",
+  "source": "real-ground-truth.json",
+  "source_sha256_note": "see real-ground-truth.json source_sha256",
+  "scopes": [
+    "app",
+    "lib"
+  ],
+  "limit": 200,
+  "query_tokens": [
+    {
+      "query": "REAL-01",
+      "terms": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "normalised_terms": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "terms": [
+        "tax document",
+        "upload",
+        "parse",
+        "extract",
+        "form 16",
+        "AIS",
+        "OCR"
+      ],
+      "normalised_terms": [
+        "tax document",
+        "upload",
+        "parse",
+        "extract",
+        "form 16",
+        "ais",
+        "ocr"
+      ],
+      "tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ]
+    },
+    {
+      "query": "REAL-03",
+      "terms": [
+        "Dhan",
+        "access token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current user",
+        "broker"
+      ],
+      "normalised_terms": [
+        "dhan",
+        "access token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current user",
+        "broker"
+      ],
+      "tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-04",
+      "terms": [
+        "tax calculation",
+        "ITR",
+        "tax service",
+        "microservice",
+        "fallback",
+        "Ruby calculator"
+      ],
+      "normalised_terms": [
+        "tax calculation",
+        "itr",
+        "tax service",
+        "microservice",
+        "fallback",
+        "ruby calculator"
+      ],
+      "tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "terms": [
+        "AI assistant",
+        "tool registry",
+        "register tools",
+        "tool execution",
+        "dispatch",
+        "handler"
+      ],
+      "normalised_terms": [
+        "ai assistant",
+        "tool registry",
+        "register tools",
+        "tool execution",
+        "dispatch",
+        "handler"
+      ],
+      "tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ]
+    }
+  ],
+  "unique_token_count": 39,
+  "call_count": 78,
+  "calls": [
+    {
+      "seq": "001",
+      "name": "RA-001-broker-app",
+      "token": "broker",
+      "scope": "app",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[bB][rR][oO][kK][eE][rR]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "002",
+      "name": "RA-002-broker-lib",
+      "token": "broker",
+      "scope": "lib",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[bB][rR][oO][kK][eE][rR]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "003",
+      "name": "RA-003-trade-app",
+      "token": "trade",
+      "scope": "app",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][rR][aA][dD][eE]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "004",
+      "name": "RA-004-trade-lib",
+      "token": "trade",
+      "scope": "lib",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][rR][aA][dD][eE]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "005",
+      "name": "RA-005-import-app",
+      "token": "import",
+      "scope": "app",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[iI][mM][pP][oO][rR][tT]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "006",
+      "name": "RA-006-import-lib",
+      "token": "import",
+      "scope": "lib",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[iI][mM][pP][oO][rR][tT]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "007",
+      "name": "RA-007-investment-app",
+      "token": "investment",
+      "scope": "app",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[iI][nN][vV][eE][sS][tT][mM][eE][nN][tT]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "008",
+      "name": "RA-008-investment-lib",
+      "token": "investment",
+      "scope": "lib",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[iI][nN][vV][eE][sS][tT][mM][eE][nN][tT]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "009",
+      "name": "RA-009-adapter-app",
+      "token": "adapter",
+      "scope": "app",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][dD][aA][pP][tT][eE][rR]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "010",
+      "name": "RA-010-adapter-lib",
+      "token": "adapter",
+      "scope": "lib",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][dD][aA][pP][tT][eE][rR]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "011",
+      "name": "RA-011-exchange-app",
+      "token": "exchange",
+      "scope": "app",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[eE][xX][cC][hH][aA][nN][gG][eE]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "012",
+      "name": "RA-012-exchange-lib",
+      "token": "exchange",
+      "scope": "lib",
+      "first_query": "REAL-01",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[eE][xX][cC][hH][aA][nN][gG][eE]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "013",
+      "name": "RA-013-tax-app",
+      "token": "tax",
+      "scope": "app",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][aA][xX]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "014",
+      "name": "RA-014-tax-lib",
+      "token": "tax",
+      "scope": "lib",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][aA][xX]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "015",
+      "name": "RA-015-document-app",
+      "token": "document",
+      "scope": "app",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[dD][oO][cC][uU][mM][eE][nN][tT]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "016",
+      "name": "RA-016-document-lib",
+      "token": "document",
+      "scope": "lib",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[dD][oO][cC][uU][mM][eE][nN][tT]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "017",
+      "name": "RA-017-upload-app",
+      "token": "upload",
+      "scope": "app",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[uU][pP][lL][oO][aA][dD]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "018",
+      "name": "RA-018-upload-lib",
+      "token": "upload",
+      "scope": "lib",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[uU][pP][lL][oO][aA][dD]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "019",
+      "name": "RA-019-parse-app",
+      "token": "parse",
+      "scope": "app",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[pP][aA][rR][sS][eE]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "020",
+      "name": "RA-020-parse-lib",
+      "token": "parse",
+      "scope": "lib",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[pP][aA][rR][sS][eE]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "021",
+      "name": "RA-021-extract-app",
+      "token": "extract",
+      "scope": "app",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[eE][xX][tT][rR][aA][cC][tT]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "022",
+      "name": "RA-022-extract-lib",
+      "token": "extract",
+      "scope": "lib",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[eE][xX][tT][rR][aA][cC][tT]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "023",
+      "name": "RA-023-form-app",
+      "token": "form",
+      "scope": "app",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[fF][oO][rR][mM]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "024",
+      "name": "RA-024-form-lib",
+      "token": "form",
+      "scope": "lib",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[fF][oO][rR][mM]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "025",
+      "name": "RA-025-16-app",
+      "token": "16",
+      "scope": "app",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "16",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "026",
+      "name": "RA-026-16-lib",
+      "token": "16",
+      "scope": "lib",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "16",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "027",
+      "name": "RA-027-ais-app",
+      "token": "ais",
+      "scope": "app",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][iI][sS]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "028",
+      "name": "RA-028-ais-lib",
+      "token": "ais",
+      "scope": "lib",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][iI][sS]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "029",
+      "name": "RA-029-ocr-app",
+      "token": "ocr",
+      "scope": "app",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[oO][cC][rR]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "030",
+      "name": "RA-030-ocr-lib",
+      "token": "ocr",
+      "scope": "lib",
+      "first_query": "REAL-02",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[oO][cC][rR]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "031",
+      "name": "RA-031-dhan-app",
+      "token": "dhan",
+      "scope": "app",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[dD][hH][aA][nN]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "032",
+      "name": "RA-032-dhan-lib",
+      "token": "dhan",
+      "scope": "lib",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[dD][hH][aA][nN]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "033",
+      "name": "RA-033-access-app",
+      "token": "access",
+      "scope": "app",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][cC][cC][eE][sS][sS]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "034",
+      "name": "RA-034-access-lib",
+      "token": "access",
+      "scope": "lib",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][cC][cC][eE][sS][sS]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "035",
+      "name": "RA-035-token-app",
+      "token": "token",
+      "scope": "app",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][oO][kK][eE][nN]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "036",
+      "name": "RA-036-token-lib",
+      "token": "token",
+      "scope": "lib",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][oO][kK][eE][nN]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "037",
+      "name": "RA-037-credential-app",
+      "token": "credential",
+      "scope": "app",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "038",
+      "name": "RA-038-credential-lib",
+      "token": "credential",
+      "scope": "lib",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "039",
+      "name": "RA-039-expiry-app",
+      "token": "expiry",
+      "scope": "app",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[eE][xX][pP][iI][rR][yY]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "040",
+      "name": "RA-040-expiry-lib",
+      "token": "expiry",
+      "scope": "lib",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[eE][xX][pP][iI][rR][yY]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "041",
+      "name": "RA-041-refresh-app",
+      "token": "refresh",
+      "scope": "app",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[rR][eE][fF][rR][eE][sS][hH]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "042",
+      "name": "RA-042-refresh-lib",
+      "token": "refresh",
+      "scope": "lib",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[rR][eE][fF][rR][eE][sS][hH]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "043",
+      "name": "RA-043-current-app",
+      "token": "current",
+      "scope": "app",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[cC][uU][rR][rR][eE][nN][tT]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "044",
+      "name": "RA-044-current-lib",
+      "token": "current",
+      "scope": "lib",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[cC][uU][rR][rR][eE][nN][tT]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "045",
+      "name": "RA-045-user-app",
+      "token": "user",
+      "scope": "app",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[uU][sS][eE][rR]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "046",
+      "name": "RA-046-user-lib",
+      "token": "user",
+      "scope": "lib",
+      "first_query": "REAL-03",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[uU][sS][eE][rR]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "047",
+      "name": "RA-047-calculation-app",
+      "token": "calculation",
+      "scope": "app",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[cC][aA][lL][cC][uU][lL][aA][tT][iI][oO][nN]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "048",
+      "name": "RA-048-calculation-lib",
+      "token": "calculation",
+      "scope": "lib",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[cC][aA][lL][cC][uU][lL][aA][tT][iI][oO][nN]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "049",
+      "name": "RA-049-itr-app",
+      "token": "itr",
+      "scope": "app",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[iI][tT][rR]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "050",
+      "name": "RA-050-itr-lib",
+      "token": "itr",
+      "scope": "lib",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[iI][tT][rR]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "051",
+      "name": "RA-051-service-app",
+      "token": "service",
+      "scope": "app",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[sS][eE][rR][vV][iI][cC][eE]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "052",
+      "name": "RA-052-service-lib",
+      "token": "service",
+      "scope": "lib",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[sS][eE][rR][vV][iI][cC][eE]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "053",
+      "name": "RA-053-microservice-app",
+      "token": "microservice",
+      "scope": "app",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[mM][iI][cC][rR][oO][sS][eE][rR][vV][iI][cC][eE]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "054",
+      "name": "RA-054-microservice-lib",
+      "token": "microservice",
+      "scope": "lib",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[mM][iI][cC][rR][oO][sS][eE][rR][vV][iI][cC][eE]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "055",
+      "name": "RA-055-fallback-app",
+      "token": "fallback",
+      "scope": "app",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[fF][aA][lL][lL][bB][aA][cC][kK]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "056",
+      "name": "RA-056-fallback-lib",
+      "token": "fallback",
+      "scope": "lib",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[fF][aA][lL][lL][bB][aA][cC][kK]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "057",
+      "name": "RA-057-ruby-app",
+      "token": "ruby",
+      "scope": "app",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[rR][uU][bB][yY]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "058",
+      "name": "RA-058-ruby-lib",
+      "token": "ruby",
+      "scope": "lib",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[rR][uU][bB][yY]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "059",
+      "name": "RA-059-calculator-app",
+      "token": "calculator",
+      "scope": "app",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[cC][aA][lL][cC][uU][lL][aA][tT][oO][rR]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "060",
+      "name": "RA-060-calculator-lib",
+      "token": "calculator",
+      "scope": "lib",
+      "first_query": "REAL-04",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[cC][aA][lL][cC][uU][lL][aA][tT][oO][rR]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "061",
+      "name": "RA-061-ai-app",
+      "token": "ai",
+      "scope": "app",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][iI]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "062",
+      "name": "RA-062-ai-lib",
+      "token": "ai",
+      "scope": "lib",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][iI]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "063",
+      "name": "RA-063-assistant-app",
+      "token": "assistant",
+      "scope": "app",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][sS][sS][iI][sS][tT][aA][nN][tT]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "064",
+      "name": "RA-064-assistant-lib",
+      "token": "assistant",
+      "scope": "lib",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[aA][sS][sS][iI][sS][tT][aA][nN][tT]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "065",
+      "name": "RA-065-tool-app",
+      "token": "tool",
+      "scope": "app",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][oO][oO][lL]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "066",
+      "name": "RA-066-tool-lib",
+      "token": "tool",
+      "scope": "lib",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][oO][oO][lL]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "067",
+      "name": "RA-067-registry-app",
+      "token": "registry",
+      "scope": "app",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[rR][eE][gG][iI][sS][tT][rR][yY]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "068",
+      "name": "RA-068-registry-lib",
+      "token": "registry",
+      "scope": "lib",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[rR][eE][gG][iI][sS][tT][rR][yY]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "069",
+      "name": "RA-069-register-app",
+      "token": "register",
+      "scope": "app",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[rR][eE][gG][iI][sS][tT][eE][rR]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "070",
+      "name": "RA-070-register-lib",
+      "token": "register",
+      "scope": "lib",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[rR][eE][gG][iI][sS][tT][eE][rR]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "071",
+      "name": "RA-071-tools-app",
+      "token": "tools",
+      "scope": "app",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][oO][oO][lL][sS]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "072",
+      "name": "RA-072-tools-lib",
+      "token": "tools",
+      "scope": "lib",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[tT][oO][oO][lL][sS]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "073",
+      "name": "RA-073-execution-app",
+      "token": "execution",
+      "scope": "app",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[eE][xX][eE][cC][uU][tT][iI][oO][nN]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "074",
+      "name": "RA-074-execution-lib",
+      "token": "execution",
+      "scope": "lib",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[eE][xX][eE][cC][uU][tT][iI][oO][nN]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "075",
+      "name": "RA-075-dispatch-app",
+      "token": "dispatch",
+      "scope": "app",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[dD][iI][sS][pP][aA][tT][cC][hH]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "076",
+      "name": "RA-076-dispatch-lib",
+      "token": "dispatch",
+      "scope": "lib",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[dD][iI][sS][pP][aA][tT][cC][hH]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "077",
+      "name": "RA-077-handler-app",
+      "token": "handler",
+      "scope": "app",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[hH][aA][nN][dD][lL][eE][rR]",
+        "path": "app",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    },
+    {
+      "seq": "078",
+      "name": "RA-078-handler-lib",
+      "token": "handler",
+      "scope": "lib",
+      "first_query": "REAL-05",
+      "tool": "rails_search_code",
+      "arguments": {
+        "pattern": "[hH][aA][nN][dD][lL][eE][rR]",
+        "path": "lib",
+        "file_type": "rb",
+        "match_type": "any",
+        "exact_match": false,
+        "exclude_tests": true,
+        "group_by_file": false,
+        "context_lines": 0,
+        "limit": 200
+      }
+    }
+  ]
+}
