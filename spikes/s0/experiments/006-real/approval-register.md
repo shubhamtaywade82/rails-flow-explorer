@@ -54,6 +54,9 @@
 | C-1 | The call matrix must preserve query association for shared tokens | **Implemented and tested.** `used_by` per call; shared calls read per query; denominators never merged; test M17 passes |
 | C-2 | The prediction must never become an oracle expectation | **Implemented and tested.** The scorer rejects a prediction as an input kind (M18 passes); the positive control compares the prediction in the test file only |
 | C-3 | Validate the base checkout independently | **Met for the authorised scope.** Checkout, lockfile identity, bundle check, and the served-tier boot evidence; awaiting review |
+| C-4 | S-1: the matrix must not define its own completeness | **Implemented and tested.** The plan is derived from the ground truth (`real-plan.mjs`); the matrix is compared call for call (M21–M28) |
+| C-5 | S-2 to S-4: invalid replies, base identity, and pair states | **Implemented and tested.** Error-flag, transport and empty replies (M29–M30); base identity pins (M31–M35); pair states, with the complete-window rule corrected (M36–M39) |
+| C-6 | Effective-ignore parity | **Met on the base checkout.** 78 of 78 windows equal; `rg --files` equals the tracked visible set (145 and 145, no difference either way); no tracked visible file under an ignore rule; no `.rb` under scope reported ignored by `rg --debug`. Evidence: `rg-parity-base-effective-ignore.json` |
 
 ## D. Open items that block execution
 
@@ -61,9 +64,16 @@
 2. Live base preflight (A-8): performed by the dedicated base runner, not the fixture runner; awaiting review.
 3. Confirmation of the precedence assumption: a failed invariant is INCONCLUSIVE before a non-rescuable criterion is considered (`thresholds-real-proposed.md` §4).
 4. Final line-by-line review of `protocol.md` and the freeze hashes.
-5. Scorer: built and tested (`score-real.mjs`, `test-real.mjs`: 28 passing, including M1–M20 and the positive control). Still to do before any run: the CLI wrapper for the real raw directory, and an end-to-end check with a fake server for the 78-call plan.
+5. Scorer and tooling: `score-real.mjs` with S-1 to S-4 checks; `test-real.mjs` (28), `test-real-review-c.mjs` (26) and `test-real-e2e.mjs` (15) pass. The runner (`run-real.mjs`) and the raw-directory scorer CLI (`run-score-real.mjs`) are built and exercised end to end with a fake server. Live execution is not authorised: `run-real.mjs` refuses without `--run`.
 6. Freeze of the protocol, ground truth, matrix, oracle, scorer, tests and thresholds, with hashes, followed by a separate approval of that freeze.
 
 ## E. Limitation of this register
 
 The review states that it had the reported findings and the document structure, but not the full text of all nine approval items. The decisions above apply to the design as described. They are not a sign-off on every line of `protocol.md`. The final review must check `protocol.md` line by line before the freeze.
+
+
+## F. Incident record (working tree)
+
+2026-12-05. Running the committed E-SCOPE check `005-scope-v2/e2e-cli-check-v221.mjs` from the experiments directory ran `rmSync(work, { recursive: true, force: true })` on a path that resolved to `spikes/s0/experiments`. That removed the working tree of every experiment folder and the uncommitted E-REAL files (the new files were not in git).
+Recovery: the tracked tree was restored from HEAD (`git checkout HEAD -- spikes/s0/experiments`). The uncommitted E-REAL work was rebuilt from the recorded content. Four code files were verified byte for byte against their pre-loss hashes (`score-real.mjs`, `real-plan.mjs`, `real-grammar.mjs`, `real-pins.mjs`); the matrix regenerates to its pre-loss hash. All suites pass with unchanged counts.
+The E-SCOPE check is frozen and was not edited. Its cleanup path must be fixed in a new revision before it is run again.

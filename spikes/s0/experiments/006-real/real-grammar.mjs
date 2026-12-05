@@ -68,6 +68,8 @@ export function parseRealReply(text, call, isError) {
       out.unexpected.push(`unregistered line: ${line.slice(0, 60)}`);
     }
   }
+  // Error flag: an ordinary search reply must have isError !== true. Refusals are checked above.
+  if (!out.refusal && isError) out.identity.push('isError set on an ordinary search reply');
   // A refusal is the whole reply: no search ran, so there is no search header. Any other reply needs exactly one.
   const expectedSearch = out.refusal ? 0 : 1;
   if (searchLines !== expectedSearch) out.unexpected.push(`expected ${expectedSearch} # Search line, found ${searchLines}`);
