@@ -140,8 +140,9 @@ export class RepoService {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     const repo = await this.syncSnapshot(stored);
-    const baseGraph = this.cache.getGraph(repo.id, query, repo.revision);
-    return baseGraph ? findShortestPath(baseGraph, sourceId, targetId) : [];
+    const baseGraph = this.cache.getGraph(repo.id, query, repo.revision)
+      ?? (await this.exploreGraph({ repoId, query, mode: "feature_flow" })).graph;
+    return findShortestPath(baseGraph, sourceId, targetId);
   }
 
   async reindexRepo(repoId: string): Promise<RepoRecord> {

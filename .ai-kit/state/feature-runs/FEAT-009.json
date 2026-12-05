@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FEAT-009",
+  "createdAt": "2026-12-05T15:45:48.485Z",
+  "updatedAt": "2026-12-05T15:49:37.134Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T15:46:03.449Z",
+          "evidence": "exit=1 classification=assertion — eatureGraph }>>(g… 222| expect(graph.evidence).toEqual([]); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:46:18.371Z",
+          "evidence": "exit=0 classification=none — ✓ @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 411ms Test Files 1 passed (1) Tests 2 passed (2) Start at 21:16:16 Duration 1.74s (transform 428ms, setup 0ms, collect 684ms, tests 711ms, environment 0ms, prepare 75ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:46:23.934Z",
+          "evidence": "exit=0 classification=none —  @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 345ms Test Files 1 passed (1) Tests 2 passed (2) Start at 21:16:22 Duration 1.53s (transform 354ms, setup 0ms, collect 597ms, tests 582ms, environment 1ms, prepare 116ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T15:46:48.870Z",
+          "evidence": "exit=1 classification=assertion — ed, within: listsWithin(res… | ^ 248| } 249| await close(); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:47:56.730Z",
+          "evidence": "exit=0 classification=none — ✓ @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 334ms Test Files 1 passed (1) Tests 3 passed (3) Start at 21:17:54 Duration 1.64s (transform 294ms, setup 0ms, collect 513ms, tests 751ms, environment 0ms, prepare 84ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:47:59.388Z",
+          "evidence": "exit=0 classification=none —  @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 329ms Test Files 1 passed (1) Tests 3 passed (3) Start at 21:17:57 Duration 1.60s (transform 266ms, setup 0ms, collect 521ms, tests 709ms, environment 0ms, prepare 127ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-003": {
+      "taskId": "TASK-003",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T15:48:09.696Z",
+          "evidence": "exit=1 classification=assertion — dges.map((e) => e.id)).toEqual([\"e1\"]); 250| await close(); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:48:28.414Z",
+          "evidence": "exit=0 classification=none — ✓ @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 364ms Test Files 1 passed (1) Tests 4 passed (4) Start at 21:18:26 Duration 1.68s (transform 206ms, setup 0ms, collect 426ms, tests 949ms, environment 0ms, prepare 83ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:48:34.895Z",
+          "evidence": "exit=0 classification=none —  @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 345ms Test Files 1 passed (1) Tests 4 passed (4) Start at 21:18:33 Duration 1.62s (transform 198ms, setup 0ms, collect 417ms, tests 871ms, environment 0ms, prepare 103ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-004": {
+      "taskId": "TASK-004",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T15:48:48.771Z",
+          "evidence": "exit=1 classification=assertion —  249| expect(res.truncated).toBe(true); 250| await close(); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:49:01.578Z",
+          "evidence": "exit=0 classification=none — ✓ @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 344ms Test Files 1 passed (1) Tests 5 passed (5) Start at 21:18:59 Duration 1.89s (transform 213ms, setup 0ms, collect 414ms, tests 1.10s, environment 0ms, prepare 94ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:49:04.452Z",
+          "evidence": "exit=0 classification=none —  @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 342ms Test Files 1 passed (1) Tests 5 passed (5) Start at 21:19:02 Duration 1.73s (transform 211ms, setup 0ms, collect 435ms, tests 967ms, environment 0ms, prepare 111ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-005": {
+      "taskId": "TASK-005",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T15:49:17.168Z",
+          "evidence": "exit=1 classification=assertion — T:/orders\", \"service:Chec… | ^ 249| await close(); 250| }); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-005",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:49:30.156Z",
+          "evidence": "exit=0 classification=none — ✓ @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 335ms Test Files 1 passed (1) Tests 6 passed (6) Start at 21:19:28 Duration 1.94s (transform 193ms, setup 0ms, collect 397ms, tests 1.17s, environment 0ms, prepare 96ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-005",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T15:49:37.134Z",
+          "evidence": "exit=0 classification=none —  @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds 331ms Test Files 1 passed (1) Tests 6 passed (6) Start at 21:19:34 Duration 2.03s (transform 362ms, setup 0ms, collect 566ms, tests 1.12s, environment 0ms, prepare 102ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-005",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}
