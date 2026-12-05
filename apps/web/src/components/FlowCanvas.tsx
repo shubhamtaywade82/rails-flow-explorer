@@ -133,6 +133,7 @@ function ImpactPanel(props: { impact: ImpactReport; onSelectNode: (n: GraphNode)
         </div>
         <ImpactGroup title="Direct Callers" items={props.impact.directCallers} onJump={props.onSelectNode} />
         <ImpactGroup title="Transitive Callers" items={props.impact.transitiveCallers} onJump={props.onSelectNode} />
+        <ImpactGroup title="Mixin Consumers" items={props.impact.mixinConsumers ?? []} onJump={props.onSelectNode} />
         <ImpactGroup title="Data & Schema Links" items={props.impact.dataDependents ?? []} onJump={props.onSelectNode} />
         <ImpactGroup title="Related Tests" items={props.impact.relatedTests} onJump={props.onSelectNode} />
       </div>

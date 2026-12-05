@@ -203,6 +203,7 @@ function registerImpactTool(server: McpServer, repoService: RepoService): void {
         focusNodeId: impact.focusNodeId,
         directCallers: impact.directCallers,
         transitiveCallers: impact.transitiveCallers,
+        mixinConsumers: impact.mixinConsumers ?? [],
         dataDependents: impact.dataDependents ?? [],
         relatedTests: impact.relatedTests,
       }, {

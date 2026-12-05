@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-001",
+  "title": "Separate mixin includes edges from invocation callers",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Separate includes edges from caller traversal in graph-core",
+      "description": "Remove includes from CALL_EDGE_KINDS, add mixinConsumers to ImpactReport, collect direct includes sources as mixin consumers, and add a regression test proving a controller that includes a concern is not a caller.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/graph-core/src/schema.ts",
+        "packages/graph-core/src/traversal.ts",
+        "packages/graph-core/test/graph-core.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/graph-core", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Propagate mixin consumers through changed impact, MCP, and UI",
+      "description": "Add mixinConsumers to ChangedImpactReport and its aggregation, expose it from rfe_impact_analysis, render a separate Mixin Consumers group in the impact panel, and cover the changed-impact and MCP surfaces with tests.",
+      "acceptanceCriteria": ["ACC-003", "ACC-004", "ACC-005", "ACC-006"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core-services/src/changedImpact.ts",
+        "packages/core-services/test/core-services.test.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/mcp-server.test.ts",
+        "apps/web/src/components/FlowCanvas.tsx"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Surfaces can only propagate the mixin-consumer category after graph-core computes it" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

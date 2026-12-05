@@ -172,10 +172,11 @@ describe("@rails-flow-explorer/mcp-server", () => {
     expect(pathRes.repository).toBe(registered.id);
     expect(pathRes.data.path).toEqual(["route:POST:/orders", "service:CheckoutService", "model:Order"]);
 
-    const impactRes = parseJsonResult<Envelope<{ directCallers: Array<{ id: string }>; dataDependents: Array<{ id: string }> }>>(await client.callTool({ name: "rfe_impact_analysis", arguments: { repoId: registered.id, query: "checkout", focusNodeId: "service:CheckoutService" } }) as never);
+    const impactRes = parseJsonResult<Envelope<{ directCallers: Array<{ id: string }>; mixinConsumers: Array<{ id: string }>; dataDependents: Array<{ id: string }> }>>(await client.callTool({ name: "rfe_impact_analysis", arguments: { repoId: registered.id, query: "checkout", focusNodeId: "service:CheckoutService" } }) as never);
     expect(impactRes.schemaVersion).toBe("1.0");
     expect(impactRes.repository).toBe(registered.id);
     expect(impactRes.data.directCallers.map((n) => n.id)).toEqual(["route:POST:/orders"]);
+    expect(impactRes.data.mixinConsumers).toEqual([]);
     expect(impactRes.data.dataDependents.map((n) => n.id)).toEqual(["model:Order"]);
 
     const explainRes = parseJsonResult<Envelope<{ edge: { id: string } }>>(await client.callTool({ name: "rfe_explain_edge", arguments: { repoId: registered.id, query: "checkout", edgeId: "e1" } }) as never);
@@ -183,10 +184,11 @@ describe("@rails-flow-explorer/mcp-server", () => {
     expect(explainRes.data.edge.id).toBe("e1");
     expect(explainRes.evidence[0]?.description).toBe("Route invokes service");
 
-    const changedRes = parseJsonResult<Envelope<{ matchedSymbols: Array<{ id: string }>; unverifiedNotes: string[] }>>(await client.callTool({ name: "rfe_get_changed_impact", arguments: { repoId: registered.id, query: "checkout", files: ["app/services/checkout_service.rb"] } }) as never);
+    const changedRes = parseJsonResult<Envelope<{ matchedSymbols: Array<{ id: string }>; mixinConsumers: Array<{ id: string }>; unverifiedNotes: string[] }>>(await client.callTool({ name: "rfe_get_changed_impact", arguments: { repoId: registered.id, query: "checkout", files: ["app/services/checkout_service.rb"] } }) as never);
     expect(changedRes.schemaVersion).toBe("1.0");
     expect(changedRes.repository).toBe(registered.id);
     expect(changedRes.data.matchedSymbols.map((n) => n.id)).toEqual(["service:CheckoutService"]);
+    expect(changedRes.data.mixinConsumers).toEqual([]);
     expect(changedRes.data.unverifiedNotes.length).toBeGreaterThan(0);
 
     await writeFile(path.join(repoDir, "app/services/checkout_service.rb"), "# changed\n");
