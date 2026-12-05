@@ -21,6 +21,8 @@ The scorer reads no response text except to parse it. Committed evidence holds s
 
 **Stage 2 — response parsing.** The v2.2 grammar, which is the registered form set from E-SCOPE section 6: count header with `in <root>` and the `+` floor and scan note, entries `<path>:<line>: <source>`, empty result labelled by the root, and the refusal forms. No pagination hint is expected, because `limit: 200` returns the whole window. Any other line is unparsed, and the call is INCONCLUSIVE. A static banner or static stderr line stops the run before scoring.
 
+**Identity (review).** The `# Search` header pattern equals the request pattern. The root label of a count header or an empty result equals the request root. `Path not found` is a text reply (isError false); `Path not allowed` is an error reply (isError true). A refusal is the whole reply and has no `# Search` header. A reply failing any of these is invalid, never a result.
+
 **Stage 3 — call state.** Each call is `ok` or not. An ok call is `complete` (header without `+`) or `truncated` (header with `+`, scan note, and 200 rows). A refused or errored call is not ok. The state is compared with the oracle: a call the header calls complete while the oracle shows more than 200 visible lines is an oracle disagreement (INCONCLUSIVE).
 
 **Stage 4 — candidate lists.** For each token, the list is the `app` window's unique paths in first-occurrence order, followed by the `lib` window's. Each path is checked:
@@ -31,19 +33,19 @@ Duplicates collapse to one entry and are counted.
 
 **Stage 5 — query selection.** `roundRobin` from the frozen E-LEX module, over each query's token lists in distinct-token order, with 30 slots and skip-not-substitute. It returns `position`, `selected_by` and `token_rank`. Provenance is built from every token list, not only the top 30, with the root and the call's state attached to each record.
 
-**Stage 6 — pair outcome.** For each of the 31 pairs, exactly one outcome, in this order:
+**Stage 6 — pair outcome.** One outcome per pair, by the first rule that applies. The rules are mutually exclusive by construction (`score-real.mjs`, `pairOutcome`):
 
 | Order | Condition | Outcome |
 |---|---|---|
-| 1 | selected at position ≤ 10 | `found_top10` |
-| 2 | selected at position ≤ 30 | `found_top30` |
-| 3 | present in some token list, not selected | `retrieved_outside_top30` |
-| 4 | not retrieved; some call that could return the file is truncated or not ok | `unknown_incomplete` |
-| 5 | not retrieved; every matching call is complete; the oracle shows no visible match | `not_retrieved_complete` |
-| 6 | not retrieved; every matching call is complete; the oracle shows a visible match | INCONCLUSIVE (`oracle_disagreement`) |
-| 7 | the file matches none of the query's tokens at base | `no_matching_token` |
+| 1 | matches none of its query's tokens, and no list returned it | `no_matching_token` |
+| 2 | a list returned it, but no matching token at base | `oracle_disagreement` (INCONCLUSIVE) |
+| 3 | selected at position 10 or less | `found_top10` |
+| 4 | selected at position 30 or less | `found_top30` |
+| 5 | returned by a list, not selected | `retrieved_outside_top30` |
+| 6 | not returned; a matching call is truncated, refused, missing or invalid | `unknown_incomplete` (counted once in I) |
+| 7 | not returned; every matching call complete | `oracle_disagreement` (INCONCLUSIVE) |
 
-"Could return the file" means the call's token matches the file's content in that root, from the base oracle. The oracle is the reference for that set, never the tool.
+There is no `not_retrieved_complete` outcome.
 
 **Stage 7 — aggregates and verdict.** Per query: found pairs, query coverage (at least one pair found in the top 30), incomplete pairs, role coverage (informational). Overall: `F`, `I`, recall at 10 and at 30, and the best-case bound `(F + I) / 31`. The verdict follows `thresholds-real-proposed.md` section 4.
 
@@ -73,10 +75,10 @@ Each mutation must produce the stated result, and the unmutated synthetic run mu
 | M8 | Insert a path that does not exist at base | the path is a phantom; it takes a slot and never matches |
 | M9 | Move one target from position 11 to position 9 | `found_top10` count +1; recall@10 changes by exactly 1/31 |
 | M10 | Remove one target from the top 30 | recall@30 drops by exactly 1/31; with 25 found the gate passes; with 24 it fails |
-| M11 | Mark one matching call as not ok | the pair becomes `unknown_incomplete`, not `not_retrieved_complete` |
+| M11 | Mark one matching call as refused or invalid | the pair becomes `unknown_incomplete`, never a miss; no invariant fails for a refusal |
 | M12 | A static banner in one call | the run stops; INCONCLUSIVE with the stop reason |
 | M13 | Header count that disagrees with its entries | INCONCLUSIVE (shape) |
-| M14 | A pair recorded as `not_retrieved_complete` while the oracle shows a visible match | INCONCLUSIVE (`oracle_disagreement`) |
+| M14 | A visible oracle match missing from a complete reply | INCONCLUSIVE (`oracle_disagreement`) |
 | M15 | An `isError` refusal for the `lib` arm | every pair that depends on `lib` only becomes `unknown_incomplete` |
 | M16 | The same, with `app` refused instead | the `app`-dependent pairs become `unknown_incomplete` |
 | M17 | A shared token (`broker` or `tax`) read for two queries: remove one query from `used_by`, or merge the two queries into one denominator | The shared call is read through each query's own list; the denominators stay 31 in total and each query's count is independent. A merged or lost association is INCONCLUSIVE |
@@ -103,7 +105,13 @@ Every pair that is not found is reported with one cause, mapped from its outcome
 | ranking | `retrieved_outside_top30` | the file was returned by a token, but the round-robin merge did not select it in the top 30 |
 | truncation | `unknown_incomplete`, where a call that could return the file was truncated | the file may lie beyond the 200-row window; it is not a miss |
 | scope | `unknown_incomplete`, where a root for the file was refused, missing or invalid | the search of that root did not complete; it is not a miss |
-| retrieval failure | `not_retrieved_complete` | every call that could return the file completed, and the file was not returned |
+| oracle | `oracle_disagreement` | the tool and the oracle disagree; the run is INCONCLUSIVE and the pair is not reported as a miss |
 | retrieval failure (lexical) | `no_matching_token` | the file contains none of its query's tokens; the method cannot reach it by construction |
 
 A pair's cause is never reported as absence of the capability. The report states the count of each cause next to the missed pairs.
+
+## 8. Implemented tests (`test-real.mjs`, 28 passing)
+
+- Positive control: a conforming run built from the base oracle's visible rows scores GO with 25 found pairs (the predicted count, checked in the test file only; the scorer never reads the prediction).
+- M1 to M20: the mutations in section 5, each asserting its stated result.
+- Review tests: query-coverage bound transitions (3/5 against 4/5); the precedence of `no_matching_token`, `oracle_disagreement` and `found_top10`; an invariant failure is INCONCLUSIVE whatever the counts; header pattern and root-label identity; refusal text with the wrong error flag; visibility guards (ignore rules and oversize files); an incomplete pair across several token calls counted once in I.
