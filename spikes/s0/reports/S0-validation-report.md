@@ -37,7 +37,7 @@ Evidence head at drafting: `3a84f2e` on `ccr-7c0b2f14-t9cn9u`
 1. **Ruby 3.3.6 was used, not the declared 3.4.9.** `.ruby-version` declares 3.4.9. That version is not installed, and building it was not in the approval. The installed gem also runs under 3.3.6. Results under 3.4.9 are untested.
 2. **Bundler 4.0.18 was used, not the locked 2.6.9.** `Gemfile.lock` says `BUNDLED WITH 2.6.9`. I ran with `BUNDLE_VERSION=system` so nothing was installed into the shared gem path. The frozen lockfile was honored (`BUNDLE_FROZEN=true`), but results under Bundler 2.6.9 are untested.
 3. **The development PostgreSQL database was unreachable.** No PostgreSQL server runs here, and I did not start one. `rails-ai-context doctor` reports `[FAIL] Database` and `[WARN] Introspector health: database_stats`. The app served, but database-backed introspection was not exercised. A provisioned database could change other tools. I have not tested that.
-4. **Upstream source provenance is unverified.** The reviewer-reported source commit `df66773d` was not checked. Every statement about upstream behavior here rests on observed output, not on reading upstream source.
+4. **Upstream source provenance is only partly verified.** The gem checksum was re-verified after the freeze (record `captures/004-upstream-provenance.json`). The tag `v5.39.1` → `df66773d` and the release date are reviewer-reported and were not reproduced in this session, because the upstream repository is outside this session's scope. The frozen record `000-freeze.json` is unchanged and still says `source_commit_verified: false`. Every statement about upstream behavior here rests on observed output, not on reading upstream source.
 
 ---
 
@@ -84,7 +84,7 @@ Neither change alters a per-hit verdict. The experiment 003 scorer is a copy of 
 | Base app | `shubhamtaywade82/expense_pro` `main` at `6b5d0f762170e61644106ac940ed68b496eb6e68` | clean worktree, 0 fixture files leaked |
 | Fixture app | branch `spike/rfe-cap-s0-ground-truth` at `7529de07d3b89858c2378e1b77df860dcab4760c`, parent `6b5d0f7` | clean worktree; 21 files, +194 lines vs base; not merged |
 | Gem | `rails-ai-context` 5.39.1, sha256 `b758b670cb1736fab85b3b2c7b703a3c88aed8410c6293ec566953271dccf7f7` | verified by re-fetch from RubyGems |
-| Upstream source commit | `df66773d26e83e0515dd233f2288116ae086cf46` | **not verified** (`source_commit_verified: false`) |
+| Upstream source commit | `df66773d26e83e0515dd233f2288116ae086cf46` | Frozen as unverified (`source_commit_verified: false`). Post-freeze record `004-upstream-provenance` (`dabc442`): gem sha256 re-verified; the tag `v5.39.1` → `df66773d` is **reviewer-reported**, not reproduced here. The gemspec `date` (1980-01-02) is a placeholder and does not establish a release date. |
 
 ### 3.2 Experiment-level inputs
 
@@ -92,6 +92,7 @@ Neither change alters a per-hit verdict. The experiment 003 scorer is a copy of 
 |---|---|---|---|
 | 002 definition/class | `2c5fa1e` (plan sha256 `b931e47b…`, truth `323acd51…`, rules `8c4b9b69…`) | scorer and capture in `f026326` | `spikes/s0/captures/002-definition-class.json` |
 | 003 booted rerun | freeze in `ad1adef` (same plan, truth, rules hashes as 002; scorer sha256 `0130edd9…`) | `3a84f2e` | `spikes/s0/captures/003-booted-b1.json` |
+| E-LEX protocol (PROPOSED, not ratified, not run) | `spikes/s0/experiments/004-lexical/` (`protocol.md`, `plan.json`, `freeze.json`, local `fixture-checks.json`) | `75a68a7` | none; no upstream calls |
 
 Upstream probe: `532f0ca`. The 002 and 003 plan, truth and rules files are byte-identical; this was re-verified against the 003 freeze hashes.
 
@@ -268,7 +269,7 @@ Criteria are quoted from `thresholds.yml` and `expected-results.yml`. None of th
 
 | ID | Experiment | Input | Acceptance criterion (frozen) | Status |
 |---|---|---|---|---|
-| E-LEX | Lexical queries Q-INVOICE, Q-NOTIFICATION, Q-EXPORT, Q-REFUND, Q-ACCESS | Fixture `7529de0`; GT-LX-01..10 | `lexical_fixture_recall` ≥ 9/10 in top 30; GT-SM-01 excluded; not sufficient alone | Not run |
+| E-LEX | Lexical queries Q-INVOICE, Q-NOTIFICATION, Q-EXPORT, Q-REFUND, Q-ACCESS | Fixture `7529de0`; GT-LX-01..10 | `lexical_fixture_recall` ≥ 9/10 in top 30; GT-SM-01 excluded; not sufficient alone. Pre-registered ceilings before ranking (local, upper bounds): literal phrase 1/10, keyword AND 8/10, keyword OR 10/10 | Protocol **PROPOSED** (`004-lexical`, `75a68a7`), not ratified. Not run |
 | E-SEM | GT-SM-01 against Q-INVOICE | Fixture | Recorded either way; never scored toward GO | Not run |
 | E-REAL | REAL-01..05 | **Base** `6b5d0f7` only | `real_query_coverage` ≥ 4/5 (≥1 documented implementation in top 30); `real_implementation_recall` ≥ 0.80 over 31 expected implementations (9 + 7 + 3 + 4 + 8) | Not run |
 | E-SYM | Frozen `symbol_metadata_coverage` | Candidates from E-LEX and E-REAL | ≥ 0.80 over unique `(query, file)` pairs in top 30; 0 incorrect qualified names; 0 incorrect definition-file assignments | Not run. B1 evidence suggests it will fail; it must be measured |
@@ -287,6 +288,8 @@ These gaps affect the remaining experiments. They must be resolved by a **protoc
 3. **GT-SCOPE criteria.** `thresholds.yml` has no numeric criterion for the scope experiments. Without one, their result can only be reported, not gated. If they are meant to gate, that needs a v2 threshold amendment through review.
 4. **Denominator for `symbol_metadata_coverage`** includes "content and path candidates". The manifest does not define how path-only candidates are identified or scored.
 
+**Status (protocol proposed in `spikes/s0/experiments/004-lexical/`, `75a68a7`):** gaps 1, 2 and 4 are addressed in the proposed E-LEX protocol (protocol §3, §5.2, §5.5). Gap 3 has a proposed v2 criterion (protocol §8), which is not in effect. Decisions D1 (term-to-call mapping), D2 (GT-SCOPE criterion) and D3 (accept the ranking-test reading) require ratification before any run. Open: the operational definition of qualified names for non-target candidates, which E-SYM needs and which is not yet frozen.
+
 ### 10.2 Decision rule
 
 - **GO** only if every `mandatory_for_go` metric passes and minimum samples are met.
@@ -299,7 +302,7 @@ The frozen rule permits CONDITIONAL_GO for an isolated, documented limitation. W
 
 Each of these needs separate approval. None is authorised by this report:
 
-- E-LEX and E-SEM (after the protocol freeze in §10.1)
+- E-LEX and E-SEM (after ratification of protocol 004: decisions D1–D3, then a committed APPROVED status)
 - E-REAL (base worktree only, after the protocol freeze)
 - E-SCOPE (after a criterion is frozen)
 - E-SEC (synthetic canaries in a third local worktree)
@@ -315,11 +318,12 @@ Each of these needs separate approval. None is authorised by this report:
 | Workstream | State |
 |---|---|
 | Manifests and freeze (RFE-CAP-S0-v1) | Frozen (`5e5b264`, `ee6015b`) |
+| Upstream provenance | Gem sha256 re-verified post-freeze (`dabc442`). Tag `v5.39.1` → `df66773d` and release date are reviewer-reported, not reproduced here. `000-freeze.json` unchanged |
 | Install and preflight | Recorded (`d6f9f8a`) |
 | Symbol identity, `definition` and `class`, static | Complete: **negative** (002) |
 | Symbol identity, booted runtime | Complete: **negative**, same result (003) |
 | Symbol-resolution investigation | **Closed, negative** under tested conditions |
-| Lexical search (E-LEX) | Not started |
+| Lexical search (E-LEX) | Protocol proposed (`75a68a7`), not ratified; not run |
 | Real-application queries (E-REAL) | Not started |
 | Frozen `symbol_metadata_coverage` (E-SYM) | Not started |
 | Visibility (E-VIS) | Blocked by stop rule |
@@ -341,7 +345,7 @@ Each of these needs separate approval. None is authorised by this report:
 - That Ruby 3.4.9 or Bundler 2.6.9 would give the same results.
 - That a provisioned database leaves definition and class results unchanged. (The gap here is in the DB-backed tools. This is not a finding about `rails_search_code` results under a provisioned database, which was not tested.)
 - That other match types or trace mode do or do not expose qualified identity.
-- That the upstream source at `df66773d` matches the gem.
+- That the upstream tag `v5.39.1` targets `df66773d`, and that the release date is 2026-10-31. Both are reviewer-reported and were not reproduced in this session.
 - That lexical recall meets 9/10 (not run).
 
 ### What this report does not claim
