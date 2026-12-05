@@ -46,6 +46,9 @@ const replyText = (response) => (response?.result?.content ?? []).map((c) => c.t
 
 // records: [{ seq, name, arguments, response }] in seq order. preflight: { served }. oracle: real-oracle-base-v2.
 export function scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, preflight }) {
+  // Input kind first: a prediction or any other artifact offered as an expectation is rejected before anything is read from it.
+  const kindsOk = matrix?.schema === 'call-matrix-real-v1' && groundTruth?.schema === 'real-ground-truth-derived-v1' && oracle?.schema === 'real-oracle-base-v2';
+  if (!kindsOk) return { verdict: 'INCONCLUSIVE', reason: 'input_kind_rejected', failed_invariants: ['inputs_are_expectations_of_the_right_kind'], invariants: { inputs_are_expectations_of_the_right_kind: false } };
   const invariants = {};
   const check = (name, ok) => { invariants[name] = ok; };
 

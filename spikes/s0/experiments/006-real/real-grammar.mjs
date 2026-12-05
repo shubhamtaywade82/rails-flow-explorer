@@ -40,7 +40,10 @@ export function parseRealReply(text, call, isError) {
       out.shown = Number(m[5]);
       if (m[4] === undefined) out.identity.push('count header has no root label');
       else if (m[4] !== root) out.identity.push(`header label ${m[4]} differs from the request root ${root}`);
-      if (out.truncated !== (out.total > CAP) || (out.truncated && m[3] !== String(CAP))) out.unexpected.push('truncation marker inconsistent with the total');
+      // A `+` floor marks a capped reply: exactly CAP rows, with the scan note. Otherwise the total cannot exceed CAP.
+      const capped = out.truncated && out.total === CAP && m[3] === String(CAP);
+      const uncapped = !out.truncated && out.total <= CAP;
+      if (!capped && !uncapped) out.unexpected.push('truncation marker inconsistent with the total');
     } else if ((m = EMPTY_LINE.exec(line))) {
       summaries += 1;
       out.total = 0;
@@ -65,7 +68,9 @@ export function parseRealReply(text, call, isError) {
       out.unexpected.push(`unregistered line: ${line.slice(0, 60)}`);
     }
   }
-  if (searchLines !== 1) out.unexpected.push(`expected one # Search line, found ${searchLines}`);
+  // A refusal is the whole reply: no search ran, so there is no search header. Any other reply needs exactly one.
+  const expectedSearch = out.refusal ? 0 : 1;
+  if (searchLines !== expectedSearch) out.unexpected.push(`expected ${expectedSearch} # Search line, found ${searchLines}`);
   if (summaries !== 1) out.unexpected.push(`expected one summary, found ${summaries}`);
   if (out.static) { out.status = 'static'; return out; }
   if (out.refusal) {

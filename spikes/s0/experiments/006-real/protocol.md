@@ -1,6 +1,6 @@
 # E-REAL protocol: capability discovery on the real ExpensePro base
 
-**Status: REVISION 2, amended for final review. NOT FROZEN. NOT EXECUTED.** Revision 2 applies the review decisions on A-2, A-3 and A-9 and the three review concerns (sections 8, 7 and 9, and section 5.3). Upstream search calls are not authorised. The approval register is `approval-register.md`. Execution requires the final review, a freeze with hashes, and an explicit approval of that freeze. The companion documents are `ground-truth-real-spec.md`, `thresholds-real-proposed.md`, `scoring-design.md`, `call-matrix-real.md` and `planning-prediction-real.md`.
+**Status: REVISION 3. Scorer built and tested locally (28 tests). NOT FROZEN. NOT EXECUTED.** The base preflight is performed under its authorisation (served, one tier probe, no search call). Upstream search calls are not authorised. Revision 2 applies the review decisions on A-2, A-3 and A-9 and the three review concerns (sections 8, 7 and 9, and section 5.3). Upstream search calls are not authorised. The approval register is `approval-register.md`. Execution requires the final review, a freeze with hashes, and an explicit approval of that freeze. The companion documents are `ground-truth-real-spec.md`, `thresholds-real-proposed.md`, `scoring-design.md`, `call-matrix-real.md` and `planning-prediction-real.md`.
 
 ## 1. Objective and claims
 
@@ -23,8 +23,8 @@
 | Runtime | Ruby 3.4.9 (`.ruby-version`); Bundler 2.6.9 (`Gemfile.lock` `BUNDLED WITH`) | Ruby 3.4.9 and Bundler 2.6.9 active in the checkout |
 | Gemfile and lockfile | unmodified; identical to the base tree | Verified: the checkout's `Gemfile` and `Gemfile.lock` sha256 equal the base tree's |
 | Dependency bundle | verified against the base lock | `bundle check` passes in the checkout with `BUNDLE_FROZEN=true`. The bundle is the one verified for the fixture, which has the identical lock |
-| Application boot | the base boots, with no static-tier line | **Pending.** Needs a server start on the base, which is an upstream-facing step and is not yet authorised |
-| Served-tier confirmation | the tier probe reports served, under the v2.2.1 rules | **Pending**, with the boot check |
+| Application boot | the base boots, with no static-tier line | **Evidence captured** under the authorised preflight: served in 3.4 s, one tier probe, no search call (`base-preflight-summary.json`). Boot created ignored `log/` and `tmp/` files, including the development secret `tmp/local_secret.txt`, whose contents were never read. Awaiting review (A-7) |
+| Served-tier confirmation | the tier probe reports served, under the v2.2.1 rules | **Evidence captured**: `tier_probe.tier` = served, first line `# Runtime Info`, no static stderr after the probe. Awaiting review |
 | Engine | ripgrep 14.1.0 on PATH | Same as E-SCOPE run 2 |
 | Gem | rails-ai-context 5.39.1, sha256 `b758b670cb1736fab85b3b2c7b703a3c88aed8410c6293ec566953271dccf7f7` | Same as E-SCOPE run 2 |
 | Local working tree | `/home/user/expense_pro` is at `7529de0`, the planted fixture commit. Its working tree must never be used for E-REAL | Rule |
@@ -81,14 +81,16 @@
 
 7.2 **Explicit classification.** Every call is classified as `complete`, `truncated`, `refused`, `missing` or `invalid`. A truncated response is marked as truncated in its record, and is never scored as complete. An incomplete search cannot silently count as complete.
 
-7.3 **Pair outcomes.** Exactly one of:
-- `found_top10`, `found_top30`: selected at that position.
-- `retrieved_outside_top30`: present in a token list but not selected. A ranking outcome.
-- `unknown_incomplete`: not found, and at least one call that could return the file was truncated, refused, missing or invalid. The file may have been hidden. **It is not a confirmed miss**, and it never counts as absence.
-- `not_retrieved_complete`: not found, every call that could return the file was complete, and the oracle shows no visible matching row. A confirmed lexical miss.
-- `no_matching_token`: the file contains none of its query's tokens. A lexical miss by construction, reported with its reason.
+7.3 **Pair outcomes.** One outcome per pair. The first rule that applies decides, in this order:
+- `no_matching_token`: the file matches none of its query's tokens at base, and no token list returned it.
+- `oracle_disagreement`: a token list returned the file while the oracle finds no matching token; or every matching call is complete, the oracle shows the file, and no list returned it. The run is INCONCLUSIVE. The pair is not a miss.
+- `found_top10`, `found_top30`: selected in the top 10 or the top 30. Positive evidence wins over any incomplete call.
+- `retrieved_outside_top30`: returned by a token list, not selected. A ranking outcome.
+- `unknown_incomplete`: not returned by any list, and at least one call that could return the file is truncated, refused, missing or invalid. It counts once in I. It is never a confirmed miss.
 
-7.4 **Oracle guard.** A pair that would be `not_retrieved_complete` must be checked against the base oracle. If the oracle shows a visible matching row for a complete call, the tool and the oracle disagree. The run is then INCONCLUSIVE (`oracle_disagreement`).
+There is no `not_retrieved_complete` outcome. A file the oracle shows as visible in complete calls, but the tool does not return, is an oracle disagreement, not a lexical miss.
+
+7.4 **Oracle guard.** A complete call whose reply differs from the oracle window, or whose truncation state differs from the oracle, is an oracle disagreement and makes the run INCONCLUSIVE. The window is compared by a sha256 of its rows, recorded in the oracle.
 
 7.5 **Scope and refusals.** A missing or refused root (for example a refused `path`) makes every pair that depends on it `unknown_incomplete`. It is never read as zero matches.
 
@@ -120,7 +122,7 @@ Rules:
 - the exact recall numerator and denominator, as integers;
 - Recall@30 per query;
 - the expected pairs that were not found, one by one;
-- for each missed pair, its cause: **ranking** (`retrieved_outside_top30`), **truncation** (`unknown_incomplete` where a call was truncated), **scope** (`unknown_incomplete` where a root was refused or missing), or **retrieval failure** (`not_retrieved_complete` or `no_matching_token`);
+- for each missed pair, its cause: **ranking** (`retrieved_outside_top30`), **truncation** (`unknown_incomplete` where a call was truncated), **scope** (`unknown_incomplete` where a root was refused or missing), or **retrieval failure** (`no_matching_token`, the lexical case; oracle disagreements are never reported as misses);
 - the observed result against the threshold, as a difference in pairs from the minimum passing count of 25 (for example "25 of 31; minimum passing 25 of 31; margin 0 pairs"; "26 of 31; margin 1 pair").
 
 8.5 **Recall at 10.** Reported as informational. It is not a gate (section 4 of `thresholds-real-proposed.md`).
@@ -153,7 +155,7 @@ Rules:
 
 ## 11. Approval record
 
-The decisions and their status are in `approval-register.md`. Revision 2 implements A-2, A-3 and A-9 as recorded there. A-1, A-4 to A-8 are open until the final review.
+The decisions and their status are in `approval-register.md`. Approved as recorded there: A-1, A-2 (with amendment), A-3 (with conditions), A-5, A-6, A-9 (safeguards and the bounded verdict), and the 78-call plan (A-4, parity met for 78 of 78 calls). A-7 and A-8 have evidence captured and await review. Nothing is frozen and nothing is executed.
 
 ## 12. Not claimed, and out of scope
 

@@ -15,7 +15,7 @@ mandatory_for_go:
     denominator: count of expected_implementations across REAL-01..05, base commit only
 ```
 
-Interpretation to approve (protocol section 8.2): the recall rule is read as **found within the top 30**, the same rank as query coverage. The approved text does not name a rank.
+Approved (A-2): the recall rule is read as **found within the top 30**, the same rank as query coverage, with the definition in protocol section 8.2. The approved text does not name a rank; the amendment names it.
 
 Denominators: 5 queries, and 31 (query, file) pairs.
 
@@ -29,7 +29,7 @@ The pre-run prediction (`real-prediction-base.json`, a prediction and not eviden
 | Query coverage (top 30) | 5 / 5 | 4 / 5 | Every query has a documented implementation in its top 30 |
 | Recall at 10 | 7 / 31 = 0.226 | none approved | Reported, see section 3 |
 
-The prediction sits exactly at the minimum passing count, so the approved recall result is sensitive to the ranking: one pair lost fails. The reviewer should decide whether to accept that margin before approval. Changing the threshold after results are seen is not permitted.
+The prediction sits exactly at the minimum passing count, so the approved recall result is sensitive to the ranking: one pair lost fails. Accepted by the review (A-3), with the reporting requirements in protocol section 8.4. Changing the threshold after results are seen is not permitted.
 
 ## 3. Proposed additions (not in effect)
 
@@ -42,21 +42,30 @@ The prediction sits exactly at the minimum passing count, so the approved recall
 | P-5 | Irrelevant candidates in the top 10 and top 30, per query. | **Informational.** Never changes a verdict | Reported as the review requested |
 | P-6 | Truncation counts per root and per token, and every truncated call explicitly classified. | **Validity safeguard, approved (A-9)** for classification; the counts are informational | Reviewer: truncated responses must be explicitly classified |
 
-## 4. Completeness bound and decision rule
+## 4. Completeness bound and verdict (approved: A-9 with the query-coverage amendment)
 
-> **Confirmation requested.** The completeness bound below implements the safeguard that an incomplete pair cannot become a confirmed miss (A-9). It can turn a recall NO_GO into INCONCLUSIVE, which changes the verdict mapping. The review must confirm it explicitly. It is not approved by implication.
+**Definitions.** `F`: distinct expected (query, file) pairs found in the top 30. `I`: distinct pairs classified `unknown_incomplete`, each counted once. `Qf`: queries with at least one found pair. `Qp`: queries with at least one found or `unknown_incomplete` pair.
 
-Let `F` be the number of pairs found in the top 30, and `I` the number of pairs with incomplete evidence (section 7 of the protocol). Let `N = 31`.
+**Bounds.** Recall upper bound = (F + I) / 31. Query-coverage upper bound = Qp / 5.
 
-- **Recall bound.** The best-case recall is `(F + I) / 31`. If that bound is below 0.80, the approved recall rule fails for every possible completion, so the failure is decidable. Likewise for query coverage, per query: a query with no found pair and an incomplete pair could still pass.
+**Verdict**, applied in this order:
 
-**Verdicts.**
+| Verdict | Rule |
+|---|---|
+| INCONCLUSIVE | any validity invariant fails, whatever the counts |
+| GO | F ≥ 25 (recall at least 0.80) and Qf ≥ 4 (query coverage at least 4/5), and every validity invariant passes |
+| NO_GO | at least one criterion fails and its best-case bound also fails: recall upper bound below 0.80 (F + I < 25), or query-coverage upper bound below 4/5 (Qp < 4) |
+| INCONCLUSIVE | otherwise: a criterion fails, and incomplete evidence could still rescue it |
 
-- **GO** iff every approved criterion passes (on found pairs) and every invariant holds. Incomplete pairs do not block a GO, because a found pair is positive evidence. The report states the count `I`.
-- **NO_GO** iff at least one approved criterion fails **and** that failure holds for the best-case bound (`F + I`). In particular, a failed recall with `I > 0` is NO_GO only when `(F + I) / 31 < 0.80`.
-- **INCONCLUSIVE** otherwise, and whenever any of the following holds: an approved criterion fails but the best-case bound would pass; an invariant fails; the call count or consistency check fails; a static response, a transport error or an unparsed line occurs; an oracle disagreement is detected (protocol 7.3); the minimum sample is not met (fewer than 5 queries or 31 pairs).
+Rules that follow:
+- An incomplete pair is never a hit. It enters only the best-case bound.
+- Incomplete evidence does not block GO when the positive evidence already meets both criteria and every invariant passes. The report states the count I.
+- Integer arithmetic only. 0.80 × 31 = 24.8, so the minimum passing count is 25. No rounding decides a result.
+- Recall at 10 and role coverage are not in the verdict (informational; A-9).
 
-No verdict may be read as absence of a capability that falls under an incomplete pair or an incomplete query.
+Worked points: F = 25 and Qf = 5 is GO. F = 24 and I = 0 is NO_GO. F = 24 and I = 1 is INCONCLUSIVE. Qf = 3 and Qp = 3 is NO_GO. Qf = 3 and Qp = 4 is INCONCLUSIVE.
+
+Precedence assumption, for confirmation: a failed invariant is INCONCLUSIVE even when a criterion is non-rescuable, because the evidence is then not valid.
 
 ## 5. Proposed invariants (gated)
 
