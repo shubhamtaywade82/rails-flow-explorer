@@ -1,0 +1,1359 @@
+{
+  "schema": "real-oracle-base-v2",
+  "base_sha": "6b5d0f762170e61644106ac940ed68b496eb6e68",
+  "note": "read-only git reads at the base commit; the repository is not modified",
+  "cap": 200,
+  "existence": [
+    {
+      "file": "app/models/broker_credential.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/broker_import_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/registry.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/base_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/dhanhq_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/coindcx_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/delta_exchange_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/wazirx_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/zerodha_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/models/tax_document.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/controllers/api/v1/tax_documents_controller.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/jobs/ocr_processing_job.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/document_parsers/base_parser.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/document_parsers/form16_parser.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/document_parsers/ais_parser.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ocr/ocr_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/dhan_token_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/models/broker_access_token.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/controllers/api/v1/tax_controller.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/itr_client_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/tax_calculator_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/tax_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai_chat_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tool_registry.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tool_executor.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/core_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/debt_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/broker_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/report_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    }
+  ],
+  "in_scope_universe_files": 145,
+  "token_scope": {
+    "broker|app": {
+      "total_visible_lines": 260,
+      "returned_lines": 200,
+      "truncated": true
+    },
+    "broker|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "trade|app": {
+      "total_visible_lines": 283,
+      "returned_lines": 200,
+      "truncated": true
+    },
+    "trade|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "import|app": {
+      "total_visible_lines": 87,
+      "returned_lines": 87,
+      "truncated": false
+    },
+    "import|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "investment|app": {
+      "total_visible_lines": 147,
+      "returned_lines": 147,
+      "truncated": false
+    },
+    "investment|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "adapter|app": {
+      "total_visible_lines": 76,
+      "returned_lines": 76,
+      "truncated": false
+    },
+    "adapter|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "exchange|app": {
+      "total_visible_lines": 83,
+      "returned_lines": 83,
+      "truncated": false
+    },
+    "exchange|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "tax|app": {
+      "total_visible_lines": 319,
+      "returned_lines": 200,
+      "truncated": true
+    },
+    "tax|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "document|app": {
+      "total_visible_lines": 130,
+      "returned_lines": 130,
+      "truncated": false
+    },
+    "document|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "upload|app": {
+      "total_visible_lines": 28,
+      "returned_lines": 28,
+      "truncated": false
+    },
+    "upload|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "parse|app": {
+      "total_visible_lines": 110,
+      "returned_lines": 110,
+      "truncated": false
+    },
+    "parse|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "extract|app": {
+      "total_visible_lines": 70,
+      "returned_lines": 70,
+      "truncated": false
+    },
+    "extract|lib": {
+      "total_visible_lines": 2,
+      "returned_lines": 2,
+      "truncated": false
+    },
+    "form|app": {
+      "total_visible_lines": 130,
+      "returned_lines": 130,
+      "truncated": false
+    },
+    "form|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "16|app": {
+      "total_visible_lines": 39,
+      "returned_lines": 39,
+      "truncated": false
+    },
+    "16|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "ais|app": {
+      "total_visible_lines": 283,
+      "returned_lines": 200,
+      "truncated": true
+    },
+    "ais|lib": {
+      "total_visible_lines": 1,
+      "returned_lines": 1,
+      "truncated": false
+    },
+    "ocr|app": {
+      "total_visible_lines": 16,
+      "returned_lines": 16,
+      "truncated": false
+    },
+    "ocr|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "dhan|app": {
+      "total_visible_lines": 144,
+      "returned_lines": 144,
+      "truncated": false
+    },
+    "dhan|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "access|app": {
+      "total_visible_lines": 68,
+      "returned_lines": 68,
+      "truncated": false
+    },
+    "access|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "token|app": {
+      "total_visible_lines": 159,
+      "returned_lines": 159,
+      "truncated": false
+    },
+    "token|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "credential|app": {
+      "total_visible_lines": 115,
+      "returned_lines": 115,
+      "truncated": false
+    },
+    "credential|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "expiry|app": {
+      "total_visible_lines": 11,
+      "returned_lines": 11,
+      "truncated": false
+    },
+    "expiry|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "refresh|app": {
+      "total_visible_lines": 16,
+      "returned_lines": 16,
+      "truncated": false
+    },
+    "refresh|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "current|app": {
+      "total_visible_lines": 393,
+      "returned_lines": 200,
+      "truncated": true
+    },
+    "current|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "user|app": {
+      "total_visible_lines": 642,
+      "returned_lines": 200,
+      "truncated": true
+    },
+    "user|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "calculation|app": {
+      "total_visible_lines": 13,
+      "returned_lines": 13,
+      "truncated": false
+    },
+    "calculation|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "itr|app": {
+      "total_visible_lines": 79,
+      "returned_lines": 79,
+      "truncated": false
+    },
+    "itr|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "service|app": {
+      "total_visible_lines": 262,
+      "returned_lines": 200,
+      "truncated": true
+    },
+    "service|lib": {
+      "total_visible_lines": 1,
+      "returned_lines": 1,
+      "truncated": false
+    },
+    "microservice|app": {
+      "total_visible_lines": 3,
+      "returned_lines": 3,
+      "truncated": false
+    },
+    "microservice|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "fallback|app": {
+      "total_visible_lines": 18,
+      "returned_lines": 18,
+      "truncated": false
+    },
+    "fallback|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "ruby|app": {
+      "total_visible_lines": 12,
+      "returned_lines": 12,
+      "truncated": false
+    },
+    "ruby|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "calculator|app": {
+      "total_visible_lines": 29,
+      "returned_lines": 29,
+      "truncated": false
+    },
+    "calculator|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "ai|app": {
+      "total_visible_lines": 727,
+      "returned_lines": 200,
+      "truncated": true
+    },
+    "ai|lib": {
+      "total_visible_lines": 24,
+      "returned_lines": 24,
+      "truncated": false
+    },
+    "assistant|app": {
+      "total_visible_lines": 3,
+      "returned_lines": 3,
+      "truncated": false
+    },
+    "assistant|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "tool|app": {
+      "total_visible_lines": 48,
+      "returned_lines": 48,
+      "truncated": false
+    },
+    "tool|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "registry|app": {
+      "total_visible_lines": 14,
+      "returned_lines": 14,
+      "truncated": false
+    },
+    "registry|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "register|app": {
+      "total_visible_lines": 6,
+      "returned_lines": 6,
+      "truncated": false
+    },
+    "register|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "tools|app": {
+      "total_visible_lines": 17,
+      "returned_lines": 17,
+      "truncated": false
+    },
+    "tools|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "execution|app": {
+      "total_visible_lines": 2,
+      "returned_lines": 2,
+      "truncated": false
+    },
+    "execution|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "dispatch|app": {
+      "total_visible_lines": 12,
+      "returned_lines": 12,
+      "truncated": false
+    },
+    "dispatch|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    },
+    "handler|app": {
+      "total_visible_lines": 18,
+      "returned_lines": 18,
+      "truncated": false
+    },
+    "handler|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false
+    }
+  },
+  "pairs": [
+    {
+      "query": "REAL-01",
+      "file": "app/models/broker_credential.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/broker_import_service.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/registry.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/base_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/dhanhq_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/coindcx_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/delta_exchange_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/wazirx_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/zerodha_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/models/tax_document.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "ais"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/controllers/api/v1/tax_documents_controller.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "extract",
+        "form",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "tax"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/jobs/ocr_processing_job.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "tax",
+        "document",
+        "parse",
+        "extract",
+        "form",
+        "ais",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "ais"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/services/document_parsers/base_parser.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "document",
+        "parse",
+        "extract",
+        "ais",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "ais"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/services/document_parsers/form16_parser.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "tax",
+        "document",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "tax"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/services/document_parsers/ais_parser.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "document",
+        "parse",
+        "ais"
+      ],
+      "truncating_matching_tokens": [
+        "ais"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/services/ocr/ocr_service.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "extract",
+        "ocr"
+      ],
+      "truncating_matching_tokens": []
+    },
+    {
+      "query": "REAL-03",
+      "file": "app/services/dhan_token_service.rb",
+      "query_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "matching_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "truncating_matching_tokens": [
+        "current",
+        "user",
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-03",
+      "file": "app/models/broker_access_token.rb",
+      "query_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "matching_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "current",
+        "user",
+        "broker"
+      ],
+      "truncating_matching_tokens": [
+        "current",
+        "user",
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-03",
+      "file": "app/models/broker_credential.rb",
+      "query_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "matching_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "truncating_matching_tokens": [
+        "current",
+        "user",
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-04",
+      "file": "app/controllers/api/v1/tax_controller.rb",
+      "query_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "matching_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "ruby",
+        "calculator"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "service"
+      ]
+    },
+    {
+      "query": "REAL-04",
+      "file": "app/services/itr_client_service.rb",
+      "query_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "matching_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "ruby",
+        "calculator"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "service"
+      ]
+    },
+    {
+      "query": "REAL-04",
+      "file": "app/services/tax_calculator_service.rb",
+      "query_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "matching_tokens": [
+        "tax",
+        "itr",
+        "service",
+        "calculator"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "service"
+      ]
+    },
+    {
+      "query": "REAL-04",
+      "file": "app/services/ai/tools/tax_handler.rb",
+      "query_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "matching_tokens": [
+        "tax",
+        "itr",
+        "service",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "service"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai_chat_service.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "tools"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tool_registry.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "registry",
+        "tools"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tool_executor.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "dispatch",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/core_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/debt_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/broker_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/tax_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/report_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    }
+  ],
+  "summary": {
+    "expected_pairs": 31,
+    "pairs_without_any_matching_token": [],
+    "pairs_where_every_matching_token_truncates": [],
+    "pairs_with_some_truncating_matching_token": 30,
+    "tokens_truncating_in_app": [
+      "broker",
+      "trade",
+      "tax",
+      "ais",
+      "current",
+      "user",
+      "service",
+      "ai"
+    ],
+    "tokens_truncating_in_lib": []
+  }
+}

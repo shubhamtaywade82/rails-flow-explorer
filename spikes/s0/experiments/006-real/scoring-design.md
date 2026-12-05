@@ -1,0 +1,91 @@
+# E-REAL scoring design
+
+**Status: DESIGN, for review. No scorer is implemented or run by this document.** The scorer is built after approval, from this design, and must pass the mutation tests in section 5 before it scores any run.
+
+## 1. Inputs
+
+| Input | Source | Check |
+|---|---|---|
+| Raw call records (one per planned call, plus the tier probe) | the probe, written to a git-ignored raw directory | Every record names a planned call, in order, with its planned arguments |
+| Run status | the v2.2.1 runner | `calls_planned` = 78; `calls_made` = number of records; `stop` is null for a complete run |
+| Call matrix | `call-matrix-real.json` | Its sha256 equals the frozen value |
+| Ground truth | `real-ground-truth.json` (from the approved manifest) | Its source sha256 equals the manifest |
+| Base oracle | `real-oracle-base.json` (from `oracle-real.mjs`) | Regenerates byte-identically on the base |
+| Base checkout | the fresh clone at `6b5d0f7` | Clean, at the base SHA |
+
+The scorer reads no response text except to parse it. Committed evidence holds structured fields only.
+
+## 2. Stages
+
+**Stage 1 — record validity.** The v2.2.1 consistency rule, extended to 78 calls: position, name, sequence and arguments must match the plan at every position. A problem is INCONCLUSIVE (`consistency_failed`).
+
+**Stage 2 — response parsing.** The v2.2 grammar, which is the registered form set from E-SCOPE section 6: count header with `in <root>` and the `+` floor and scan note, entries `<path>:<line>: <source>`, empty result labelled by the root, and the refusal forms. No pagination hint is expected, because `limit: 200` returns the whole window. Any other line is unparsed, and the call is INCONCLUSIVE. A static banner or static stderr line stops the run before scoring.
+
+**Stage 3 — call state.** Each call is `ok` or not. An ok call is `complete` (header without `+`) or `truncated` (header with `+`, scan note, and 200 rows). A refused or errored call is not ok. The state is compared with the oracle: a call the header calls complete while the oracle shows more than 200 visible lines is an oracle disagreement (INCONCLUSIVE).
+
+**Stage 4 — candidate lists.** For each token, the list is the `app` window's unique paths in first-occurrence order, followed by the `lib` window's. Each path is checked:
+- the path must start with the call's root (a `lib/` path in the `app` arm is a scope leak, INCONCLUSIVE);
+- the path must pass the E-LEX in-scope rule (not a test path, not under the excluded prefixes);
+- the path must exist at the base commit (phantom check, `git cat-file`). A phantom occupies a slot and is never a match.
+Duplicates collapse to one entry and are counted.
+
+**Stage 5 — query selection.** `roundRobin` from the frozen E-LEX module, over each query's token lists in distinct-token order, with 30 slots and skip-not-substitute. It returns `position`, `selected_by` and `token_rank`. Provenance is built from every token list, not only the top 30, with the root and the call's state attached to each record.
+
+**Stage 6 — pair outcome.** For each of the 31 pairs, exactly one outcome, in this order:
+
+| Order | Condition | Outcome |
+|---|---|---|
+| 1 | selected at position ≤ 10 | `found_top10` |
+| 2 | selected at position ≤ 30 | `found_top30` |
+| 3 | present in some token list, not selected | `retrieved_outside_top30` |
+| 4 | not retrieved; some call that could return the file is truncated or not ok | `unknown_incomplete` |
+| 5 | not retrieved; every matching call is complete; the oracle shows no visible match | `not_retrieved_complete` |
+| 6 | not retrieved; every matching call is complete; the oracle shows a visible match | INCONCLUSIVE (`oracle_disagreement`) |
+| 7 | the file matches none of the query's tokens at base | `no_matching_token` |
+
+"Could return the file" means the call's token matches the file's content in that root, from the base oracle. The oracle is the reference for that set, never the tool.
+
+**Stage 7 — aggregates and verdict.** Per query: found pairs, query coverage (at least one pair found in the top 30), incomplete pairs, role coverage (informational). Overall: `F`, `I`, recall at 10 and at 30, and the best-case bound `(F + I) / 31`. The verdict follows `thresholds-real-proposed.md` section 4.
+
+## 3. Determinism and reproducibility
+
+- Every stage is a pure function of its inputs. The only I/O is reading inputs and writing the output.
+- The output includes the sha256 of every input, the scorer's own code hash, and the verdict. Running the scorer twice on the same inputs must give byte-identical output.
+- The oracle is regenerated from the base commit and must match the frozen `real-oracle-base.json` byte-for-byte before scoring. A mismatch is INCONCLUSIVE.
+
+## 4. Output
+
+A JSON evidence file with: the verdict and its reason; the input hashes; the call table (name, arguments, state, counts, positions); the per-pair table (outcome, position, provenance count); per-query aggregates; the invariant results; the completeness counts. It contains no response text.
+
+## 5. Mutation tests (required before any run)
+
+Each mutation must produce the stated result, and the unmutated synthetic run must produce the stated positive control. The synthetic run is built from the oracle and the frozen ranking. It is for testing the scorer only and is never evidence.
+
+| # | Mutation | Required result |
+|---|---|---|
+| M1 | Remove one entry from a call's response | INCONCLUSIVE (count or shape mismatch) |
+| M2 | Duplicate one call record | INCONCLUSIVE (`consistency_failed`) |
+| M3 | Remove one call record | INCONCLUSIVE (`consistency_failed`) |
+| M4 | Swap the arguments of two calls | INCONCLUSIVE (argument mismatch at both positions) |
+| M5 | Change a truncated call's header to report complete | INCONCLUSIVE (`oracle_disagreement`) |
+| M6 | Insert a `lib/` path into the `app` arm response | INCONCLUSIVE (scope leak) |
+| M7 | Insert a test path into a token list | INCONCLUSIVE (test path) |
+| M8 | Insert a path that does not exist at base | the path is a phantom; it takes a slot and never matches |
+| M9 | Move one target from position 11 to position 9 | `found_top10` count +1; recall@10 changes by exactly 1/31 |
+| M10 | Remove one target from the top 30 | recall@30 drops by exactly 1/31; with 25 found the gate passes; with 24 it fails |
+| M11 | Mark one matching call as not ok | the pair becomes `unknown_incomplete`, not `not_retrieved_complete` |
+| M12 | A static banner in one call | the run stops; INCONCLUSIVE with the stop reason |
+| M13 | Header count that disagrees with its entries | INCONCLUSIVE (shape) |
+| M14 | A pair recorded as `not_retrieved_complete` while the oracle shows a visible match | INCONCLUSIVE (`oracle_disagreement`) |
+| M15 | An `isError` refusal for the `lib` arm | every pair that depends on `lib` only becomes `unknown_incomplete` |
+| M16 | The same, with `app` refused instead | the `app`-dependent pairs become `unknown_incomplete` |
+| PC | Positive control: a conforming synthetic run, built from the base oracle and the frozen ranking | reproduces the predicted recall of 25 / 31 and the predicted outcome counts |
+
+The boundary test (M10) is the one that matters most: it checks that the gate flips exactly between 25 and 24 found pairs.
+
+## 6. What the scorer does not do
+
+- It does not adjudicate irrelevant candidates. They are reported.
+- It does not add, remove or re-weight ground-truth entries.
+- It does not infer scope from response labels (E-SCOPE section 3.1).
+- It does not read response text for anything other than the registered grammar.
