@@ -1,6 +1,6 @@
 # E-REAL approval register (revision 2, for final review)
 
-**Status: open for final review. No upstream call is authorised. E-REAL is not executed.** Each entry gives the review's decision, where the protocol implements it, and its status. "Approved" means approved in the review, as recorded here. "Pending" means not yet met. Nothing here is a freeze.
+**Status: open for final review. No live execution and no freeze are authorised. No upstream call has been made in E-REAL.** The gate in `real-gate.mjs` refuses until an approved freeze exists. Each entry gives the review's decision, where the protocol implements it, and its status.
 
 ## A. Approval items
 
@@ -12,8 +12,8 @@
 | A-4 | 78-call matrix and token mapping | Conditional approval after inspecting the exact generated matrix; the review then approved the 78-call plan with the oracle parity condition | `call-matrix-real.md`; `call-matrix-real.json`; `rg-parity-real.mjs` | **Approved.** Parity: all 78 calls equal on visible set, window and truncation, before and after the base boot |
 | A-5 | Independent `app/` and `lib/` scopes | Approve | protocol §4.3 | **Approved** |
 | A-6 | Completeness states and the oracle guard | Approve the fail-closed truncation treatment, subject to the outcome clarification | protocol §7.2–7.4 (outcome precedence now defined) | **Approved** |
-| A-7 | Base runtime requirement | Required before execution. The review authorised a base-only boot preflight | protocol §2; `preflight-real-base.mjs`; `base-preflight-summary.json` | **Checks met**: SHA, separate checkout, Gemfile and lockfile identical to base, Ruby 3.4.9, Bundler 2.6.9, `bundle check`, fixture untouched. **Boot and served tier: evidence captured** (served in 3.4 s, one tier probe, no search call). Awaiting review |
-| A-8 | v2.2.1 CLI end-to-end check | Complete before relying on the wrapper; the review's live check is on the base | `e2e-cli-check-v221.mjs` (local, fake server); dedicated base preflight runner | **Wrapper checked locally: pass.** The base live check is performed by the dedicated runner, not the fixture runner. Awaiting review |
+| A-7 | Base runtime requirement | Required before execution. The review authorised a base-only boot preflight | protocol §2; `preflight-real-base.mjs`; `base-preflight-summary.json` | **Accepted** (review of f96d6c9). Checks met: SHA, separate checkout, Gemfile and lockfile identical to base, Ruby 3.4.9, Bundler 2.6.9, `bundle check`. Served tier in 3.4 s, one tier probe, no search call |
+| A-8 | v2.2.1 CLI end-to-end check | Complete before relying on the wrapper; the review's live check is on the base | `e2e-cli-check-v221.mjs` (local, fake server); dedicated base preflight runner | **Wrapper checked locally: pass. Base preflight accepted** (review of f96d6c9). The E-SCOPE check has a destructive cleanup defect (section F); it must not be run until a new revision fixes it |
 | A-9 | Proposed additions | Validity safeguards mandatory; new numerical or quality gates need separate approval; completeness bound approved with the query-coverage amendment | protocol §7, §8.6; `thresholds-real-proposed.md` §3–4 | **Approved.** No new quality gate approved. Precedence assumption (invariant failure before a non-rescuable criterion) is recorded for confirmation |
 
 ### A-9 detail: the validity safeguards, as approved
@@ -57,15 +57,18 @@
 | C-4 | S-1: the matrix must not define its own completeness | **Implemented and tested.** The plan is derived from the ground truth (`real-plan.mjs`); the matrix is compared call for call (M21–M28) |
 | C-5 | S-2 to S-4: invalid replies, base identity, and pair states | **Implemented and tested.** Error-flag, transport and empty replies (M29–M30); base identity pins (M31–M35); pair states, with the complete-window rule corrected (M36–M39) |
 | C-6 | Effective-ignore parity | **Met on the base checkout.** 78 of 78 windows equal; `rg --files` equals the tracked visible set (145 and 145, no difference either way); no tracked visible file under an ignore rule; no `.rb` under scope reported ignored by `rg --debug`. Evidence: `rg-parity-base-effective-ignore.json` |
+| C-7 | Execution gate, identity before any server start, and the candidate freeze (round D) | **Implemented and tested locally.** The gate needs an approved, bound and unchanged freeze, plus byte-level regeneration of the ground truth and the oracle (`real-gate.mjs`). `runReal` checks identity, then the gate, before any server start. Tests: `test-real-review-d.mjs`, `test-real-gate.mjs`. Not granted: live execution, freeze |
 
 ## D. Open items that block execution
 
-1. Application boot and served-tier confirmation for the base checkout (A-7): evidence captured under the authorised preflight; awaiting review.
-2. Live base preflight (A-8): performed by the dedicated base runner, not the fixture runner; awaiting review.
-3. Confirmation of the precedence assumption: a failed invariant is INCONCLUSIVE before a non-rescuable criterion is considered (`thresholds-real-proposed.md` §4).
-4. Final line-by-line review of `protocol.md` and the freeze hashes.
-5. Scorer and tooling: `score-real.mjs` with S-1 to S-4 checks; `test-real.mjs` (28), `test-real-review-c.mjs` (26) and `test-real-e2e.mjs` (15) pass. The runner (`run-real.mjs`) and the raw-directory scorer CLI (`run-score-real.mjs`) are built and exercised end to end with a fake server. Live execution is not authorised: `run-real.mjs` refuses without `--run`.
-6. Freeze of the protocol, ground truth, matrix, oracle, scorer, tests and thresholds, with hashes, followed by a separate approval of that freeze.
+1. Base boot and served-tier confirmation (A-7): accepted in the review of f96d6c9.
+2. Live base preflight (A-8): the base preflight is accepted. The live run is part of the execution, which is not authorised.
+3. Precedence assumption (invariant-first verdict): confirmed in the review of f96d6c9 (`verdictOf`, unchanged).
+4. Final line-by-line review of `protocol.md` against this revision, and of the freeze candidate hashes (`freeze-candidate-real.json`). Open.
+5. Scorer and tooling: `score-real.mjs` with the S-1 to S-4 checks and the round-D gates. `test-real.mjs` (28), `test-real-review-c.mjs` (26), `test-real-review-d.mjs` (19), `test-real-gate.mjs` (17) and `test-real-e2e.mjs` (15) pass. The runner (`run-real.mjs`) refuses without `--run` and a passing gate; the scorer CLI (`run-score-real.mjs`) makes no valid verdict without a freeze.
+6. Freeze: no freeze exists. The candidate (`freeze-candidate-real.json`) is not an approval. A separate approval of a freeze is needed, and it is not granted.
+7. Live execution authorisation: not granted. Freeze authorisation: not granted. Both are separate decisions after this review.
+8. Decisions for the reviewer: (a) the duplicate-collapse gate. The conforming run collapses 2,910 duplicate rows by path, because one file matches on several lines. A literal zero would make every run INCONCLUSIVE. The implemented gate is post-collapse uniqueness, and the count is reported. (b) The out-of-scope gate is enforced, but structurally shadowed: no reply can trigger it alone. (c) The gate binds an approval to exact hashes. It cannot verify who approved.
 
 ## E. Limitation of this register
 

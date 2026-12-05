@@ -21,13 +21,17 @@ export const windowSha256 = (rows) => sha256(rows.map((r) => `${r.path}:${r.line
 // A complete matching window contains every visible row, so a complete matching call that does not return the file means
 // the tool and the oracle disagree: oracle_disagreement, never unknown_incomplete.
 export function pairOutcome({ M, R, pos, states }) {
+  const returnedBy = new Set(R.map((r) => r.token));
   if (R.length > 0 && M.length === 0) return { outcome: 'oracle_disagreement', cause: 'oracle' };
   if (M.length === 0) return { outcome: 'no_matching_token', cause: 'retrieval_failure_lexical' };
+  // Precedence (review round D): the two disagreement checks below run before every found and ranking outcome, so no
+  // retrieval from another token and no position can mask them. Under oracle agreement, a non-matching token cannot return the file.
+  if (R.some((r) => !M.includes(r.token))) return { outcome: 'oracle_disagreement', cause: 'oracle' };
+  // A complete matching window contains every visible row. If it does not return the file, the tool and the oracle disagree.
+  if (states.some((s) => s.state === 'complete' && !returnedBy.has(s.token))) return { outcome: 'oracle_disagreement', cause: 'oracle' };
   if (pos !== null && pos <= 10) return { outcome: 'found_top10', cause: null };
   if (pos !== null) return { outcome: 'found_top30', cause: null };
   if (R.length > 0) return { outcome: 'retrieved_outside_top30', cause: 'ranking' };
-  // A complete matching window must contain the file. Not returned by a complete call is a disagreement, whatever a sibling did.
-  if (states.some((s) => s.state === 'complete')) return { outcome: 'oracle_disagreement', cause: 'oracle' };
   const incomplete = states.filter((s) => s.state !== 'complete');
   if (incomplete.length > 0) {
     const truncated = incomplete.some((s) => s.state === 'truncated');
@@ -105,6 +109,8 @@ export function scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, 
   check('base_identity', baseProblems({ matrix, oracle }).length === 0);
   check('plan_matches_matrix', planProblems({ matrix, groundTruth }).length === 0);
   check('query_token_association', associationProblems({ matrix, groundTruth }).length === 0);
+  // Every expected pair must exist in the oracle. A pair the oracle lacks is an identity failure, never a crash or a miss.
+  check('oracle_covers_ground_truth', groundTruth.queries.every((q) => q.expected_implementations.every((f) => oracle.pairs.some((p) => p.query === q.id && p.file === f))));
 
   // Stage 1: record identity and consistency with the derived plan (position, name, sequence and arguments).
   const plan = expectedPlan(groundTruth);
@@ -135,11 +141,16 @@ export function scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, 
     for (const { token, list } of lists) list.forEach((h, rank) => {
       retrievals.set(h.path, [...(retrievals.get(h.path) ?? []), { token, token_rank: rank, root: h.root, line: h.line }]);
     });
-    return { id: qt.id, tokens: qt.tokens, top, retrievals };
+    const listsUnique = lists.every(({ list }) => new Set(list.map((h) => h.path)).size === list.length);
+    return { id: qt.id, tokens: qt.tokens, top, retrievals, listsUnique };
   });
   check('no_scope_leak', tally.scopeLeaks === 0);
   check('no_test_path_returned', tally.testLeaks === 0);
   check('no_phantom_path', tally.phantoms === 0);
+  // Approved gate (thresholds section 5): zero out-of-scope candidates. Duplicate rows of one file (several matching lines) are
+  // collapsed by path and reported, not failed; after collapse each token list must hold each path once.
+  check('no_out_of_scope_candidates', tally.outOfScope === 0);
+  check('candidate_lists_unique_after_collapse', queries.every((q) => q.listsUnique));
 
   // Stage 6: one outcome per expected pair.
   const pairs = [];
@@ -147,7 +158,7 @@ export function scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, 
     const gtq = groundTruth.queries.find((x) => x.id === q.id);
     for (const file of gtq.expected_implementations) {
       const oraclePair = oracle.pairs.find((p) => p.query === q.id && p.file === file);
-      const M = oraclePair.matching_tokens;
+      const M = oraclePair?.matching_tokens ?? [];
       const root = file.split('/')[0];
       const R = q.retrievals.get(file) ?? [];
       const sel = q.top.find((x) => x.path === file);
