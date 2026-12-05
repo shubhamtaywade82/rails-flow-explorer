@@ -22,43 +22,43 @@
 - A file that appears under two queries gives two pairs: `app/models/broker_credential.rb` (REAL-01, REAL-03) and `app/services/ai/tools/tax_handler.rb` (REAL-04, REAL-05). Each pair is scored under its own query.
 - The approved recall denominator (31) counts pairs. The unique-file count (29) is reported for reference only.
 
-## 4. Per-pair table (generated; base oracle and pre-run prediction)
+## 4. Per-pair table (generated from the base oracle; no prediction)
 
-The oracle column is the set of query tokens that match the file at the base, from `git grep` with the tool's visibility rules. The prediction column is the pre-run feasibility prediction from the frozen E-LEX ranking applied to the base oracle (`real-prediction-base.json`). It is a prediction, not evidence. It must not be used to change any ground-truth entry or threshold.
+The oracle columns are facts about the files at the base commit, from `git grep` with the tool's visibility rules. The prediction is kept separately (`real-prediction-base.json`, `planning-prediction-real.md`) and is not used for scoring or for any ground-truth entry.
 
-| # | Query | Expected file | At base | Matching tokens (oracle) | Predicted position (top 30) | Predicted outcome |
-|---|---|---|---|---|---|---|
-| 1 | REAL-01 | `app/models/broker_credential.rb` | yes | broker, adapter, exchange | 11 | found_top30 |
-| 2 | REAL-01 | `app/services/broker_import_service.rb` | yes | broker, trade, import, investment, adapter, exchange | 16 | found_top30 |
-| 3 | REAL-01 | `app/services/brokers/registry.rb` | yes | broker, adapter, exchange | 30 | found_top30 |
-| 4 | REAL-01 | `app/services/brokers/base_adapter.rb` | yes | broker, trade, import, adapter, exchange | 18 | found_top30 |
-| 5 | REAL-01 | `app/services/brokers/dhanhq_adapter.rb` | yes | broker, trade, import, adapter, exchange | 28 | found_top30 |
-| 6 | REAL-01 | `app/services/brokers/coindcx_adapter.rb` | yes | broker, trade, import, adapter, exchange | 21 | found_top30 |
-| 7 | REAL-01 | `app/services/brokers/delta_exchange_adapter.rb` | yes | broker, trade, import, adapter, exchange | 25 | found_top30 |
-| 8 | REAL-01 | `app/services/brokers/wazirx_adapter.rb` | yes | broker, trade, adapter, exchange | not in top 30 | retrieved_outside_top30 |
-| 9 | REAL-01 | `app/services/brokers/zerodha_adapter.rb` | yes | broker, trade, adapter, exchange | not in top 30 | retrieved_outside_top30 |
-| 10 | REAL-02 | `app/models/tax_document.rb` | yes | tax, document, upload, parse, extract, form, 16, ais, ocr | 6 | found_top10 |
-| 11 | REAL-02 | `app/controllers/api/v1/tax_documents_controller.rb` | yes | tax, document, upload, extract, form, ocr | 3 | found_top10 |
-| 12 | REAL-02 | `app/jobs/ocr_processing_job.rb` | yes | tax, document, parse, extract, form, ais, ocr | 10 | found_top10 |
-| 13 | REAL-02 | `app/services/document_parsers/base_parser.rb` | yes | document, parse, extract, ais, ocr | 27 | found_top30 |
-| 14 | REAL-02 | `app/services/document_parsers/form16_parser.rb` | yes | tax, document, parse, extract, form, 16, ocr | 26 | found_top30 |
-| 15 | REAL-02 | `app/services/document_parsers/ais_parser.rb` | yes | document, parse, ais | not in top 30 | retrieved_outside_top30 |
-| 16 | REAL-02 | `app/services/ocr/ocr_service.rb` | yes | extract, ocr | not in top 30 | retrieved_outside_top30 |
-| 17 | REAL-03 | `app/services/dhan_token_service.rb` | yes | dhan, access, token, credential, refresh, current, user, broker | not in top 30 | retrieved_outside_top30 |
-| 18 | REAL-03 | `app/models/broker_access_token.rb` | yes | dhan, access, token, current, user, broker | 13 | found_top30 |
-| 19 | REAL-03 | `app/models/broker_credential.rb` | yes | dhan, access, token, credential, refresh, current, user, broker | 15 | found_top30 |
-| 20 | REAL-04 | `app/controllers/api/v1/tax_controller.rb` | yes | tax, calculation, itr, service, microservice, ruby, calculator | 5 | found_top10 |
-| 21 | REAL-04 | `app/services/itr_client_service.rb` | yes | tax, calculation, itr, service, microservice, ruby, calculator | 10 | found_top10 |
-| 22 | REAL-04 | `app/services/tax_calculator_service.rb` | yes | tax, itr, service, calculator | not in top 30 | retrieved_outside_top30 |
-| 23 | REAL-04 | `app/services/ai/tools/tax_handler.rb` | yes | tax, itr, service, fallback, ruby, calculator | 17 | found_top30 |
-| 24 | REAL-05 | `app/services/ai_chat_service.rb` | yes | ai, assistant, tool, registry, tools | 8 | found_top10 |
-| 25 | REAL-05 | `app/services/ai/tool_registry.rb` | yes | ai, tool, registry, tools | 14 | found_top30 |
-| 26 | REAL-05 | `app/services/ai/tool_executor.rb` | yes | ai, tool, tools, dispatch, handler | 6 | found_top10 |
-| 27 | REAL-05 | `app/services/ai/tools/core_handler.rb` | yes | ai, tool, tools, handler | 16 | found_top30 |
-| 28 | REAL-05 | `app/services/ai/tools/debt_handler.rb` | yes | ai, tool, tools, handler | 17 | found_top30 |
-| 29 | REAL-05 | `app/services/ai/tools/broker_handler.rb` | yes | ai, tool, tools, handler | 12 | found_top30 |
-| 30 | REAL-05 | `app/services/ai/tools/tax_handler.rb` | yes | ai, tool, tools, handler | 20 | found_top30 |
-| 31 | REAL-05 | `app/services/ai/tools/report_handler.rb` | yes | ai, tool, tools, handler | 19 | found_top30 |
+| # | Query | Expected file | At base | Matching tokens (oracle) | Truncating matching tokens (oracle) |
+|---|---|---|---|---|---|
+| 1 | REAL-01 | `app/models/broker_credential.rb` | yes | broker, adapter, exchange | broker |
+| 2 | REAL-01 | `app/services/broker_import_service.rb` | yes | broker, trade, import, investment, adapter, exchange | broker, trade |
+| 3 | REAL-01 | `app/services/brokers/registry.rb` | yes | broker, adapter, exchange | broker |
+| 4 | REAL-01 | `app/services/brokers/base_adapter.rb` | yes | broker, trade, import, adapter, exchange | broker, trade |
+| 5 | REAL-01 | `app/services/brokers/dhanhq_adapter.rb` | yes | broker, trade, import, adapter, exchange | broker, trade |
+| 6 | REAL-01 | `app/services/brokers/coindcx_adapter.rb` | yes | broker, trade, import, adapter, exchange | broker, trade |
+| 7 | REAL-01 | `app/services/brokers/delta_exchange_adapter.rb` | yes | broker, trade, import, adapter, exchange | broker, trade |
+| 8 | REAL-01 | `app/services/brokers/wazirx_adapter.rb` | yes | broker, trade, adapter, exchange | broker, trade |
+| 9 | REAL-01 | `app/services/brokers/zerodha_adapter.rb` | yes | broker, trade, adapter, exchange | broker, trade |
+| 10 | REAL-02 | `app/models/tax_document.rb` | yes | tax, document, upload, parse, extract, form, 16, ais, ocr | tax, ais |
+| 11 | REAL-02 | `app/controllers/api/v1/tax_documents_controller.rb` | yes | tax, document, upload, extract, form, ocr | tax |
+| 12 | REAL-02 | `app/jobs/ocr_processing_job.rb` | yes | tax, document, parse, extract, form, ais, ocr | tax, ais |
+| 13 | REAL-02 | `app/services/document_parsers/base_parser.rb` | yes | document, parse, extract, ais, ocr | ais |
+| 14 | REAL-02 | `app/services/document_parsers/form16_parser.rb` | yes | tax, document, parse, extract, form, 16, ocr | tax |
+| 15 | REAL-02 | `app/services/document_parsers/ais_parser.rb` | yes | document, parse, ais | ais |
+| 16 | REAL-02 | `app/services/ocr/ocr_service.rb` | yes | extract, ocr | none |
+| 17 | REAL-03 | `app/services/dhan_token_service.rb` | yes | dhan, access, token, credential, refresh, current, user, broker | current, user, broker |
+| 18 | REAL-03 | `app/models/broker_access_token.rb` | yes | dhan, access, token, current, user, broker | current, user, broker |
+| 19 | REAL-03 | `app/models/broker_credential.rb` | yes | dhan, access, token, credential, refresh, current, user, broker | current, user, broker |
+| 20 | REAL-04 | `app/controllers/api/v1/tax_controller.rb` | yes | tax, calculation, itr, service, microservice, ruby, calculator | tax, service |
+| 21 | REAL-04 | `app/services/itr_client_service.rb` | yes | tax, calculation, itr, service, microservice, ruby, calculator | tax, service |
+| 22 | REAL-04 | `app/services/tax_calculator_service.rb` | yes | tax, itr, service, calculator | tax, service |
+| 23 | REAL-04 | `app/services/ai/tools/tax_handler.rb` | yes | tax, itr, service, fallback, ruby, calculator | tax, service |
+| 24 | REAL-05 | `app/services/ai_chat_service.rb` | yes | ai, assistant, tool, registry, tools | ai |
+| 25 | REAL-05 | `app/services/ai/tool_registry.rb` | yes | ai, tool, registry, tools | ai |
+| 26 | REAL-05 | `app/services/ai/tool_executor.rb` | yes | ai, tool, tools, dispatch, handler | ai |
+| 27 | REAL-05 | `app/services/ai/tools/core_handler.rb` | yes | ai, tool, tools, handler | ai |
+| 28 | REAL-05 | `app/services/ai/tools/debt_handler.rb` | yes | ai, tool, tools, handler | ai |
+| 29 | REAL-05 | `app/services/ai/tools/broker_handler.rb` | yes | ai, tool, tools, handler | ai |
+| 30 | REAL-05 | `app/services/ai/tools/tax_handler.rb` | yes | ai, tool, tools, handler | ai |
+| 31 | REAL-05 | `app/services/ai/tools/report_handler.rb` | yes | ai, tool, tools, handler | ai |
 
 ## 5. Capability roles (PROPOSED, not in effect)
 

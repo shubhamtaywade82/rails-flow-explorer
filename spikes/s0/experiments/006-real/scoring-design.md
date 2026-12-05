@@ -79,6 +79,10 @@ Each mutation must produce the stated result, and the unmutated synthetic run mu
 | M14 | A pair recorded as `not_retrieved_complete` while the oracle shows a visible match | INCONCLUSIVE (`oracle_disagreement`) |
 | M15 | An `isError` refusal for the `lib` arm | every pair that depends on `lib` only becomes `unknown_incomplete` |
 | M16 | The same, with `app` refused instead | the `app`-dependent pairs become `unknown_incomplete` |
+| M17 | A shared token (`broker` or `tax`) read for two queries: remove one query from `used_by`, or merge the two queries into one denominator | The shared call is read through each query's own list; the denominators stay 31 in total and each query's count is independent. A merged or lost association is INCONCLUSIVE |
+| M18 | The scorer is given `real-prediction-base.json` as an expectation | The scorer rejects the input (INCONCLUSIVE, `prediction_used_as_expectation`). It never scores against a prediction |
+| M19 | A response with an unexpected format (for example new header wording, or an unregistered line inside an otherwise valid response) | INCONCLUSIVE (fail closed). Never a verdict, and the line is never repaired |
+| M20 | A refused `app` root in one call, with the `app` pairs otherwise found | Pairs found remain found. Pairs that depend only on the refused root become `unknown_incomplete`, never misses |
 | PC | Positive control: a conforming synthetic run, built from the base oracle and the frozen ranking | reproduces the predicted recall of 25 / 31 and the predicted outcome counts |
 
 The boundary test (M10) is the one that matters most: it checks that the gate flips exactly between 25 and 24 found pairs.
@@ -89,3 +93,17 @@ The boundary test (M10) is the one that matters most: it checks that the gate fl
 - It does not add, remove or re-weight ground-truth entries.
 - It does not infer scope from response labels (E-SCOPE section 3.1).
 - It does not read response text for anything other than the registered grammar.
+
+## 7. Cause classes for the report (protocol section 8.4)
+
+Every pair that is not found is reported with one cause, mapped from its outcome and the state of its calls:
+
+| Cause | Pair outcome | Meaning |
+|---|---|---|
+| ranking | `retrieved_outside_top30` | the file was returned by a token, but the round-robin merge did not select it in the top 30 |
+| truncation | `unknown_incomplete`, where a call that could return the file was truncated | the file may lie beyond the 200-row window; it is not a miss |
+| scope | `unknown_incomplete`, where a root for the file was refused, missing or invalid | the search of that root did not complete; it is not a miss |
+| retrieval failure | `not_retrieved_complete` | every call that could return the file completed, and the file was not returned |
+| retrieval failure (lexical) | `no_matching_token` | the file contains none of its query's tokens; the method cannot reach it by construction |
+
+A pair's cause is never reported as absence of the capability. The report states the count of each cause next to the missed pairs.
