@@ -35,6 +35,9 @@ importers:
       '@fastify/cors':
         specifier: ^11.0.0
         version: 11.4.3
+      '@rails-flow-explorer/core-services':
+        specifier: workspace:*
+        version: link:../../packages/core-services
       '@rails-flow-explorer/graph-core':
         specifier: workspace:*
         version: link:../../packages/graph-core
@@ -91,6 +94,15 @@ importers:
         specifier: ^6.2.2
         version: 6.4.6(@types/node@26.6.11)(tsx@4.23.15)
 
+  packages/core-services:
+    dependencies:
+      '@rails-flow-explorer/graph-core':
+        specifier: workspace:*
+        version: link:../graph-core
+      '@rails-flow-explorer/mcp-adapters':
+        specifier: workspace:*
+        version: link:../mcp-adapters
+
   packages/graph-core:
     dependencies:
       zod:
@@ -105,6 +117,24 @@ importers:
       '@rails-flow-explorer/graph-core':
         specifier: workspace:*
         version: link:../graph-core
+
+  packages/mcp-server:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.20.2
+        version: 1.32.2(supports-color@7.2.0)(zod@3.25.76)
+      '@rails-flow-explorer/core-services':
+        specifier: workspace:*
+        version: link:../core-services
+      '@rails-flow-explorer/graph-core':
+        specifier: workspace:*
+        version: link:../graph-core
+      '@rails-flow-explorer/mcp-adapters':
+        specifier: workspace:*
+        version: link:../mcp-adapters
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
 
 packages:
 

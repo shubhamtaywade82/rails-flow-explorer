@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 import { buildApp } from "../src/app.js";
 import { CacheStore } from "../src/services/cacheStore.js";
+import { RepoService } from "../src/services/repoService.js";
 import { resolveScanRoot } from "../src/services/repoScanner.js";
 import { SourceAccessError, readRepositorySource } from "../src/services/sourceReader.js";
 
@@ -310,5 +311,17 @@ describe("apps/server", () => {
     expect(okRepos.statusCode).toBe(200);
 
     await app.close();
+  });
+
+  it("computes changed-file impact and exports shared core-services cleanly", async () => {
+    const service = new RepoService(cache, async ({ repository, revision, query }) => ({
+      ...makeGraph(repository, query),
+      revision,
+    }));
+    const repo = await service.registerRepo(repoDir, "sample-rails");
+    const impact = await service.analyzeChangedImpact(repo.id, "checkout", ["app/services/checkout_service.rb"]);
+    expect(impact.matchedSymbols.map((n) => n.id)).toEqual(["service:CheckoutService"]);
+    expect(impact.directCallers.map((n) => n.id)).toEqual(["route:POST:/orders"]);
+    expect(impact.unverifiedNotes.length).toBeGreaterThan(0);
   });
 });

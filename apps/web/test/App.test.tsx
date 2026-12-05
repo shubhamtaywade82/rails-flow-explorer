@@ -94,6 +94,7 @@ describe("Rails Flow Explorer UI", () => {
   afterEach(() => {
     cleanup();
     resetClientSession();
+    window.history.replaceState(null, "", "/");
     vi.unstubAllGlobals();
   });
 
@@ -540,5 +541,124 @@ describe("Rails Flow Explorer UI", () => {
     expect(within(traceConsole).getByText(/No trace events/)).toBeInTheDocument();
     expect(seenTokens.length).toBeGreaterThan(0);
     expect(seenTokens.every((t) => t === "rfe-test-token")).toBe(true);
+  });
+
+  it("cancels superseded graph fetches and ignores stale out-of-order responses", async () => {
+    let resolveSlowFirst!: (res: Response) => void;
+    const firstSignals: Array<AbortSignal | undefined> = [];
+    const slowFirstPromise = new Promise<Response>((resolve) => {
+      resolveSlowFirst = resolve;
+    });
+
+    const freshPayload = {
+      ...MOCK_GRAPH_RESPONSE,
+      graph: {
+        ...MOCK_GRAPH_RESPONSE.graph,
+        query: "billing",
+        nodes: [
+          {
+            id: "service:Billing::Charge",
+            kind: "service",
+            label: "Billing::Charge",
+            file: "app/services/billing/charge.rb",
+            metadata: {},
+            evidence: [{ provider: "rails-ai-context", kind: "static_analysis", description: "Billing" }],
+          },
+        ],
+        edges: [],
+      },
+      sequenceSteps: [],
+    };
+    const stalePayload = {
+      ...MOCK_GRAPH_RESPONSE,
+      graph: {
+        ...MOCK_GRAPH_RESPONSE.graph,
+        query: "secret",
+        nodes: [
+          {
+            id: "service:Stale::OldResult",
+            kind: "service",
+            label: "Stale::OldResult",
+            file: "app/services/stale/old_result.rb",
+            metadata: {},
+            evidence: [],
+          },
+        ],
+        edges: [],
+      },
+      sequenceSteps: [],
+    };
+
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/session")) return new Response(JSON.stringify({ token: "t" }), { status: 200 });
+      if (url.endsWith("/api/repos")) return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
+      if (url.includes("/api/repos/repo-1/graph") && url.includes("q=secret")) {
+        firstSignals.push(init?.signal ?? undefined);
+        return slowFirstPromise;
+      }
+      if (url.includes("/api/repos/repo-1/graph") && url.includes("q=billing")) {
+        return new Response(JSON.stringify(freshPayload), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    render(<App />);
+
+    const searchInput = await screen.findByLabelText("Feature query");
+    fireEvent.change(searchInput, { target: { value: "billing" } });
+    fireEvent.submit(searchInput.closest("form")!);
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Billing::Charge").some((el) => el.classList.contains("rails-node-label"))).toBe(true);
+    });
+    expect(firstSignals[0]?.aborted).toBe(true);
+
+    resolveSlowFirst(new Response(JSON.stringify(stalePayload), { status: 200 }));
+    await waitFor(() => {
+      expect(screen.queryByText("Stale::OldResult")).toBeNull();
+      expect(screen.getAllByText("Billing::Charge").some((el) => el.classList.contains("rails-node-label"))).toBe(true);
+    });
+  });
+
+  it("hydrates repo, query, mode, and focus from deep-link URL search params", async () => {
+    window.history.replaceState(null, "", "/?repo=repo-2&query=billing&mode=call_graph&focus=service:Billing::Charge");
+    const requestedGraphUrls: string[] = [];
+    const twoRepos = {
+      repos: [
+        ...MOCK_REPOS.repos,
+        { id: "repo-2", name: "billing-api", path: "/repos/billing-api", branch: "main", revision: "xyz987", updatedAt: "2026-12-04T00:00:00.000Z" },
+      ],
+    };
+    const billingGraph = {
+      ...MOCK_GRAPH_RESPONSE,
+      graph: {
+        ...MOCK_GRAPH_RESPONSE.graph,
+        repository: "/repos/billing-api",
+        query: "billing",
+        nodes: [{ id: "service:Billing::Charge", kind: "service", label: "Billing::Charge", metadata: {}, evidence: [] }],
+        edges: [],
+      },
+      sequenceSteps: [],
+    };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/session")) return new Response(JSON.stringify({ token: "t" }), { status: 200 });
+      if (url.endsWith("/api/repos")) return new Response(JSON.stringify(twoRepos), { status: 200 });
+      if (url.includes("/api/repos/repo-2/graph")) {
+        requestedGraphUrls.push(url);
+        return new Response(JSON.stringify(billingGraph), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    }));
+
+    render(<App />);
+    await waitFor(() => {
+      expect(requestedGraphUrls.length).toBeGreaterThan(0);
+    });
+    expect(requestedGraphUrls[0]).toContain("q=billing");
+    expect(requestedGraphUrls[0]).toContain("mode=call_graph");
+    expect(requestedGraphUrls[0]).toContain("focus=service%3ABilling%3A%3ACharge");
   });
 });

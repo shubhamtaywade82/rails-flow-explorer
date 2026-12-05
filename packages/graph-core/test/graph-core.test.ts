@@ -329,4 +329,55 @@ describe("graph-core", () => {
     ]);
     expect(sourcesToService.has("model:VaultSecret")).toBe(false);
   });
+
+  it("enforces graph integrity invariants, has_one edges, and deterministic merge precedence", () => {
+    const base = makeSampleGraph();
+    expect(() =>
+      FeatureGraphSchema.parse({
+        ...base,
+        edges: [{ ...base.edges[0], kind: "has_one" }],
+      })
+    ).not.toThrow();
+
+    expect(() =>
+      FeatureGraphSchema.parse({
+        ...base,
+        nodes: [...base.nodes, { ...base.nodes[0] }],
+      })
+    ).toThrow(/duplicate node/i);
+
+    expect(() =>
+      FeatureGraphSchema.parse({
+        ...base,
+        edges: [{ ...base.edges[0], target: "missing:Node" }],
+      })
+    ).toThrow(/missing.*target/i);
+
+    expect(() =>
+      FeatureGraphSchema.parse({
+        ...base,
+        nodes: [{ ...base.nodes[1]!, startLine: 30, endLine: 10 }],
+      })
+    ).toThrow(/line range/i);
+
+    const gObserved: FeatureGraph = {
+      ...base,
+      providers: ["runtime"],
+      edges: [
+        {
+          ...base.edges[1]!,
+          confidence: "observed",
+          evidence: [...base.edges[1]!.evidence],
+        },
+      ],
+    };
+    const merged = mergeFeatureGraphs([base, gObserved]);
+    const e2 = merged.edges.find((e) => e.id === "e2");
+    expect(e2?.confidence).toBe("observed");
+    expect(e2?.evidence).toHaveLength(1);
+
+    expect(() =>
+      mergeFeatureGraphs([base, { ...base, repository: "/repos/other-app" }])
+    ).toThrow(/repository mismatch/i);
+  });
 });

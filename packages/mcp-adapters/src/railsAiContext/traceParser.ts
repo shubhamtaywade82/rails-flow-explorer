@@ -9,13 +9,21 @@ import { RAILS_AI_CONTEXT_PROVIDER, makeRailsEdge } from "./edgeFactory.js";
 import { nodeIdentityFromPath, splitMarkdownSections } from "./naming.js";
 import type { ParseContext } from "./parser.js";
 
+function dedupeItems<T extends { id: string }>(items: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const item of items) {
+    if (!map.has(item.id)) map.set(item.id, item);
+  }
+  return [...map.values()];
+}
+
 function baseGraph(ctx: ParseContext, nodes: GraphNode[], edges: GraphEdge[]): FeatureGraph {
   return {
     repository: ctx.repository,
     revision: ctx.revision,
     query: ctx.query,
-    nodes,
-    edges,
+    nodes: dedupeItems(nodes),
+    edges: dedupeItems(edges),
     generatedAt: new Date().toISOString(),
     providers: [RAILS_AI_CONTEXT_PROVIDER],
   };
@@ -25,13 +33,13 @@ function baseGraph(ctx: ParseContext, nodes: GraphNode[], edges: GraphEdge[]): F
 export function parseDependencyGraphOutput(markdown: string, ctx: ParseContext): FeatureGraph {
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
-  const edgeRe = /^\s*([A-Z]\w*)\s*-->\|(belongs_to|has_many|has_one)\|\s*([A-Z]\w*)/gm;
+  const edgeRe = /^\s*([A-Z]\w*(?:::[A-Z]\w*)*)\s*-->\|(belongs_to|has_many|has_one)\|\s*([A-Z]\w*(?:::[A-Z]\w*)*)/gm;
   let match: RegExpExecArray | null;
 
   while ((match = edgeRe.exec(markdown)) !== null) {
     const [, sourceModel, assoc, targetModel] = match;
     if (!sourceModel || !assoc || !targetModel) continue;
-    const kind: EdgeKind = assoc === "belongs_to" ? "belongs_to" : "has_many";
+    const kind = assoc as EdgeKind;
     for (const modelName of [sourceModel, targetModel]) {
       nodes.push({
         id: `model:${modelName}`,

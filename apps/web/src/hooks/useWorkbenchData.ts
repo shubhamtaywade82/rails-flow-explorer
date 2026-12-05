@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import type { ExplorerMode, GraphNode } from "@rails-flow-explorer/graph-core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { EXPLORER_MODES, type ExplorerMode, type GraphNode } from "@rails-flow-explorer/graph-core";
 import {
   discoverRepos,
   fetchGraph,
@@ -13,6 +13,17 @@ import {
   type SourcePayload,
 } from "../api/client.js";
 import type { TraceEntry } from "../components/McpTraceConsole.js";
+
+function readInitialUrlState(): { repo?: string; query: string; mode: ExplorerMode; focus?: string } {
+  if (typeof window === "undefined") return { query: "secret", mode: "feature_flow" };
+  const params = new URLSearchParams(window.location.search);
+  const rawMode = params.get("mode");
+  const mode = EXPLORER_MODES.includes(rawMode as ExplorerMode) ? (rawMode as ExplorerMode) : "feature_flow";
+  const repo = params.get("repo")?.trim() || undefined;
+  const focus = params.get("focus")?.trim() || undefined;
+  const query = params.get("query")?.trim() || "secret";
+  return { query, mode, ...(repo ? { repo } : {}), ...(focus ? { focus } : {}) };
+}
 
 type TraceLogger = (source: string, action: string, detail: string) => void;
 
@@ -53,7 +64,7 @@ function useRepoDiscovery(setError: (msg: string | null) => void, addTrace: Trac
   return { scanRoot, setScanRoot, discoveredRepos, setDiscoveredRepos, scanning, handleScanRepos };
 }
 
-function useRepoRegistry(setError: (msg: string | null) => void, addTrace: TraceLogger) {
+function useRepoRegistry(setError: (msg: string | null) => void, addTrace: TraceLogger, preferredRepoId?: string) {
   const [repos, setRepos] = useState<RepoSummary[]>([]);
   const [selectedRepoId, setSelectedRepoId] = useState("");
   const [newRepoPath, setNewRepoPath] = useState("");
@@ -61,9 +72,13 @@ function useRepoRegistry(setError: (msg: string | null) => void, addTrace: Trace
 
   useEffect(() => {
     listRepos()
-      .then((items) => { setRepos(items); if (items[0]) setSelectedRepoId(items[0].id); })
+      .then((items) => {
+        setRepos(items);
+        const match = preferredRepoId ? items.find((r) => r.id === preferredRepoId) : undefined;
+        if (match ?? items[0]) setSelectedRepoId((match ?? items[0]!).id);
+      })
       .catch((err: Error) => setError(err.message));
-  }, [setError]);
+  }, [setError, preferredRepoId]);
 
   async function handleAddRepo(explicitPath?: string): Promise<boolean> {
     const target = (explicitPath ?? newRepoPath).trim();
@@ -86,17 +101,32 @@ function useRepoRegistry(setError: (msg: string | null) => void, addTrace: Trace
   return { repos, selectedRepoId, setSelectedRepoId, newRepoPath, setNewRepoPath, ...disc, handleAddRepo };
 }
 
+function isAbortError(err: unknown): boolean {
+  return err instanceof Error && err.name === "AbortError";
+}
+
 function useSourceState(selectedRepoId: string, selectedNode: GraphNode | null, addTrace: TraceLogger) {
   const [source, setSource] = useState<SourcePayload | null>(null);
   const [sourceError, setSourceError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const reqIdRef = useRef(0);
 
   async function loadSourceFile(file: string, startLine?: number, endLine?: number): Promise<void> {
     if (!selectedRepoId) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = ++reqIdRef.current;
     try {
-      setSource(await fetchSource(selectedRepoId, file, startLine, endLine));
+      const data = await fetchSource(selectedRepoId, file, {
+        ...(startLine ? { startLine } : {}), ...(endLine ? { endLine } : {}), signal: controller.signal,
+      });
+      if (reqId !== reqIdRef.current) return;
+      setSource(data);
       setSourceError(null);
       addTrace("tree-sitter", "source.read", file);
     } catch (err) {
+      if (isAbortError(err) || reqId !== reqIdRef.current) return;
       setSource(null);
       setSourceError(err instanceof Error ? err.message : "Failed to load source");
     }
@@ -105,6 +135,7 @@ function useSourceState(selectedRepoId: string, selectedNode: GraphNode | null, 
   useEffect(() => {
     if (!selectedRepoId || !selectedNode?.file) { setSource(null); setSourceError(null); return; }
     void loadSourceFile(selectedNode.file, selectedNode.startLine, selectedNode.endLine);
+    return () => abortRef.current?.abort();
   }, [selectedRepoId, selectedNode, addTrace]);
 
   return { source, sourceError, loadSourceFile };
@@ -136,48 +167,50 @@ function useReindexAction(
   return { reindexing, handleReindex };
 }
 
-function useGraphState(selectedRepoId: string, setError: (msg: string | null) => void, addTrace: TraceLogger) {
-  const [query, setQuery] = useState("secret");
-  const [mode, setMode] = useState<ExplorerMode>("feature_flow");
-  const [focusNodeId, setFocusNodeId] = useState<string | undefined>(undefined);
+interface GraphInit { query: string; mode: ExplorerMode; focus?: string }
+
+function useGraphState(selectedRepoId: string, setError: (msg: string | null) => void, addTrace: TraceLogger, initial: GraphInit) {
+  const [query, setQuery] = useState(initial.query);
+  const [mode, setMode] = useState<ExplorerMode>(initial.mode);
+  const [focusNodeId, setFocusNodeId] = useState<string | undefined>(initial.focus);
   const [payload, setPayload] = useState<GraphExplorePayload | null>(null);
   const [loading, setLoading] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const reqIdRef = useRef(0);
 
   async function loadGraph(refresh = false, nextQuery = query): Promise<void> {
     if (!selectedRepoId) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = ++reqIdRef.current;
     setLoading(true);
     setError(null);
     try {
       const cleanQuery = nextQuery.trim() || "routes";
-      const data = await fetchGraph({
-        repoId: selectedRepoId, query: cleanQuery, mode,
-        ...(focusNodeId ? { focus: focusNodeId } : {}), refresh,
-      });
+      const data = await fetchGraph({ repoId: selectedRepoId, query: cleanQuery, mode, signal: controller.signal, ...(focusNodeId ? { focus: focusNodeId } : {}), refresh });
+      if (reqId !== reqIdRef.current) return;
       setPayload(data);
-      const src = data.cached ? "cache" : (data.graph.providers[0] ?? "rails-mcp");
-      addTrace(src, "graph.query", `${mode} · ${cleanQuery} (${data.graph.nodes.length}n/${data.graph.edges.length}e)`);
+      addTrace(data.cached ? "cache" : (data.graph.providers[0] ?? "rails-mcp"), "graph.query", `${mode} · ${cleanQuery} (${data.graph.nodes.length}n/${data.graph.edges.length}e)`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load graph");
+      if (!isAbortError(err) && reqId === reqIdRef.current) setError(err instanceof Error ? err.message : "Failed to load graph");
     } finally {
-      setLoading(false);
+      if (reqId === reqIdRef.current) setLoading(false);
     }
   }
 
-  useEffect(() => { void loadGraph(false); }, [selectedRepoId, mode, focusNodeId]);
+  useEffect(() => { void loadGraph(false); return () => abortRef.current?.abort(); }, [selectedRepoId, mode, focusNodeId]);
   const { reindexing, handleReindex } = useReindexAction(selectedRepoId, loadGraph, setError, addTrace);
-
-  return {
-    query, setQuery, mode, setMode, focusNodeId, setFocusNodeId,
-    payload, loading, reindexing, loadGraph, handleReindex,
-  };
+  return { query, setQuery, mode, setMode, focusNodeId, setFocusNodeId, payload, loading, reindexing, loadGraph, handleReindex };
 }
 
 /** Manage workbench repository, graph exploration, source inspection, and trace state. */
 export function useWorkbenchData(selectedNode: GraphNode | null) {
+  const [initial] = useState(readInitialUrlState);
   const [error, setError] = useState<string | null>(null);
   const { traces, addTrace, clearTraces } = useTraceLog();
-  const repo = useRepoRegistry(setError, addTrace);
-  const graph = useGraphState(repo.selectedRepoId, setError, addTrace);
+  const repo = useRepoRegistry(setError, addTrace, initial.repo);
+  const graph = useGraphState(repo.selectedRepoId, setError, addTrace, initial);
   const src = useSourceState(repo.selectedRepoId, selectedNode, addTrace);
 
   return { ...repo, ...graph, ...src, error, setError, traces, clearTraces };

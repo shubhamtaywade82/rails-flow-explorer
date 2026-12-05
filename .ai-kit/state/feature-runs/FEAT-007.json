@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FEAT-007",
+  "createdAt": "2026-12-04T17:06:10.701Z",
+  "updatedAt": "2026-12-04T17:14:52.808Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-04T17:07:24.476Z",
+          "evidence": "exit=1 classification=assertion — OST… 325| expect(impact.unverifiedNotes.length).toBeGreaterThan(0); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/server",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/server",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-04T17:08:46.334Z",
+          "evidence": "exit=0 classification=none — -vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices 5193ms Test Files 2 passed (2) Tests 8 passed (8) Start at 22:38:37 Duration 6.03s (transform 268ms, setup 0ms, collect 1.04s, tests 5.84s, environment 0ms, prepare 171ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-04T17:08:53.455Z",
+          "evidence": "exit=0 classification=none — -vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices 5376ms Test Files 2 passed (2) Tests 8 passed (8) Start at 22:38:47 Duration 6.13s (transform 232ms, setup 0ms, collect 945ms, tests 6.08s, environment 0ms, prepare 157ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-04T17:10:16.434Z",
+          "evidence": "exit=1 classification=assertion — es/@modelcontextprotocol/sdk/src/shared/protocol.ts:1135:16 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-04T17:11:10.097Z",
+          "evidence": "exit=0 classification=none —  (1 test) 311ms ✓ @rails-flow-explorer/mcp-server > exposes all 10 read-only rfe_* tools over MCP and enforces bounds 310ms Test Files 1 passed (1) Tests 1 passed (1) Start at 22:41:09 Duration 913ms (transform 142ms, setup 0ms, collect 337ms, tests 311ms, environment 0ms, prepare 73ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-04T17:11:12.065Z",
+          "evidence": "exit=0 classification=none — 2.7 /home/nemesis/projects/developer-tools/rails-flow-explorer/packages/mcp-server ✓ test/mcp-server.test.ts (1 test) 278ms Test Files 1 passed (1) Tests 1 passed (1) Start at 22:41:10 Duration 943ms (transform 149ms, setup 0ms, collect 356ms, tests 278ms, environment 0ms, prepare 84ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-server",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-003": {
+      "taskId": "TASK-003",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-04T17:11:46.078Z",
+          "evidence": "exit=1 classification=discovery — . apps/web test: Failed [ELIFECYCLE] Command failed with signal SIGTERM. $ pnpm -r test Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/core-services [ELIFECYCLE] Test failed. See above for more details.",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "test"
+            ],
+            "classification": "discovery",
+            "reason": "test runner found no tests to execute"
+          }
+        },
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-04T17:12:15.170Z",
+          "evidence": "exit=1 classification=assertion — ore details. apps/server test: Failed [ELIFECYCLE] Command failed with signal SIGTERM. $ pnpm -r test Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web [ELIFECYCLE] Test failed. See above for more details.",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-04T17:14:08.500Z",
+          "evidence": "exit=0 classification=none — r test: apps/server test: Test Files 2 passed (2) apps/server test: Tests 8 passed (8) apps/server test: Start at 22:44:01 apps/server test: Duration 6.62s (transform 362ms, setup 0ms, collect 1.34s, tests 6.22s, environment 0ms, prepare 219ms) apps/server test: apps/server test: Done $ pnpm -r test",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-04T17:14:52.807Z",
+          "evidence": "exit=0 classification=none — r test: apps/server test: Test Files 2 passed (2) apps/server test: Tests 8 passed (8) apps/server test: Start at 22:44:46 apps/server test: Duration 6.40s (transform 321ms, setup 0ms, collect 1.20s, tests 6.18s, environment 1ms, prepare 199ms) apps/server test: apps/server test: Done $ pnpm -r test",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

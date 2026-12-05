@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-006",
+  "title": "Parser Fidelity, Graph Integrity, MCP Reliability, and Race Guards",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Add has_one edge kind, Zod superRefine integrity checks, and evidence/confidence merge rules",
+      "description": "Enforce unique node/edge IDs, endpoint existence, and line-range invariants in FeatureGraphSchema; deduplicate evidence and apply confidence precedence in mergeFeatureGraphs.",
+      "acceptanceCriteria": ["ACC-001"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/graph-core/src/schema.ts",
+        "packages/graph-core/src/traversal.ts",
+        "packages/graph-core/test/graph-core.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/graph-core", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Parse has_one, namespaced constants, callbacks, and handle MCP isError/timeouts",
+      "description": "Preserve has_one, namespaced constants, and Callbacks in railsAiContext parsers, enforce endpoint nodes, handle isError and per-tool timeouts in mcpClient, and tolerate secondary tool failures cleanly.",
+      "acceptanceCriteria": ["ACC-002"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-adapters/src/mcpClient.ts",
+        "packages/mcp-adapters/src/railsAiContext/adapter.ts",
+        "packages/mcp-adapters/src/railsAiContext/parser.ts",
+        "packages/mcp-adapters/src/railsAiContext/traceParser.ts",
+        "packages/mcp-adapters/test/parser.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-adapters", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Add AbortController cancellation and request-generation guards in web client and hook",
+      "description": "Pass AbortSignal through client API helpers and discard superseded graph/source fetches via request counters and AbortController in useWorkbenchData.",
+      "acceptanceCriteria": ["ACC-003"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "apps/web/src/api/client.ts",
+        "apps/web/src/hooks/useWorkbenchData.ts",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Parsers and adapters consume has_one and FeatureGraphSchema invariants from graph-core" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Full test verification runs after mcp-adapters updates" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003"]]
+}

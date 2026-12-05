@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-007",
+  "title": "Rails Flow Explorer MCP Server (rfe-mcp) and Shared Core Services",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Extract shared @rails-flow-explorer/core-services package",
+      "description": "Move CacheStore, RepoService, repoScanner, and sourceReader into packages/core-services with changed-file impact calculation and re-export them from apps/server.",
+      "acceptanceCriteria": ["ACC-001"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core-services/package.json",
+        "packages/core-services/tsconfig.json",
+        "packages/core-services/src/index.ts",
+        "packages/core-services/test/core-services.test.ts",
+        "apps/server/package.json",
+        "apps/server/src/services/cacheStore.ts",
+        "apps/server/src/services/repoService.ts",
+        "apps/server/src/services/repoScanner.ts",
+        "apps/server/src/services/sourceReader.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Build @rails-flow-explorer/mcp-server with 10 rfe_* tools and rfe-mcp CLI",
+      "description": "Implement McpServer registering all 10 bounded read-only rfe_* tools and rfe-mcp stdio CLI entrypoint, verified via MCP client/server linked transport tests.",
+      "acceptanceCriteria": ["ACC-002"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-server/package.json",
+        "packages/mcp-server/tsconfig.json",
+        "packages/mcp-server/src/index.ts",
+        "packages/mcp-server/src/server.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/src/cli.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-server", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Hydrate web workbench state from URL deep-link query parameters",
+      "description": "Support ?repo, ?query, ?focus, and ?mode URL query parameters on initial load in useWorkbenchData with React Testing Library coverage.",
+      "acceptanceCriteria": ["ACC-003"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "apps/web/src/hooks/useWorkbenchData.ts",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "mcp-server consumes RepoService, CacheStore, and sourceReader from core-services" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Web deep-link params align with uiUrl emitted by mcp-server" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003"]]
+}

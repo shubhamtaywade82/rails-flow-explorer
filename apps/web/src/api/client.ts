@@ -103,23 +103,29 @@ export async function fetchGraph(params: {
   mode: ExplorerMode;
   focus?: string;
   refresh?: boolean;
+  signal?: AbortSignal;
 }): Promise<GraphExplorePayload> {
   const search = new URLSearchParams({ q: params.query, mode: params.mode });
   if (params.focus) search.set("focus", params.focus);
   if (params.refresh) search.set("refresh", "1");
-  return fetchJson<GraphExplorePayload>(`/api/repos/${params.repoId}/graph?${search.toString()}`);
+  return fetchJson<GraphExplorePayload>(
+    `/api/repos/${params.repoId}/graph?${search.toString()}`,
+    params.signal ? { signal: params.signal } : undefined
+  );
 }
 
 export async function fetchSource(
   repoId: string,
   file: string,
-  startLine?: number,
-  endLine?: number
+  options?: { startLine?: number; endLine?: number; signal?: AbortSignal }
 ): Promise<SourcePayload> {
   const search = new URLSearchParams({ file });
-  if (startLine) search.set("startLine", String(startLine));
-  if (endLine) search.set("endLine", String(endLine));
-  return fetchJson<SourcePayload>(`/api/repos/${repoId}/source?${search.toString()}`);
+  if (options?.startLine) search.set("startLine", String(options.startLine));
+  if (options?.endLine) search.set("endLine", String(options.endLine));
+  return fetchJson<SourcePayload>(
+    `/api/repos/${repoId}/source?${search.toString()}`,
+    options?.signal ? { signal: options.signal } : undefined
+  );
 }
 
 export async function findShortestPathApi(params: {

@@ -31,22 +31,19 @@ export async function exploreRailsFeature(options: QueryOptions): Promise<Featur
   };
 
   try {
-    const [featureMd, depsMd, jobsMd, traceMd] = await Promise.all([
-      caller.callTool("rails_analyze_feature", { feature: options.query }),
+    const featureMd = await caller.callTool("rails_analyze_feature", { feature: options.query });
+    const secondary = await Promise.allSettled([
       caller.callTool("rails_dependency_graph", {}),
       caller.callTool("rails_get_job_pattern", { detail: "full" }),
-      caller.callTool("rails_search_code", {
-        pattern: options.query,
-        match_type: "trace",
-      }),
+      caller.callTool("rails_search_code", { pattern: options.query, match_type: "trace" }),
     ]);
 
-    return mergeFeatureGraphs([
-      parseAnalyzeFeatureOutput(featureMd, ctx),
-      parseDependencyGraphOutput(depsMd, ctx),
-      parseJobPatternOutput(jobsMd, ctx),
-      parseTraceOutput(traceMd, options.query, ctx),
-    ]);
+    const graphs: FeatureGraph[] = [parseAnalyzeFeatureOutput(featureMd, ctx)];
+    const [depsRes, jobsRes, traceRes] = secondary;
+    if (depsRes?.status === "fulfilled") graphs.push(parseDependencyGraphOutput(depsRes.value, ctx));
+    if (jobsRes?.status === "fulfilled") graphs.push(parseJobPatternOutput(jobsRes.value, ctx));
+    if (traceRes?.status === "fulfilled") graphs.push(parseTraceOutput(traceRes.value, options.query, ctx));
+    return mergeFeatureGraphs(graphs);
   } finally {
     if (ownCaller) await ownCaller.close();
   }

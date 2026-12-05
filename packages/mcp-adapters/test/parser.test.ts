@@ -1,3 +1,4 @@
+import { FeatureGraphSchema } from "@rails-flow-explorer/graph-core";
 import { describe, expect, it } from "vitest";
 import {
   buildSanitizedEnv,
@@ -192,5 +193,43 @@ describe("rails-ai-context parsers", () => {
     expect(graph.nodes.length).toBeGreaterThan(6);
     expect(graph.edges.length).toBeGreaterThan(5);
     expect(graph.providers).toEqual(["rails-ai-context"]);
+  });
+
+  it("parses callbacks, namespaced has_one associations, and preserves schema integrity", () => {
+    const featureGraph = parseAnalyzeFeatureOutput(SAMPLE_ANALYZE_FEATURE, CTX);
+    expect(() => FeatureGraphSchema.parse(featureGraph)).not.toThrow();
+    expect(featureGraph.nodes.some((n) => n.kind === "callback" && n.label.includes("before_validation"))).toBe(true);
+
+    const namespacedDeps = parseDependencyGraphOutput(
+      "```mermaid\ngraph LR\n  Billing::Invoice -->|has_one| Billing::LineItem\n  Billing::Invoice -->|belongs_to| Account\n```",
+      CTX
+    );
+    expect(() => FeatureGraphSchema.parse(namespacedDeps)).not.toThrow();
+    expect(
+      namespacedDeps.edges.some(
+        (e) => e.source === "model:Billing::Invoice" && e.target === "model:Billing::LineItem" && e.kind === "has_one"
+      )
+    ).toBe(true);
+  });
+
+  it("tolerates optional secondary MCP tool failure while rejecting failed required feature analysis", async () => {
+    const partialCaller: McpCaller = {
+      async callTool(name) {
+        if (name === "rails_analyze_feature") return SAMPLE_ANALYZE_FEATURE;
+        throw new Error(`Secondary tool ${name} failed`);
+      },
+      async listTools() { return ["rails_analyze_feature"]; },
+      async close() {},
+    };
+    const partial = await exploreRailsFeature({ ...CTX, caller: partialCaller });
+    expect(() => FeatureGraphSchema.parse(partial)).not.toThrow();
+    expect(partial.nodes.length).toBeGreaterThan(0);
+
+    const brokenPrimary: McpCaller = {
+      async callTool() { throw new Error("Primary tool error"); },
+      async listTools() { return []; },
+      async close() {},
+    };
+    await expect(exploreRailsFeature({ ...CTX, caller: brokenPrimary })).rejects.toThrow(/Primary tool error/);
   });
 });

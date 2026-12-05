@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.0.0",
+    "@rails-flow-explorer/core-services": "workspace:*",
     "@rails-flow-explorer/graph-core": "workspace:*",
     "@rails-flow-explorer/mcp-adapters": "workspace:*",
     "fastify": "^5.2.2",

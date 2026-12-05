@@ -73,7 +73,16 @@ function parseRoutesSection(body: string, nodes: GraphNode[], edges: GraphEdge[]
     const [, verb, path, target] = match;
     if (!verb || !path || !target) continue;
     const routeId = `route:${verb}:${path}`;
-    const controllerId = `controller:${controllerNameFromRoute(target)}`;
+    const controllerName = controllerNameFromRoute(target);
+    const controllerId = `controller:${controllerName}`;
+    nodes.push({
+      id: controllerId,
+      kind: "controller",
+      label: controllerName,
+      file: fileFromClassName("controller", controllerName),
+      metadata: {},
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "rails_metadata", file: "config/routes.rb", description: `Route target ${target}` }],
+    });
     nodes.push({
       id: routeId,
       kind: "route",
@@ -147,6 +156,43 @@ function parseTestsSection(body: string, nodes: GraphNode[], edges: GraphEdge[])
   }
 }
 
+function parseCallbacksSection(body: string, nodes: GraphNode[], edges: GraphEdge[]): void {
+  const cbRe = /^-\s*([A-Z]\w*(?:::[A-Z]\w*)*)\s*:\s*(\w+)(?:\s*\[([^\]]+)\])?/gm;
+  let match: RegExpExecArray | null;
+  while ((match = cbRe.exec(body)) !== null) {
+    const [, owner, hook, mode] = match;
+    if (!owner || !hook) continue;
+    const ownerId = owner.endsWith("Controller") ? `controller:${owner}` : `model:${owner}`;
+    const cbId = `callback:${owner}:${hook}`;
+    const ownerFile = fileFromClassName(owner.endsWith("Controller") ? "controller" : "model", owner);
+    nodes.push({
+      id: ownerId,
+      kind: owner.endsWith("Controller") ? "controller" : "model",
+      label: owner,
+      file: ownerFile,
+      metadata: {},
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "rails_metadata", file: ownerFile, description: `Owner ${owner}` }],
+    });
+    nodes.push({
+      id: cbId,
+      kind: "callback",
+      label: `${owner}#${hook}`,
+      file: ownerFile,
+      metadata: mode ? { mode } : {},
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "rails_metadata", file: ownerFile, description: `Callback ${hook}` }],
+    });
+    edges.push(makeRailsEdge({ source: ownerId, target: cbId, kind: "calls", confidence: "inferred", description: `${owner} triggers ${hook}` }));
+  }
+}
+
+function dedupeById<T extends { id: string }>(items: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const item of items) {
+    if (!map.has(item.id)) map.set(item.id, item);
+  }
+  return [...map.values()];
+}
+
 /** Parse rails_analyze_feature Markdown output into a normalized FeatureGraph. */
 export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): FeatureGraph {
   const sections = splitMarkdownSections(markdown);
@@ -157,14 +203,15 @@ export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): 
   parseControllersSection(sections.get("Controllers") ?? "", nodes);
   parseRoutesSection(sections.get("Routes") ?? "", nodes, edges);
   parseServicesSection(sections.get("Services") ?? "", nodes, edges);
+  parseCallbacksSection(sections.get("Callbacks") ?? "", nodes, edges);
   parseTestsSection(sections.get("Tests") ?? "", nodes, edges);
 
   return {
     repository: ctx.repository,
     revision: ctx.revision,
     query: ctx.query,
-    nodes,
-    edges,
+    nodes: dedupeById(nodes),
+    edges: dedupeById(edges),
     generatedAt: new Date().toISOString(),
     providers: [RAILS_AI_CONTEXT_PROVIDER],
   };
