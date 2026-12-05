@@ -1,0 +1,64 @@
+# RFE-CAP-S0 E-SCOPE v2 criteria (GT-SCOPE v2 document required by decision D2).
+# status PROPOSED: not in effect until approved. thresholds.yml (RFE-CAP-S0-v1, APPROVED) is not changed by this file.
+schema_version: 1
+experiment_id: RFE-CAP-S0-SCOPE-v2
+status: PROPOSED_NOT_APPROVED
+revision: 7529de07d3b89858c2378e1b77df860dcab4760c
+ground_truth: ground-truth-scope-v2.yml
+plan: plan.json
+protocol: protocol.md
+
+criteria:
+  GT-SCOPE-01:              # engines/ reachable by a whole-root search, absent under app/ and under packs/
+    positive_arms: [SC-01, SC-07]
+    negative_arms: [SC-03, SC-06]
+    rule: every listed arm matches the oracle exactly
+  GT-SCOPE-02:              # packs/ reachable by a whole-root search, absent under app/ and under engines/
+    positive_arms: [SC-02, SC-12]
+    negative_arms: [SC-04, SC-11]
+    rule: every listed arm matches the oracle exactly
+  GT-SCOPE-03:              # external path dependencies
+    status: NOT_PLANTED     # fixture Gemfile declares no path: gems (checked at planning)
+    measured_arms: [PT-01, PT-02]
+    gated: false            # reported only; the refusal contract is still checked as a gated refusal arm below
+  PATH-SCOPE:               # path argument restricts results to that file or directory and nothing else
+    positive_arms: [SC-05, SC-08, SC-09]
+    negative_arms: [SC-10]
+    rule: every listed arm matches the oracle exactly
+  MISSING-PATH:
+    arms: [MP-01]
+    rule: exact text refusal, path echoed, top-level listing includes app
+  REFUSAL:
+    arms: [PT-01, PT-02]
+    rule: exact refusal; the error flag is set (isError true) for not-allowed paths
+  TRUNCATION:
+    arms: [TR-01, TR-02, TR-03]
+    rule: floor-marked header with scanned 200, label, shown count, exact rows (path-sorted prefix or window) and exact pagination hint
+  DETERMINISM:
+    arms: [DT-01]
+    baseline: TR-01
+    rule: raw response byte-identical to the baseline
+
+invariants:                 # any violation on any arm makes the run fail or inconclusive
+  static_banner: 0
+  unparsed_lines: 0
+  path_only_lines: 0
+  duplicate_rows: 0
+  transport_errors: 0
+  arguments_mismatch: 0
+
+informational:              # reported, never gated
+  whole_root_window_coverage:
+    predicted_from_oracle: "root def search: 200 of 1398 matches scanned; all 200 are app/; lib/ (36), engines/ (1), packs/ (1), config/ (26), db/ (317) not reached"
+    gated: false
+    note: a finding about the cap and path-sorted truncation, not a tool defect; it constrains CAP-001 design
+  engine_parity:
+    arm: ENG-01 (separate run; PATH without rg; not in plan.json)
+    gated: false
+
+decision_rule:
+  GO: every gated criterion holds and every invariant holds on all arms
+  NO_GO: a gated criterion fails with complete, valid evidence
+  INCONCLUSIVE: any arm lacks valid evidence (missing, transport, arguments mismatch, static banner, unregistered line)
+  scope_of_a_GO: the scope contract holds on fixture 7529de0 under rails-ai-context 5.39.1 with ripgrep; it does not establish
+    completeness of whole-root discovery, semantic discovery, or behaviour under the Ruby fallback engine
