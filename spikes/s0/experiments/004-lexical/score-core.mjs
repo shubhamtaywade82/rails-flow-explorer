@@ -1,4 +1,4 @@
-// E-LEX pure scoring, protocol v1.1 sections 4 to 6. No file, process or network access.
+// E-LEX pure scoring, protocol v1.2 sections 4 to 6. No file, process or network access.
 import { createHash } from 'node:crypto';
 import { TARGETS, candidateList, gate, isTruncated, parseResponse, provenance, roundRobin } from './lib-lexical.mjs';
 
@@ -20,6 +20,7 @@ export function classify(step, record) {
 }
 
 // Section 6.3: the first ok attempt in run order is scored. Later attempts are retries and stay in the evidence.
+// Section 6.2: the response is parsed against this step's own requested pattern.
 export function scoreStep(step, attempts) {
   const base = {
     seq: step.seq,
@@ -30,9 +31,9 @@ export function scoreStep(step, attempts) {
   };
   const ok = attempts.find((a) => a.status === 'ok');
   if (!ok) {
-    return { ...base, status: 'error', count: null, truncated: false, list: [], excluded: 0, static_banner: false, unparsed_lines: 0, shape_error: null };
+    return { ...base, status: 'error', count: null, empty_result: false, truncated: false, list: [], excluded: 0, static_banner: false, unparsed_lines: 0, shape_error: null };
   }
-  const parsed = parseResponse(ok.text);
+  const parsed = parseResponse(ok.text, step.arguments?.pattern);
   const { list, excluded } = candidateList(parsed.hits);
   return {
     ...base,
@@ -40,6 +41,7 @@ export function scoreStep(step, attempts) {
     raw_bytes: Buffer.byteLength(ok.text),
     raw_sha256: sha256(ok.text),
     count: parsed.count,
+    empty_result: parsed.empties > 0 || parsed.count?.total === 0,
     truncated: isTruncated(parsed.count),
     hit_lines: parsed.hits.length,
     path_only_lines: parsed.hits.filter((h) => h.kind === 'path_only').length,

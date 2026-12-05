@@ -1,19 +1,22 @@
 #!/usr/bin/env node
-// E-LEX scorer, protocol v1.1. Reads raw records from git-ignored run directories and writes structured evidence only:
+// E-LEX scorer, protocol v1.2. Reads raw records from git-ignored run directories and writes structured evidence only:
 // paths, lines, counts, booleans and hashes. No response text is written.
 // Usage: node score-lexical.mjs --plan <plan.json> --manifest <expected-results.yml> --fixture <worktree>
 //          --out <evidence.json> --run <dir> [--run <retry-dir>]
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  GATE_MIN_FOUND, MANIFEST_SHA256, REVISION, TARGET_COUNT, TARGETS, TOP_N, fixturePasses, fixtureState,
+  GATE_MIN_FOUND, MANIFEST_SHA256, PROTOCOL_VERSION, REVISION, TARGET_COUNT, TARGETS, TOP_N, fixturePasses, fixtureState,
 } from './lib-lexical.mjs';
 import { classify, decide, scoreQuery, scoreStep, scoreTargets } from './score-core.mjs';
 
+const HERE = dirname(fileURLToPath(import.meta.url));
+const CODE_FILES = ['lib-lexical.mjs', 'score-core.mjs', 'score-lexical.mjs'];
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+const codeHashes = () => Object.fromEntries(CODE_FILES.map((f) => [f, sha256(readFileSync(join(HERE, f), 'utf8'))]));
 
 function parseArgs(argv) {
   const opts = { runs: [] };
@@ -79,8 +82,9 @@ function buildEvidence(ctx) {
   return {
     experiment: '004-lexical',
     stage: 'E-LEX',
-    protocol: 'v1.1 (APPROVED)',
+    protocol: `${PROTOCOL_VERSION} (APPROVED)`,
     fixture_commit_sha: REVISION,
+    code_sha256: codeHashes(),
     plan_sha256: sha256(planText),
     manifest_sha256: sha256(manifestText),
     runs: opts.runs.map((r) => r.split('/').pop()),
