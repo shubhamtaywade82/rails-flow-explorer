@@ -41,7 +41,8 @@ if (isMain) {
   const runStatus = JSON.parse(readFileSync(resolve(rawDir, 'run-status-v221.json'), 'utf8'));
   const recordList = loadRecordList(rawDir);
   const scored = scoreRunV221({ plan, recordList, truth, runStatus });
-  const evidence = buildEvidenceV22({ plan, truth, planText, truthText, probePlanText, records: recordsByName(recordList), runStatus, scored, rawDirName: opt('raw-name') });
+  const rawName = process.argv.includes('--raw-name') ? opt('raw-name') : rawDir.split('/').pop();
+  const evidence = buildEvidenceV22({ plan, truth, planText, truthText, probePlanText, records: recordsByName(recordList), runStatus, scored, rawDirName: rawName });
   evidence.protocol = 'v2.2.1';
   evidence.consistency_problems = scored.consistency_problems ?? [];
   writeFileSync(opt('out'), `${JSON.stringify(evidence, null, 2)}\n`);

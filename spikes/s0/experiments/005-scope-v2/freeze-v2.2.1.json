@@ -1,12 +1,12 @@
 {
   "experiment": "005-scope-v2",
   "protocol": "v2.2.1",
-  "revision": 2,
+  "revision": 3,
   "supersedes": {
-    "revision": 1,
-    "commit": "65bf8aa"
+    "revision": 2,
+    "commit": "ad86dfa"
   },
-  "revision_reason": "The review asked that the consistency validator verify call identity and arguments, not only the number of calls. Revision 2 checks every position of the record list against the plan (name, seq and arguments), reads the records in seq order without a name-keyed map that could hide a duplicate, and adds regression tests for a duplicated request with a missing one, a correct name with wrong arguments, and a sequence gap. Revision 1's runner and tier rules are unchanged.",
+  "revision_reason": "Revision 3 fixes a wrapper defect found by the local end-to-end check: the raw-directory label was required. It is now optional and defaults to the raw directory name. It also adds e2e-cli-check-v221.mjs. The runner and the scorer are unchanged from revision 2.",
   "status": "FROZEN_FOR_REVIEW",
   "approved_for_upstream_run": false,
   "note": "Corrective harness release. No upstream run is authorised by this freeze.",
@@ -33,8 +33,9 @@
     "spikes/s0/experiments/005-scope-v2/runner-logic-v221.mjs": "7eeffa34dca884c0704aa0c070f306be2ef3d2458987c28115f0665796d1b167",
     "spikes/s0/experiments/005-scope-v2/score-scope-v221.mjs": "bcf3a31f135cf7891367e5546d61bbe8cc9820079c720f9b69f0b2992b4b6c87",
     "spikes/s0/experiments/005-scope-v2/run-scope-v221.mjs": "b6cd38180fcc350a91402647560928718ff57f3b0c7ce12a92db4e5fa2f13005",
-    "spikes/s0/experiments/005-scope-v2/run-score-scope-v221.mjs": "3bb16cdd4c5463c7058351e29c9760c82c6320a9f3b33ee4194dde6b62e9d339",
-    "spikes/s0/experiments/005-scope-v2/test-scope-v221.mjs": "4a5562ea641d052f0e8c596d2ad3852ca8bf5567988b61cfd407ab0372a491f0"
+    "spikes/s0/experiments/005-scope-v2/run-score-scope-v221.mjs": "d5c9b88817fc646b09c547a1f18eddf3f26796a0a0321c0e5b1d26f04cd028e8",
+    "spikes/s0/experiments/005-scope-v2/test-scope-v221.mjs": "4a5562ea641d052f0e8c596d2ad3852ca8bf5567988b61cfd407ab0372a491f0",
+    "spikes/s0/experiments/005-scope-v2/e2e-cli-check-v221.mjs": "7516c4a73214d990109f6d521d5bb10566ae6ea234af85b34c74014dae8eb66d"
   },
   "run2_evidence": {
     "path": "spikes/s0/captures/007-scope-v2-run2.json",
@@ -63,5 +64,41 @@
   },
   "upstream_search_calls_made_under_v221": 0,
   "upstream_non_search_calls_made_under_v221": 2,
-  "upstream_non_search_note": "tier probe in the local preflight-only validations (revision 1 and revision 2)"
+  "upstream_non_search_note": "tier probe in the local preflight-only validations (revision 1 and revision 2)",
+  "local_e2e_check": {
+    "script": "spikes/s0/experiments/005-scope-v2/e2e-cli-check-v221.mjs",
+    "pass": true,
+    "summary": {
+      "clean": {
+        "protocol": "v2.2.1",
+        "result": "GO",
+        "stop": null,
+        "consistency_problems": [],
+        "calls_made": 19,
+        "arms": 19
+      },
+      "missing_request": {
+        "protocol": "v2.2.1",
+        "result": "INCONCLUSIVE",
+        "stop": "consistency_failed",
+        "consistency_problems": [
+          "calls_made 19 differs from the raw records (18)",
+          "partial run with no runner stop"
+        ],
+        "calls_made": 19,
+        "arms": 19
+      },
+      "duplicate_and_missing": {
+        "protocol": "v2.2.1",
+        "result": "INCONCLUSIVE",
+        "stop": "consistency_failed",
+        "consistency_problems": [
+          "position 8 is SC-07, planned SC-08"
+        ],
+        "calls_made": 19,
+        "arms": 19
+      }
+    },
+    "note": "fake server, no upstream call"
+  }
 }
