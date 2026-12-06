@@ -234,6 +234,31 @@ describe("rails-ai-context parsers", () => {
   });
 });
 
+describe("test linkage for Minitest and RSpec", () => {
+  it("links a Minitest file to the controller it names, and an RSpec file to its service", () => {
+    const markdown = [
+      "# Feature Analysis: expense",
+      "",
+      "## Controllers (1)",
+      "### Api::V1::ExpensesController",
+      "- **Actions:** index, create",
+      "",
+      "## Services (1)",
+      "- `app/services/secrets/write_version.rb` (40 lines)",
+      "",
+      "## Tests (2)",
+      "- `test/controllers/api/v1/expenses_controller_test.rb` (3 references)",
+      "- `spec/services/secrets/write_version_spec.rb` (1 reference)",
+      "",
+    ].join("\n");
+    const graph = parseAnalyzeFeatureOutput(markdown, CTX);
+    const linked = (source: string, target: string) =>
+      graph.edges.some((e) => e.kind === "tested_by" && e.source === source && e.target === target);
+    expect(linked("controller:Api::V1::ExpensesController", "test:test/controllers/api/v1/expenses_controller_test.rb")).toBe(true);
+    expect(linked("service:Secrets::WriteVersion", "test:spec/services/secrets/write_version_spec.rb")).toBe(true);
+  });
+});
+
 describe("analysis provenance", () => {
   it("records a static-analysis notice when rails-ai-context could not boot the application", () => {
     const markdown = `${SAMPLE_ANALYZE_FEATURE}\n---\n_[STATIC] App boot failed (Bundler::GemNotFound: Could not find 136 gems). Serving static analysis._\n`;

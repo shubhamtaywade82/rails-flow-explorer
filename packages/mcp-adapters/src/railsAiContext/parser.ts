@@ -126,13 +126,22 @@ function parseServicesSection(body: string, nodes: GraphNode[], edges: GraphEdge
   }
 }
 
+/**
+ * The class a test file is named for: its basename without the RSpec or Minitest suffix. A match on
+ * the last constant of a label wins; a substring match is only the fallback. Minitest files live under
+ * test/ and are named like expenses_controller_test.rb, so the directory is not part of the name.
+ */
 function findMatchingSubject(testFile: string, nodes: GraphNode[]): GraphNode | undefined {
-  const base = testFile
-    .replace(/^spec\/(models|requests|services|jobs|controllers)\//, "")
-    .replace(/_spec\.rb$/, "")
-    .replace(/_/g, "")
+  const base = (testFile.split("/").pop() ?? testFile)
+    .replace(/_(spec|test)\.rb$/, "")
+    .replace(/[_\s]/g, "")
     .toLowerCase();
-  return nodes.find((n) => n.kind !== "test" && n.label.replace(/[:_\s]/g, "").toLowerCase().includes(base));
+  const subjects = nodes.filter((n) => n.kind !== "test");
+  const lastConstant = (label: string): string => (label.split("::").pop() ?? label).replace(/[_\s]/g, "").toLowerCase();
+  return (
+    subjects.find((n) => lastConstant(n.label) === base) ??
+    subjects.find((n) => n.label.replace(/[:_\s]/g, "").toLowerCase().includes(base))
+  );
 }
 
 function parseTestsSection(body: string, nodes: GraphNode[], edges: GraphEdge[]): void {
