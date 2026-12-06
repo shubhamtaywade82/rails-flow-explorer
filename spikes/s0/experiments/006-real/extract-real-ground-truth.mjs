@@ -10,55 +10,11 @@ import { resolve } from 'node:path';
 
 export function deriveGroundTruth(bytes) {
   const buffer = Buffer.from(bytes);
-  const lines = buffer.toString('utf8').split('\n');
-  const start = lines.findIndex((l) => l === 'real_application_queries:');
-  if (start < 0) throw new Error('real_application_queries not found');
-  let end = lines.length;
-  for (let i = start + 1; i < lines.length; i += 1) {
-    if (/^[a-z_]+:/.test(lines[i])) { end = i; break; }
-  }
-  const block = lines.slice(start + 1, end);
-
-  const queries = [];
-  let current = null;
-  let inExpected = false;
-  for (const raw of block) {
-    const line = raw.replace(/\s+$/, '');
-    if (line === '' || line.trimStart().startsWith('#')) continue;
-    let m;
-    if ((m = line.match(/^  - id: (REAL-\d{2})$/))) {
-      current = { id: m[1], capability: null, terms: null, expected_implementations: [], rationale: null };
-      queries.push(current);
-      inExpected = false;
-    } else if ((m = line.match(/^    capability: (.+)$/))) {
-      current.capability = m[1];
-    } else if ((m = line.match(/^    terms: \[(.+)\]$/))) {
-      current.terms = m[1].split(', ');
-      inExpected = false;
-    } else if (line === '    expected_implementations:') {
-      inExpected = true;
-    } else if (inExpected && (m = line.match(/^      - (\S+\.rb)$/))) {
-      current.expected_implementations.push(m[1]);
-    } else if ((m = line.match(/^    rationale: (.+)$/))) {
-      current.rationale = m[1];
-      inExpected = false;
-    } else {
-      throw new Error(`unexpected line in real_application_queries: ${JSON.stringify(line)}`);
-    }
-  }
-
+  const queries = parseQueries(buffer.toString('utf8').split('\n'));
   const pairs = queries.reduce((n, q) => n + q.expected_implementations.length, 0);
   const unique = new Set(queries.flatMap((q) => q.expected_implementations)).size;
-  const checks = {
-    query_count: queries.length === 5,
-    pair_count_31: pairs === 31,
-    unique_files_29: unique === 29,
-    ids_in_order: queries.map((q) => q.id).join(',') === 'REAL-01,REAL-02,REAL-03,REAL-04,REAL-05',
-    every_query_has_terms: queries.every((q) => Array.isArray(q.terms) && q.terms.length > 0),
-    per_query_counts: queries.map((q) => q.expected_implementations.length).join(',') === '9,7,3,4,8',
-  };
+  const checks = structuralChecks(queries, pairs, unique);
   if (!Object.values(checks).every(Boolean)) throw new Error(`structural checks failed: ${JSON.stringify(checks)}`);
-
   return {
     schema: 'real-ground-truth-derived-v1',
     source: 'spikes/s0/ground-truth/expected-results.yml',
@@ -68,6 +24,61 @@ export function deriveGroundTruth(bytes) {
     unique_file_count: unique,
     checks,
     queries,
+  };
+}
+
+// The lines of the real_application_queries block: from its header to the next top-level key.
+function queryBlock(lines) {
+  const start = lines.findIndex((l) => l === 'real_application_queries:');
+  if (start < 0) throw new Error('real_application_queries not found');
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (/^[a-z_]+:/.test(lines[i])) { end = i; break; }
+  }
+  return lines.slice(start + 1, end);
+}
+
+// Parses the block strictly: every line must match a registered form, or the parse throws.
+function parseQueries(lines) {
+  const queries = [];
+  let current = null;
+  let inExpected = false;
+  for (const raw of queryBlock(lines)) {
+    const line = raw.replace(/\s+$/, '');
+    if (line === '' || line.trimStart().startsWith('#')) continue;
+    let m;
+    if ((m = line.match(/^ {2}- id: (REAL-\d{2})$/))) {
+      current = { id: m[1], capability: null, terms: null, expected_implementations: [], rationale: null };
+      queries.push(current);
+      inExpected = false;
+    } else if ((m = line.match(/^ {4}capability: (.+)$/))) {
+      current.capability = m[1];
+    } else if ((m = line.match(/^ {4}terms: \[(.+)\]$/))) {
+      current.terms = m[1].split(', ');
+      inExpected = false;
+    } else if (line === '    expected_implementations:') {
+      inExpected = true;
+    } else if (inExpected && (m = line.match(/^ {6}- (\S+\.rb)$/))) {
+      current.expected_implementations.push(m[1]);
+    } else if ((m = line.match(/^ {4}rationale: (.+)$/))) {
+      current.rationale = m[1];
+      inExpected = false;
+    } else {
+      throw new Error(`unexpected line in real_application_queries: ${JSON.stringify(line)}`);
+    }
+  }
+  return queries;
+}
+
+// The structural checks the derivation must satisfy: the counts, the identifiers, the terms, and the per-query pair counts.
+function structuralChecks(queries, pairs, unique) {
+  return {
+    query_count: queries.length === 5,
+    pair_count_31: pairs === 31,
+    unique_files_29: unique === 29,
+    ids_in_order: queries.map((q) => q.id).join(',') === 'REAL-01,REAL-02,REAL-03,REAL-04,REAL-05',
+    every_query_has_terms: queries.every((q) => Array.isArray(q.terms) && q.terms.length > 0),
+    per_query_counts: queries.map((q) => q.expected_implementations.length).join(',') === '9,7,3,4,8',
   };
 }
 

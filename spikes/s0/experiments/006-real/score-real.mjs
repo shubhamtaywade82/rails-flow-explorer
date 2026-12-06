@@ -115,89 +115,122 @@ export function candidateInvariants({ tally, queryLists }) {
 }
 
 // records: [{ seq, name, arguments, response }] in seq order. preflight: { served }. oracle: real-oracle-base-v2.
+// The stages run in the order of scoring-design.md, and the invariants are recorded in that order.
 export function scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, preflight }) {
   // Input kind first: a prediction or any other artifact offered as an expectation is rejected before anything is read from it.
   const kindsOk = matrix?.schema === 'call-matrix-real-v1' && groundTruth?.schema === 'real-ground-truth-derived-v1'
     && oracle?.schema === 'real-oracle-base-v2' && Array.isArray(groundTruth?.queries) && Array.isArray(oracle?.pairs);
   if (!kindsOk) return { verdict: 'INCONCLUSIVE', reason: 'input_kind_rejected', failed_invariants: ['inputs_are_expectations_of_the_right_kind'], invariants: { inputs_are_expectations_of_the_right_kind: false } };
-  const invariants = {};
-  const check = (name, ok) => { invariants[name] = ok; };
-
-  check('inputs_are_expectations_of_the_right_kind', kindsOk);
-  check('preflight_served', preflight?.served === true);
-  check('oracle_visibility_guards', oracle.visibility_guards
-    && oracle.visibility_guards.rb_files_over_max_file_size === 0 && oracle.visibility_guards.test_named_rb_files === 0
-    && oracle.visibility_guards.tracked_rb_matched_by_ignore_rules === 0 && oracle.visibility_guards.ignore_files_tracked === 0);
-  // Identity (S-1, S-3): the ground truth, the base and the matrix are checked against the pins and the derivation.
-  check('ground_truth_identity', groundTruthProblems(groundTruth).length === 0);
-  check('base_identity', baseProblems({ matrix, oracle }).length === 0);
-  check('plan_matches_matrix', planProblems({ matrix, groundTruth }).length === 0);
-  check('query_token_association', associationProblems({ matrix, groundTruth }).length === 0);
-  // Every expected pair must exist in the oracle. A pair the oracle lacks is an identity failure, never a crash or a miss.
-  check('oracle_covers_ground_truth', groundTruth.queries.every((q) => q.expected_implementations.every((f) => oracle.pairs.some((p) => p.query === q.id && p.file === f))));
-
-  // Stage 1: record identity and consistency with the derived plan (position, name, sequence and arguments).
+  const invariants = { inputs_are_expectations_of_the_right_kind: true };
+  Object.assign(invariants, identityInvariants({ matrix, groundTruth, oracle, preflight }));
   const plan = expectedPlan(groundTruth);
-  const problems = consistencyProblems({ plan, runStatus, recordList: records.map((r) => ({ seq: r.seq, name: r.name, arguments: r.arguments })) });
-  check('record_consistency', problems.length === 0);
-  check('call_count_is_planned', records.length === plan.length);
-  check('run_completed_without_stop', runStatus.stop === null);
-
-  // Stage 2 and 3: parse every reply with request identity, then its call state.
+  Object.assign(invariants, recordInvariants({ plan, records, runStatus }));
   const byName = new Map(records.map((r) => [r.name, r]));
   const calls = plan.map((call) => callState(call, byName.get(call.name), oracle));
-  const stateOf = (token, root) => calls.find((c) => c.call.token === token && c.call.arguments.path === root).status;
-  check('no_static_tier_reply', calls.every((c) => c.status !== 'static'));
-  check('no_transport_failure', calls.every((c) => c.status !== 'transport'));
-  check('replies_in_registered_format', calls.every((c) => c.status !== 'invalid'));
-  check('oracle_agreement_on_every_call', calls.every((c) => c.oracleAgrees));
+  Object.assign(invariants, replyInvariants(calls));
+  const { queries, tally } = candidateStage({ calls, groundTruth, oracle });
+  const queryLists = queries.flatMap((q) => [...q.lists.map((x) => x.list), q.top]);
+  Object.assign(invariants, candidateInvariants({ tally, queryLists }));
+  const pairs = pairStage({ queries, calls, groundTruth, oracle });
+  Object.assign(invariants, pairInvariants(pairs, calls));
+  return summary({ invariants, calls, queries, pairs, tally, queryLists });
+}
 
-  // Stage 4: candidate lists per token, with the leak, phantom and duplicate tallies.
+// Identity (S-1, S-3): the ground truth, the base and the matrix are checked against the pins and the derivation. A pair the
+// oracle lacks is an identity failure, never a crash or a miss.
+function identityInvariants({ matrix, groundTruth, oracle, preflight }) {
+  return {
+    preflight_served: preflight?.served === true,
+    oracle_visibility_guards: oracle.visibility_guards
+      && oracle.visibility_guards.rb_files_over_max_file_size === 0 && oracle.visibility_guards.test_named_rb_files === 0
+      && oracle.visibility_guards.tracked_rb_matched_by_ignore_rules === 0 && oracle.visibility_guards.ignore_files_tracked === 0,
+    ground_truth_identity: groundTruthProblems(groundTruth).length === 0,
+    base_identity: baseProblems({ matrix, oracle }).length === 0,
+    plan_matches_matrix: planProblems({ matrix, groundTruth }).length === 0,
+    query_token_association: associationProblems({ matrix, groundTruth }).length === 0,
+    oracle_covers_ground_truth: groundTruth.queries.every((q) => q.expected_implementations.every((f) => oracle.pairs.some((p) => p.query === q.id && p.file === f))),
+  };
+}
+
+// Stage 1: record identity and consistency with the derived plan (position, name, sequence and arguments).
+function recordInvariants({ plan, records, runStatus }) {
+  const problems = consistencyProblems({ plan, runStatus, recordList: records.map((r) => ({ seq: r.seq, name: r.name, arguments: r.arguments })) });
+  return {
+    record_consistency: problems.length === 0,
+    call_count_is_planned: records.length === plan.length,
+    run_completed_without_stop: runStatus.stop === null,
+  };
+}
+
+// Stages 2 and 3: every reply has been parsed with request identity, and each call has a state.
+function replyInvariants(calls) {
+  return {
+    no_static_tier_reply: calls.every((c) => c.status !== 'static'),
+    no_transport_failure: calls.every((c) => c.status !== 'transport'),
+    replies_in_registered_format: calls.every((c) => c.status !== 'invalid'),
+    oracle_agreement_on_every_call: calls.every((c) => c.oracleAgrees),
+  };
+}
+
+// Stage 5: per-query ranking with the frozen E-LEX round-robin. Stage 4 is the candidate lists, with their tallies.
+function candidateStage({ calls, groundTruth, oracle }) {
   const known = new Set(oracle.known_rb_paths);
   const tally = { scopeLeaks: 0, testLeaks: 0, phantoms: 0, outOfScope: 0, duplicateRows: 0 };
   const queryTokens = expectedQueryTokens(groundTruth).map((qt) => ({ id: qt.query, tokens: qt.tokens }));
+  const queries = queryTokens.map((qt) => rankQuery(qt, calls, known, tally));
+  return { queries, tally };
+}
 
-  // Stage 5: per-query ranking with the frozen E-LEX round-robin; retrievals from every token list.
-  const queries = queryTokens.map((qt) => {
-    const lists = qt.tokens.map((token) => ({ token, list: candidateList(token, calls, known, tally) }));
-    const top = roundRobin(lists, TOP_N);
-    const retrievals = new Map();
-    for (const { token, list } of lists) list.forEach((h, rank) => {
-      retrievals.set(h.path, [...(retrievals.get(h.path) ?? []), { token, token_rank: rank, root: h.root, line: h.line }]);
-    });
-    return { id: qt.id, tokens: qt.tokens, top, retrievals, lists };
+// The lists of one query, its ranked top list, and where each file was retrieved from.
+function rankQuery(qt, calls, known, tally) {
+  const lists = qt.tokens.map((token) => ({ token, list: candidateList(token, calls, known, tally) }));
+  const top = roundRobin(lists, TOP_N);
+  const retrievals = new Map();
+  for (const { token, list } of lists) list.forEach((h, rank) => {
+    retrievals.set(h.path, [...(retrievals.get(h.path) ?? []), { token, token_rank: rank, root: h.root, line: h.line }]);
   });
-  // Candidate-stage invariants (thresholds section 5). Duplicate rows are reported; duplicate paths after collapse fail.
-  const queryLists = queries.flatMap((q) => [...q.lists.map((x) => x.list), q.top]);
-  for (const [name, ok] of Object.entries(candidateInvariants({ tally, queryLists }))) check(name, ok);
+  return { id: qt.id, tokens: qt.tokens, top, retrievals, lists };
+}
 
-  // Stage 6: one outcome per expected pair.
+// Stage 6: one outcome per expected pair.
+function pairStage({ queries, calls, groundTruth, oracle }) {
+  const stateOf = (token, root) => calls.find((c) => c.call.token === token && c.call.arguments.path === root).status;
   const pairs = [];
   for (const q of queries) {
     const gtq = groundTruth.queries.find((x) => x.id === q.id);
-    for (const file of gtq.expected_implementations) {
-      const oraclePair = oracle.pairs.find((p) => p.query === q.id && p.file === file);
-      const M = oraclePair?.matching_tokens ?? [];
-      const root = file.split('/')[0];
-      const R = q.retrievals.get(file) ?? [];
-      const sel = q.top.find((x) => x.path === file);
-      const pos = sel ? sel.position : null;
-      const states = M.map((token) => ({ token, state: stateOf(token, root) }));
-      const { outcome, cause } = pairOutcome({ M, R, pos, states });
-      pairs.push({ query: q.id, file, outcome, position: pos, cause, matching_tokens: M, provenance: R, states });
-    }
+    for (const file of gtq.expected_implementations) pairs.push(pairFor({ q, file, oracle, stateOf }));
   }
-  const count = (f) => pairs.filter(f).length;
-  check('no_oracle_disagreement', count((p) => p.outcome === 'oracle_disagreement') === 0 && calls.every((c) => c.oracleAgrees));
-  check('provenance_for_every_found_pair', pairs.every((p) => !p.outcome.startsWith('found') || p.provenance.length > 0));
+  return pairs;
+}
 
+function pairFor({ q, file, oracle, stateOf }) {
+  const oraclePair = oracle.pairs.find((p) => p.query === q.id && p.file === file);
+  const M = oraclePair?.matching_tokens ?? [];
+  const root = file.split('/')[0];
+  const R = q.retrievals.get(file) ?? [];
+  const sel = q.top.find((x) => x.path === file);
+  const pos = sel ? sel.position : null;
+  const states = M.map((token) => ({ token, state: stateOf(token, root) }));
+  const { outcome, cause } = pairOutcome({ M, R, pos, states });
+  return { query: q.id, file, outcome, position: pos, cause, matching_tokens: M, provenance: R, states };
+}
+
+function pairInvariants(pairs, calls) {
+  return {
+    no_oracle_disagreement: pairs.filter((p) => p.outcome === 'oracle_disagreement').length === 0 && calls.every((c) => c.oracleAgrees),
+    provenance_for_every_found_pair: pairs.every((p) => !p.outcome.startsWith('found') || p.provenance.length > 0),
+  };
+}
+
+// The bounded verdict and the evidence fields. Every count is an integer, and every list is in the order it was produced.
+function summary({ invariants, calls, queries, pairs, tally, queryLists }) {
+  const count = (f) => pairs.filter(f).length;
   const F = count((p) => p.outcome === 'found_top10' || p.outcome === 'found_top30');
   const I = count((p) => p.outcome === 'unknown_incomplete');
   const Qf = queries.filter((q) => pairs.some((p) => p.query === q.id && p.outcome.startsWith('found'))).length;
   const Qp = queries.filter((q) => pairs.some((p) => p.query === q.id && (p.outcome.startsWith('found') || p.outcome === 'unknown_incomplete'))).length;
   const failedInvariants = Object.entries(invariants).filter(([, ok]) => ok !== true).map(([k]) => k);
   const v = verdictOf({ F, I, Qf, Qp, failedInvariants });
-  const recall10 = count((p) => p.outcome === 'found_top10');
   return {
     verdict: v.verdict,
     reason: v.reason,
@@ -205,18 +238,22 @@ export function scoreRealRun({ matrix, groundTruth, oracle, records, runStatus, 
     recall_upper_bound: { numerator: F + I, denominator: PAIR_COUNT },
     query_coverage: { numerator: Qf, denominator: QUERY_COUNT },
     query_coverage_upper_bound: { numerator: Qp, denominator: QUERY_COUNT },
-    recall_at_10_informational: { numerator: recall10, denominator: PAIR_COUNT },
+    recall_at_10_informational: { numerator: count((p) => p.outcome === 'found_top10'), denominator: PAIR_COUNT },
     incomplete_pairs: I,
     invariants,
     failed_invariants: failedInvariants,
-    counts: {
-      scope_leaks: tally.scopeLeaks, test_paths: tally.testLeaks, phantoms: tally.phantoms, out_of_scope_excluded: tally.outOfScope,
-      duplicate_rows_collapsed: tally.duplicateRows,
-      duplicate_paths_after_collapse: queryLists.reduce((n, list) => n + duplicatePathsAfterCollapse(list).length, 0),
-    },
+    counts: countsOf({ tally, queryLists }),
     pairs,
     queries: queries.map((q) => ({ id: q.id, found: pairs.filter((p) => p.query === q.id && p.outcome.startsWith('found')).length })),
     calls: calls.map((c) => ({ name: c.call.name, status: c.status, truncated: c.truncated, entries: c.entries.length })),
     cap: CAP,
+  };
+}
+
+function countsOf({ tally, queryLists }) {
+  return {
+    scope_leaks: tally.scopeLeaks, test_paths: tally.testLeaks, phantoms: tally.phantoms, out_of_scope_excluded: tally.outOfScope,
+    duplicate_rows_collapsed: tally.duplicateRows,
+    duplicate_paths_after_collapse: queryLists.reduce((n, list) => n + duplicatePathsAfterCollapse(list).length, 0),
   };
 }

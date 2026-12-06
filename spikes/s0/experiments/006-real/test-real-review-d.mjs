@@ -1,20 +1,18 @@
 // E-REAL review round D tests. Run: node --test test-real-review-d.mjs
-// Precedence of the disagreement outcomes, the out-of-scope and duplicate gates, ground-truth content identity, and the
-// runner's refusal before any server start.
+// Precedence of the disagreement outcomes, the out-of-scope and duplicate gates, ground-truth content identity, and the identity
+// and authorisation refusals that come before any claim. Pure functions only; no server, no network, no files written.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scoreRealRun, pairOutcome, candidateList, candidateInvariants, duplicatePathsAfterCollapse, verdictOf } from './score-real.mjs';
-import { groundTruthProblems } from './real-plan.mjs';
-import { runReal } from './run-real.mjs';
+import { groundTruthProblems, identityProblems } from './real-plan.mjs';
+import { authorizeLiveRun, S0_ROOT } from './real-gate.mjs';
 import {
   matrix, groundTruth, oracle, runStatus, served, clone, skip, rowsOfCall, replyFor, recordFor, fullRecords, score,
 } from './real-fixtures.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SCRATCH = resolve(HERE, '../../captures/raw/006-real-review-d');
 const FILE = 'app/services/brokers/registry.rb';   // REAL-01: broker truncated; adapter and exchange complete and present.
 const callFor = (token, root) => matrix.calls.find((c) => c.token === token && c.arguments.path === root);
 const pairOf = (out, file = FILE, query = 'REAL-01') => out.pairs.find((p) => p.file === file && p.query === query);
@@ -78,61 +76,27 @@ describe('ground-truth content identity', () => {
   });
 });
 
-describe('the runner refuses before any server start', () => {
-  const marker = (name) => join(SCRATCH, `${name}.marker`);
-  // The server command writes a marker when it starts. A refusal must leave no marker. A control run proves the marker works.
-  const spec = (name) => ({
-    command: process.execPath,
-    args: ['-e', "require('fs').writeFileSync(process.env.MARK, 'spawned')"],
-    cwd: HERE,
-    env: { ...process.env, MARK: marker(name) },
+describe('identity and authorisation refuse before any claim; no server is started', () => {
+  const ABSENT = join(HERE, 'absent-freeze-review-d.json');   // never created
+  test('the pinned artifacts have no identity problem', () => {
+    assert.deepEqual(identityProblems({ matrix, groundTruth, oracle }), []);
   });
-  const run = (name, extra) => {
-    mkdirSync(SCRATCH, { recursive: true });
-    rmSync(marker(name), { force: true });
-    return runReal({ rawDir: join(SCRATCH, name), groundTruth, matrix, oracle, serverSpec: spec(name), bootWaitMs: 1500, callTimeoutMs: 1000, ...extra });
-  };
-  const passGate = () => [];
-  const passLocal = () => true;
-
-  test('a base SHA that is wrong in the matrix: identity_refused, no server start, zero calls', async () => {
+  test('a base SHA that is wrong in the matrix is an identity problem', () => {
     const m = clone(matrix);
     m.base_sha = '0'.repeat(40);
-    const s = await run('identity', { matrix: m, gate: passGate, localChecks: passLocal });
-    assert.equal(s.stop, 'identity_refused');
-    assert.equal(s.calls_made, 0);
-    assert.equal(existsSync(marker('identity')), false);
+    assert.ok(identityProblems({ matrix: m, groundTruth, oracle }).length > 0);
   });
-  test('a wrong oracle base SHA: identity_refused, no server start', async () => {
+  test('a wrong oracle base SHA is an identity problem', () => {
     const o = clone(oracle);
     o.base_sha = '0'.repeat(40);
-    const s = await run('oracle-identity', { oracle: o, gate: passGate, localChecks: passLocal });
-    assert.equal(s.stop, 'identity_refused');
-    assert.equal(existsSync(marker('oracle-identity')), false);
+    assert.ok(identityProblems({ matrix, groundTruth, oracle: o }).length > 0);
   });
-  test('a gate with problems: gate_refused, no server start', async () => {
-    const s = await run('gate', { gate: () => ['freeze record missing'], localChecks: passLocal });
-    assert.equal(s.stop, 'gate_refused');
-    assert.equal(s.calls_made, 0);
-    assert.equal(existsSync(marker('gate')), false);
-  });
-  test('no gate supplied: the default refuses', async () => {
-    const s = await run('no-gate', { localChecks: passLocal });
-    assert.equal(s.stop, 'gate_refused');
-    assert.equal(existsSync(marker('no-gate')), false);
-  });
-  test('local checks fail: preflight_failed, no server start', async () => {
-    const s = await run('local', { gate: passGate, localChecks: () => false });
-    assert.equal(s.stop, 'preflight_failed');
-    assert.equal(existsSync(marker('local')), false);
-  });
-  test('control: with a passing gate and local checks the server command does start', async () => {
-    const s = await run('control', { gate: passGate, localChecks: passLocal });
-    assert.equal(existsSync(marker('control')), true);
-    assert.notEqual(s.stop, 'gate_refused');
+  test('with no freeze record, the live authorisation refuses and returns no authorisation', () => {
+    const result = authorizeLiveRun({ freezePath: ABSENT, root: S0_ROOT, runId: 'RUN-REVIEW-D-1' });
+    assert.equal(result.authorization, null);
+    assert.deepEqual(result.problems, ['freeze record missing: no approved freeze exists']);
   });
 });
-
 
 describe('candidate-stage boundary: duplicates and out-of-scope, with constructed candidates', () => {
   const calls = (app, lib) => [
@@ -148,7 +112,7 @@ describe('candidate-stage boundary: duplicates and out-of-scope, with constructe
     const list = candidateList('t', calls([{ path: 'app/a.rb', line: 1 }, { path: 'app/a.rb', line: 9 }, { path: 'app/b.rb', line: 2 }], []), known, tally);
     assert.deepEqual(list.map((h) => h.path), ['app/a.rb', 'app/b.rb']);
     assert.equal(tally.duplicateRows, 1);
-    assert.deepEqual(candidateInvariants({ tally, queryLists: [list] }) , {
+    assert.deepEqual(candidateInvariants({ tally, queryLists: [list] }), {
       no_scope_leak: true, no_test_path_returned: true, no_phantom_path: true,
       no_out_of_scope_candidates: true, no_duplicate_path_after_collapse: true,
     });
@@ -167,7 +131,7 @@ describe('candidate-stage boundary: duplicates and out-of-scope, with constructe
     assert.deepEqual(failedOf(inv), ['no_duplicate_path_after_collapse']);
   });
   test('an out-of-scope row is excluded from the candidates and fails its guard, with the verdict INCONCLUSIVE', () => {
-    // Constructed. The tool\'s rb filter and the root check mean no parsed reply can carry this row; the guard is tested directly.
+    // Constructed. The tool's rb filter and the root check mean no parsed reply can carry this row; the guard is tested directly.
     const tally = fresh();
     const list = candidateList('t', calls([{ path: 'app/notes.txt', line: 3 }, { path: 'app/a.rb', line: 1 }], []), known, tally);
     assert.deepEqual(list.map((h) => h.path), ['app/a.rb']);
