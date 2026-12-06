@@ -22,3 +22,37 @@ jobs:
       package-manager: pnpm
       pnpm-version: '12.21.0'
       verify-command: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+
+  # The latest-24 matrix above cannot prove the minimum version, so this job pins the exact floor.
+  node-24-3-0-compat:
+    name: Node 24.3.0 compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the commit under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@5eea8caf49c844361c1e9ddc1324e179c54b58e9
+        with:
+          version: '12.21.0'
+
+      - name: Set up Node.js 24.3.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.3.0'
+          cache: pnpm
+
+      - name: Assert the exact runtime
+        run: |
+          node -e "const want = 'v24.3.0'; if (process.version !== want) { console.error('expected ' + want + ', got ' + process.version); process.exit(1); }"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Import-safety and engine-policy tests
+        env:
+          TSX_BIN: ${{ github.workspace }}/node_modules/.bin/tsx
+        run: node spikes/s0/experiments/006-real/test-real-import-safety.mjs
