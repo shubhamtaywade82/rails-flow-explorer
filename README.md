@@ -1,98 +1,122 @@
 # Rails Flow Explorer
 
-A local-first, interactive code and feature-flow workbench for Ruby on Rails repositories. It connects
-to `rails-ai-context` over MCP stdio, normalizes routes, controllers, models, tables, jobs, callbacks,
-services and tests into an evidence-backed `FeatureGraph`, caches snapshots in SQLite, and renders
-five synchronized visual modes in a React Flow UI with a source/evidence inspector.
+A read-only Rails code-intelligence server. It runs `rails-ai-context` against a Rails repository,
+normalizes routes, controllers, models, services, jobs, callbacks and tests into an evidence-backed
+`FeatureGraph`, caches snapshots in SQLite, and exposes the result to AI coding assistants over MCP
+(`rfe-mcp`). `agentic-sdlc-kit` consumes these tools; a React workbench is available as a secondary
+way to inspect the same graph.
 
-The same hardened intelligence is also exposed to AI coding assistants (Claude Code, Cursor, OpenCode,
-`agentic-sdlc-kit`) through a read-only MCP server binary: `rfe-mcp`.
-
-**Status:** early MVP, developed for trusted local use. Every node and edge carries confidence
-(`explicit` / `inferred` / `observed`-reserved) and evidence citations; static call paths are never
+**Status:** early release for trusted local use. Every node and edge carries a confidence tier
+(`explicit` / `inferred`) and evidence citations. Analysis is static: static call paths are never
 presented as runtime traces.
 
 ## Monorepo layout
 
 | Package | Purpose |
 |---|---|
-| `apps/web` | React + TypeScript + Vite + React Flow workbench (5 modes, inspector, trace console) |
-| `apps/server` | Fastify local API (loopback + session token) over shared core services |
-| `packages/graph-core` | Zod graph schema, integrity validation, traversal/impact/sequence algorithms |
-| `packages/mcp-adapters` | Outbound MCP client and `rails-ai-context` Markdown parsers |
-| `packages/core-services` | Shared domain services: cache, repo registry/scanner, source reader, changed-impact |
-| `packages/mcp-server` | Standalone read-only MCP server (`rfe-mcp`) exposing 10 `rfe_*` tools |
+| `packages/mcp-server` | Read-only MCP server (`rfe-mcp`) exposing 10 `rfe_*` tools, plus `--check` preflight |
+| `packages/mcp-adapters` | Outbound MCP client (sanitized environment) and `rails-ai-context` parsers |
+| `packages/core-services` | Repository registry, graph cache (SQLite), source reader, changed-impact |
+| `packages/graph-core` | Zod graph schema, traversal, impact and sequence algorithms |
+| `apps/server` | Fastify API on loopback with a session token (feeds the workbench) |
+| `apps/web` | React + React Flow workbench (secondary, read-only view) |
 
-## Prerequisites
+## Requirements
 
-- **Node.js 24+** (the server uses the built-in `node:sqlite` module)
-- **pnpm 9+** (`npm i -g pnpm`)
-- **git** (used to read branch/revision and dirty working-tree state)
-- **[rails-ai-context](https://github.com/basePi/rails-ai-context)** installed and on `PATH` (the MCP provider)
-- A local Rails repository to analyze (one containing `config/routes.rb`)
+- **Node.js 24+** (the cache uses the built-in `node:sqlite` module)
+- **pnpm 9+**, **git** (branch and revision state)
+- **rails-ai-context** on `PATH`: `gem install rails-ai-context` (verified with 5.39.1)
+- A Rails repository containing `config/routes.rb`
 
-## Quick start
+## Install the MCP server
 
 ```bash
 git clone https://github.com/shubhamtaywade82/rails-flow-explorer.git
 cd rails-flow-explorer
-pnpm install
-pnpm dev
+scripts/install-mcp.sh                 # builds, deploys to ~/.local/share/rails-flow-explorer/mcp,
+                                       # links rfe-mcp into ~/.local/bin, then runs the preflight
 ```
 
-`pnpm dev` builds the workspace packages first, then starts the server (`http://127.0.0.1:4310`)
-and the Vite frontend (`http://localhost:5173`). Open the web URL, register a Rails repository
-(absolute path, or use the directory scanner), and search for a feature such as `secret`.
+The deployed copy is standalone: it does not need this checkout after installation. Pass a different
+install directory and bin directory as arguments if needed. Make sure `~/.local/bin` is on `PATH`.
 
-To run it without the dev servers:
+Verify the environment at any time:
 
 ```bash
-pnpm build
-node apps/server/dist/index.js      # serves the API on 127.0.0.1:4310
-pnpm --filter @rails-flow-explorer/web exec vite preview
+rfe-mcp --check
+# [ok] node: v24.22.3
+# [ok] rails-ai-context: rails-ai-context v5.39.1
+# [ok] repository: /path/to/app (from cwd)
+# [ok] cache: /home/you/.cache/rails-flow-explorer/explorer.db
 ```
 
-## Using `rfe-mcp` with AI coding assistants
+`--check` exits non-zero when any item fails, and each failure names the fix.
 
-`rfe-mcp` exposes the workbench's repository intelligence as 10 read-only MCP tools over stdio:
-`rfe_list_repositories`, `rfe_search_feature`, `rfe_get_feature_graph`, `rfe_get_symbol`,
-`rfe_get_source`, `rfe_find_path`, `rfe_impact_analysis`, `rfe_explain_edge`,
-`rfe_get_changed_impact`, and `rfe_refresh_graph`. Tool responses include UI deep links
-(`?repo=...&query=...&focus=...&mode=...`) that open the exact graph slice in the web workbench.
+## Using `rfe-mcp` with an AI assistant
 
-Build it once (`pnpm build`), then point your assistant at the binary:
+Start it inside a Rails project (the working directory is registered automatically when it contains
+`config/routes.rb`), or pass `--repo <path>` or set `RFE_DEFAULT_REPO`. Repository precedence is
+`--repo`, then `RFE_DEFAULT_REPO`, then the working directory.
 
 ```json
 {
   "mcpServers": {
-    "rails-flow-explorer": {
-      "command": "node",
-      "args": ["<repo>/packages/mcp-server/dist/cli.js", "--transport", "stdio"],
-      "env": { "RFE_DEFAULT_REPO": "/abs/path/to/rails/app" }
-    }
+    "rails-flow-explorer": { "command": "rfe-mcp", "args": [] }
   }
 }
 ```
 
-## Configuration (environment variables)
+Tools (all `rfe_*`):
+
+| Tool | Read-only | Purpose |
+|---|---|---|
+| `rfe_list_repositories` | yes | Registered repositories with branch and revision |
+| `rfe_search_feature` | yes | Symbols for a feature query; each match has `matchedBy`: `label`, `file` or `entrypoint` |
+| `rfe_get_feature_graph` | yes | Bounded, evidence-annotated graph slice and a UI deep link |
+| `rfe_get_symbol` | yes | One symbol with incoming and outgoing edges |
+| `rfe_get_source` | yes | Bounded source range with line numbers (secret files and paths outside the repository are refused) |
+| `rfe_find_path` | yes | Shortest directed path between two symbol ids. `[]` means both exist and no path connects them; an unknown id is an error |
+| `rfe_impact_analysis` | yes | Direct and transitive callers, data dependents and related tests for a symbol |
+| `rfe_explain_edge` | yes | Confidence and evidence for one edge |
+| `rfe_get_changed_impact` | yes | Blast radius for changed files (given, or from `git diff` when omitted) |
+| `rfe_refresh_graph` | **no** | Re-reads Git state and invalidates cached graphs. It writes only the RFE cache, never repository files |
+
+## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PORT` | `4310` | Local API port (always bound to `127.0.0.1`) |
-| `RFE_DB_PATH` | `storage/cache/explorer.db` | SQLite snapshot cache location |
-| `RFE_DEFAULT_REPO` | none | Optional repository to register at startup (must contain `config/routes.rb`) |
-| `RFE_ALLOWED_ORIGINS` | loopback dev origins | Comma-separated extra allowed browser origins for CORS |
-| `RFE_MCP_TIMEOUT_MS` | `60000` | Per-tool MCP call timeout |
-| `RFE_SCAN_ROOTS` | `~/projects` | Default root for the repository discovery scanner |
-| `RFE_UI_URL` | `http://127.0.0.1:5173` | Base URL used by `rfe-mcp` for UI deep links |
+| `RFE_DB_PATH` | `$XDG_CACHE_HOME/rails-flow-explorer/explorer.db` (or `~/.cache/...`) | SQLite cache. Lives outside any Rails project. `--db` overrides it |
+| `RFE_DEFAULT_REPO` | none | Repository to register at startup. `--repo` overrides it |
+| `RFE_MCP_TIMEOUT_MS` | `60000` | Timeout for connecting to and calling `rails-ai-context` (1000 to 600000) |
+| `RFE_UI_URL` | `http://127.0.0.1:5173` | Base URL for UI deep links. `--ui-url` overrides it |
+| `PORT` | `4310` | Workbench API port (loopback only) |
+| `RFE_ALLOWED_ORIGINS` | loopback dev origins | Extra browser origins allowed by the API |
+| `RFE_SCAN_ROOTS` | `~/projects` | Root for the workbench's repository discovery |
 
-## Security model
+The cache is versioned. When the normalized graph format changes, older cached graphs are discarded
+on the next start and the repository registry is kept.
 
-The API binds to loopback only, requires an allowlisted browser `Origin` plus a per-process
-`X-RFE-Token` session token on every `/api/*` route, and serves source through a repository-rooted,
-secret-denying, size-bounded reader. MCP child processes run with a sanitized allowlisted
-environment (defense-in-depth, not a sandbox — analyze trusted development checkouts only).
-See `docs/security.md` for the full model and its documented limits.
+## Workbench (optional)
+
+```bash
+pnpm install && pnpm build
+node apps/server/dist/index.js                              # API on 127.0.0.1:4310
+pnpm --filter @rails-flow-explorer/web exec vite preview    # UI on 127.0.0.1:5173, /api proxied
+```
+
+For development: `pnpm dev` starts the API and the Vite dev server together.
+
+## Known limits
+
+- **Static analysis.** `rails-ai-context` answers from static analysis when the application cannot
+  boot. Its output then says `App boot failed … Serving static analysis`, and runtime data is marked
+  unavailable. RFE does not observe runtime behaviour.
+- **Dynamic dispatch is not resolved** (`send`, `public_send`, metaprogramming, runtime-only callbacks).
+  Impact output lists these as unverified notes.
+- **Analysis is per feature query.** Impact and paths only cover what the feature graph contains;
+  call `rfe_search_feature` first to obtain symbol ids.
+- The MCP server runs `rails-ai-context` in the Rails project directory with a sanitized environment.
+  It is defense-in-depth, not a sandbox. Analyze trusted checkouts only (see `docs/security.md`).
 
 ## Development
 
@@ -104,10 +128,3 @@ pnpm build       # all packages and apps
 ```
 
 CI runs the same four commands on every push and pull request (`.github/workflows/ci.yml`).
-
-## Agentic SDLC kit and agentic-mods
-
-Durable feature-workflow state lives in `.ai-kit/` (`project.yml` command contract, constitution
-rules, feature-run journal, `state/last-verify.json` verification record); `.agentic-mods/config.json`
-wires the same four verification commands as evidence gates. `AGENTS.md` summarizes both integrations
-and the verification loop for coding agents.

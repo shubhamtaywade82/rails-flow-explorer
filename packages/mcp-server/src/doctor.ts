@@ -1,0 +1,87 @@
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { promisify } from "node:util";
+import { CacheStore } from "@rails-flow-explorer/core-services";
+import { buildSanitizedEnv } from "@rails-flow-explorer/mcp-adapters";
+import type { RuntimeConfig } from "./config.js";
+
+const execFileAsync = promisify(execFile);
+const MIN_NODE_MAJOR = 24;
+const PROBE_TIMEOUT_MS = 20_000;
+
+export interface Check {
+  readonly name: string;
+  readonly ok: boolean;
+  readonly detail: string;
+}
+
+export function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+export function checkNode(nodeVersion: string): Check {
+  const major = Number(nodeVersion.split(".")[0]);
+  const ok = major >= MIN_NODE_MAJOR;
+  const detail = ok ? `v${nodeVersion}` : `v${nodeVersion} is below ${MIN_NODE_MAJOR}; install Node.js ${MIN_NODE_MAJOR} or later`;
+  return { name: "node", ok, detail };
+}
+
+/** Runs `rails-ai-context version` with the same sanitized environment the adapter gives it. */
+export async function probeRailsAiContext(cwd: string): Promise<string> {
+  const { stdout } = await execFileAsync("rails-ai-context", ["version"], {
+    cwd,
+    env: buildSanitizedEnv(),
+    timeout: PROBE_TIMEOUT_MS,
+  });
+  return stdout.trim();
+}
+
+export async function checkRailsAiContext(probe: () => Promise<string>): Promise<Check> {
+  try {
+    const version = await probe();
+    return { name: "rails-ai-context", ok: true, detail: version || "found" };
+  } catch (err) {
+    return {
+      name: "rails-ai-context",
+      ok: false,
+      detail: `not runnable on PATH (${errorText(err)}). Install with: gem install rails-ai-context`,
+    };
+  }
+}
+
+export function checkRepository(config: RuntimeConfig): Check {
+  if (config.repo === undefined) {
+    return { name: "repository", ok: true, detail: "none configured; repositories already in the cache remain available" };
+  }
+  const isRails = existsSync(path.join(config.repo, "config", "routes.rb"));
+  const detail = isRails ? `${config.repo} (from ${config.repoSource})` : `${config.repo} has no config/routes.rb`;
+  return { name: "repository", ok: isRails, detail };
+}
+
+export function checkCache(dbPath: string): Check {
+  try {
+    new CacheStore(dbPath).close();
+    return { name: "cache", ok: true, detail: dbPath };
+  } catch (err) {
+    return { name: "cache", ok: false, detail: `${dbPath} is not writable: ${errorText(err)}` };
+  }
+}
+
+/** Every preflight check, in order. Each check is independent, so one failure never hides another. */
+export async function runDoctor(options: {
+  config: RuntimeConfig;
+  nodeVersion: string;
+  probe: () => Promise<string>;
+}): Promise<Check[]> {
+  return [
+    checkNode(options.nodeVersion),
+    await checkRailsAiContext(options.probe),
+    checkRepository(options.config),
+    checkCache(options.config.dbPath),
+  ];
+}
+
+export function formatChecks(checks: readonly Check[]): string {
+  return `${checks.map((c) => `[${c.ok ? "ok" : "FAIL"}] ${c.name}: ${c.detail}`).join("\n")}\n`;
+}

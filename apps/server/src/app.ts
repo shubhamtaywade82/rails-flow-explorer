@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import cors from "@fastify/cors";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
+import { parseTimeoutMs } from "@rails-flow-explorer/core-services";
 import { exploreRailsFeature } from "@rails-flow-explorer/mcp-adapters";
 import { registerApiRoutes } from "./routes/api.js";
 import type { CacheStore } from "./services/cacheStore.js";
@@ -50,8 +51,10 @@ function registerSecurityGuard(app: FastifyInstance, allowed: Set<string>, token
   });
 }
 
+// Parsed once at import, so an invalid RFE_MCP_TIMEOUT_MS stops the server at startup.
+const mcpTimeoutMs = parseTimeoutMs(process.env.RFE_MCP_TIMEOUT_MS);
 const defaultFetcher: GraphFetcher = ({ repository, revision, query }): Promise<FeatureGraph> =>
-  exploreRailsFeature({ repository, revision, query });
+  exploreRailsFeature({ repository, revision, query, timeoutMs: mcpTimeoutMs });
 
 /** Build the Fastify application instance with strict local CORS and session token checks. */
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {

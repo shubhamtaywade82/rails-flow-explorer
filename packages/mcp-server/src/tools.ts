@@ -3,7 +3,7 @@ import type { RepoService } from "@rails-flow-explorer/core-services";
 import { readRepositorySource } from "@rails-flow-explorer/core-services";
 import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
 import { z } from "zod";
-import { buildUiUrl, errorResult, filterAndBoundGraph, findSymbolNode, jsonResult } from "./toolHelpers.js";
+import { buildUiUrl, errorResult, filterAndBoundGraph, findSymbolNode, jsonResult, rankMatches } from "./toolHelpers.js";
 
 const RO = { readOnlyHint: true } as const;
 
@@ -21,11 +21,8 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
   }, async ({ repoId, query, limit }) => {
     try {
       const explored = await repoService.exploreGraph({ repoId, query, mode: "feature_flow" });
-      const needle = query.toLowerCase();
-      const scored = explored.graph.nodes.filter((n) =>
-        n.label.toLowerCase().includes(needle) || (n.file ?? "").toLowerCase().includes(needle) || ["route", "controller", "service", "job"].includes(n.kind)
-      );
-      return jsonResult({ repository: explored.graph.repository, revision: explored.graph.revision, matches: scored.slice(0, limit ?? 20) });
+      const ranked = rankMatches(explored.graph.nodes, query.trim());
+      return jsonResult({ repository: explored.graph.repository, revision: explored.graph.revision, matches: ranked.slice(0, limit ?? 20) });
     } catch (err) {
       return errorResult(err);
     }
@@ -161,9 +158,9 @@ function registerExplainAndChanged(server: McpServer, repoService: RepoService):
 
 function registerRefreshTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_refresh_graph", {
-    description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries.",
+    description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
     inputSchema: { repoId: z.string().min(1) },
-    annotations: RO,
+    annotations: { readOnlyHint: false, idempotentHint: true },
   }, async ({ repoId }) => {
     try {
       const updated = await repoService.reindexRepo(repoId);
@@ -174,7 +171,7 @@ function registerRefreshTool(server: McpServer, repoService: RepoService): void 
   });
 }
 
-/** Register all 10 bounded read-only RFE tools on the MCP server instance. */
+/** Register the 10 bounded RFE tools on the MCP server instance. Repository source is never written. */
 export function registerRfeTools(server: McpServer, repoService: RepoService, uiBaseUrl: string): void {
   registerListAndSearch(server, repoService);
   registerFeatureGraphTool(server, repoService, uiBaseUrl);

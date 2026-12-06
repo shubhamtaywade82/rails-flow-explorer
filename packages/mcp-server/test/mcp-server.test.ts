@@ -87,7 +87,10 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_refresh_graph",
       "rfe_search_feature",
     ]);
-    expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
+    // rfe_refresh_graph writes the RFE snapshot cache, so it is not marked read-only; no tool writes repository files.
+    const refresh = tools.find((t) => t.name === "rfe_refresh_graph");
+    expect(refresh?.annotations?.readOnlyHint).toBe(false);
+    expect(tools.filter((t) => t.name !== "rfe_refresh_graph").every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
 
     const listRes = parseJsonResult<{ repos: Array<{ id: string }> }>(await client.callTool({ name: "rfe_list_repositories", arguments: {} }) as never);
     expect(listRes.repos[0]?.id).toBe(registered.id);
