@@ -66,8 +66,9 @@ describe("RepoService.findPath", () => {
       return graph(repository, revision, query);
     });
     const repo = await service.registerRepo(repoDir);
-    const path1 = await service.findPath(repo.id, "checkout", "controller:OrdersController", "model:Order");
-    expect(path1).toEqual(["controller:OrdersController", "service:CheckoutService", "model:Order"]);
+    const first = await service.findPath(repo.id, "checkout", "controller:OrdersController", "model:Order");
+    expect(first.path).toEqual(["controller:OrdersController", "service:CheckoutService", "model:Order"]);
+    expect(first.revision).toBe(repo.revision);
     expect(fetchCount).toBe(1);
     await service.findPath(repo.id, "checkout", "controller:OrdersController", "model:Order");
     expect(fetchCount).toBe(1);
@@ -76,7 +77,7 @@ describe("RepoService.findPath", () => {
   it("returns an empty path only when both symbols exist and no path connects them", async () => {
     const service = new RepoService(cache, async ({ repository, revision, query }) => graph(repository, revision, query));
     const repo = await service.registerRepo(repoDir);
-    expect(await service.findPath(repo.id, "checkout", "model:Order", "controller:OrdersController")).toEqual([]);
+    expect((await service.findPath(repo.id, "checkout", "model:Order", "controller:OrdersController")).path).toEqual([]);
   });
 
   it("rejects a symbol id that is not in the feature graph", async () => {

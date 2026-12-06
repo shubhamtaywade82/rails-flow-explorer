@@ -143,8 +143,16 @@ export class RepoService {
     return { graph, cached: false };
   }
 
-  /** Shortest directed path between two symbol ids; [] only when both exist and no path connects them. */
-  async findPath(repoId: string, query: string, sourceId: string, targetId: string): Promise<string[]> {
+  /**
+   * Shortest directed path between two symbol ids; an empty path only when both exist and no path
+   * connects them. The repository and revision say which snapshot the answer belongs to.
+   */
+  async findPath(
+    repoId: string,
+    query: string,
+    sourceId: string,
+    targetId: string,
+  ): Promise<{ path: string[]; repository: string; revision: string }> {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     const repo = await this.syncSnapshot(stored);
@@ -152,7 +160,11 @@ export class RepoService {
     const ids = new Set(graph.nodes.map((n) => n.id));
     const unknown = [sourceId, targetId].find((id) => !ids.has(id));
     if (unknown !== undefined) throw new RepoValidationError(`Symbol id is not in this feature graph: ${unknown}`);
-    return findShortestPath(graph, sourceId, targetId);
+    return {
+      path: findShortestPath(graph, sourceId, targetId),
+      repository: graph.repository,
+      revision: graph.revision,
+    };
   }
 
   async reindexRepo(repoId: string): Promise<RepoRecord> {

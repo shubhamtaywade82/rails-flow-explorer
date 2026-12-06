@@ -128,8 +128,7 @@ function registerPathAndImpact(server: McpServer, repoService: RepoService): voi
     annotations: RO,
   }, async ({ repoId, query, sourceId, targetId }) => {
     try {
-      const path = await repoService.findPath(repoId, query, sourceId, targetId);
-      return jsonResult({ path });
+      return jsonResult(await repoService.findPath(repoId, query, sourceId, targetId));
     } catch (err) {
       return errorResult(err);
     }
@@ -165,7 +164,10 @@ function registerExplainAndChanged(server: McpServer, repoService: RepoService):
       const { graph } = await repoService.exploreGraph({ repoId, query, mode: "feature_flow" });
       const edge = graph.edges.find((e) => e.id === edgeId);
       if (!edge) return errorResult(new Error(`Edge not found: ${edgeId}`));
-      return jsonResult({ edge, confidence: edge.confidence, evidence: edge.evidence });
+      return jsonResult({
+        repository: graph.repository, revision: graph.revision,
+        edge, confidence: edge.confidence, evidence: edge.evidence,
+      });
     } catch (err) {
       return errorResult(err);
     }
