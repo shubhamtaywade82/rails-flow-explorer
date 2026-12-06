@@ -27,7 +27,7 @@ export function scoreStep(step, attempts) {
     name: step.name,
     query: step.query,
     token: step.token,
-    attempts: attempts.map(({ text, ...rest }) => rest),
+    attempts: attempts.map(({ text: _text, ...rest }) => rest),
   };
   const ok = attempts.find((a) => a.status === 'ok');
   if (!ok) {
