@@ -6,12 +6,17 @@ import { basename, dirname, join } from 'node:path';
 
 export const WORKSPACE_PREFIX = 'rfe-e-scope-v221-';
 
+// Real paths of the workspaces this process created and has not removed. Only these may be deleted.
+const created = new Set();
+
 // Comparisons use real paths, so a symlink cannot move a target out of the temporary root.
 const realRoot = (root) => realpathSync(root);
 
-// Creates a fresh workspace directly under the temporary root. mkdtemp never reuses a name.
+// Creates a fresh workspace directly under the temporary root, and records it as created by this process.
 export function createWorkspace(root = tmpdir()) {
-  return mkdtempSync(join(realRoot(root), WORKSPACE_PREFIX));
+  const dir = mkdtempSync(join(realRoot(root), WORKSPACE_PREFIX));
+  created.add(realpathSync(dir));
+  return dir;
 }
 
 // Refuses any positional argument. The check creates its own workspace, so no target path comes from the command line.
@@ -35,10 +40,16 @@ export function isOwnedWorkspace(dir, root = tmpdir()) {
   return dirname(real) === realRoot(root) && basename(real).startsWith(WORKSPACE_PREFIX);
 }
 
-// Removes a workspace only after isOwnedWorkspace confirms it. Anything else is refused before any deletion.
+// Removes a workspace only if this process created it and isOwnedWorkspace confirms its shape. Anything else is refused
+// before any deletion. A directory with the right name that this process did not create is never removed.
 export function removeWorkspace(dir, root = tmpdir()) {
   if (!isOwnedWorkspace(dir, root)) {
     throw new Error(`refused: ${JSON.stringify(dir)} is not a workspace created by this check`);
   }
-  rmSync(dir, { recursive: true, force: true });
+  const real = realpathSync(dir);
+  if (!created.has(real)) {
+    throw new Error(`refused: ${JSON.stringify(dir)} was not created by this process`);
+  }
+  rmSync(real, { recursive: true, force: true });
+  created.delete(real);
 }

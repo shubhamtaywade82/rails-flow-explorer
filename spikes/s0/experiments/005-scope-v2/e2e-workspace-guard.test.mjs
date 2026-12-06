@@ -80,6 +80,27 @@ test('removeWorkspace refuses a symlink and leaves its target workspace in place
   assert.equal(existsSync(ws), true);
 });
 
+test('removeWorkspace refuses a prefixed directory this process did not create', () => {
+  const root = sandbox();
+  const foreign = join(root, `${WORKSPACE_PREFIX}preexisting`);
+  mkdirSync(foreign);
+  const file = join(foreign, 'keep.txt');
+  writeFileSync(file, 'unrelated');
+  assert.throws(() => removeWorkspace(foreign, root), /was not created by this process/);
+  assert.equal(existsSync(file), true);
+});
+
+test('removeWorkspace refuses a same-named directory recreated after removal', () => {
+  const root = sandbox();
+  const ws = createWorkspace(root);
+  removeWorkspace(ws, root);
+  mkdirSync(ws);
+  const file = join(ws, 'keep.txt');
+  writeFileSync(file, 'unrelated');
+  assert.throws(() => removeWorkspace(ws, root), /was not created by this process/);
+  assert.equal(existsSync(file), true);
+});
+
 test('removeWorkspace removes its own workspace and no sibling', () => {
   const root = sandbox();
   const { file } = unrelated(root, 'unrelated');
