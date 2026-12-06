@@ -164,6 +164,7 @@ export interface ImpactReport {
   focusNodeId: string;
   directCallers: GraphNode[];
   transitiveCallers: GraphNode[];
+  mixinConsumers?: GraphNode[];
   dataDependents?: GraphNode[];
   relatedTests: GraphNode[];
   graph: FeatureGraph;

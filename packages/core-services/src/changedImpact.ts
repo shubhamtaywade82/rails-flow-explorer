@@ -7,6 +7,7 @@ export interface ChangedImpactReport {
   matchedSymbols: GraphNode[];
   directCallers: GraphNode[];
   transitiveCallers: GraphNode[];
+  mixinConsumers: GraphNode[];
   dataDependents: GraphNode[];
   relatedTests: GraphNode[];
   unverifiedNotes: string[];
@@ -42,6 +43,7 @@ export function computeChangedImpact(
     matchedSymbols,
     directCallers: dedupeNodes(reports.map((r) => r.directCallers), matchedIds),
     transitiveCallers: dedupeNodes(reports.map((r) => r.transitiveCallers), matchedIds),
+    mixinConsumers: dedupeNodes(reports.map((r) => r.mixinConsumers ?? []), matchedIds),
     dataDependents: dedupeNodes(reports.map((r) => r.dataDependents ?? []), matchedIds),
     relatedTests: dedupeNodes(reports.map((r) => r.relatedTests), matchedIds),
     unverifiedNotes: [

@@ -280,6 +280,40 @@ describe("graph-core", () => {
     ]);
   });
 
+  it("reports mixin includes as consumers, not invocation callers", () => {
+    const base = makeSampleGraph();
+    const graph: FeatureGraph = {
+      ...base,
+      nodes: [
+        ...base.nodes,
+        { id: "concern:Auditable", kind: "concern", label: "Auditable", file: "app/controllers/concerns/auditable.rb", metadata: {}, evidence: [] },
+        { id: "controller:ReportsController", kind: "controller", label: "ReportsController", file: "app/controllers/reports_controller.rb", metadata: {}, evidence: [] },
+        { id: "controller:AdminController", kind: "controller", label: "AdminController", file: "app/controllers/admin_controller.rb", metadata: {}, evidence: [] },
+        { id: "controller:BothController", kind: "controller", label: "BothController", file: "app/controllers/both_controller.rb", metadata: {}, evidence: [] },
+        { id: "service:Audit::Record", kind: "service", label: "Audit::Record", file: "app/services/audit/record.rb", metadata: {}, evidence: [] },
+      ],
+      edges: [
+        ...base.edges,
+        { id: "m1", source: "controller:ReportsController", target: "concern:Auditable", kind: "includes", confidence: "explicit", evidence: [] },
+        { id: "m2", source: "controller:AdminController", target: "concern:Auditable", kind: "includes", confidence: "inferred", evidence: [] },
+        { id: "m3", source: "controller:BothController", target: "concern:Auditable", kind: "includes", confidence: "explicit", evidence: [] },
+        { id: "m4", source: "controller:BothController", target: "concern:Auditable", kind: "calls", confidence: "explicit", evidence: [] },
+        { id: "m5", source: "service:Audit::Record", target: "concern:Auditable", kind: "calls", confidence: "explicit", evidence: [] },
+      ],
+    };
+
+    const impact = computeImpact(graph, "concern:Auditable");
+    expect(impact.directCallers.map((n) => n.id)).toEqual(["service:Audit::Record"]);
+    expect(impact.mixinConsumers?.map((n) => n.id).sort()).toEqual([
+      "controller:AdminController",
+      "controller:BothController",
+      "controller:ReportsController",
+    ]);
+
+    const includingImpact = computeImpact(graph, "controller:ReportsController");
+    expect(includingImpact.mixinConsumers).toEqual([]);
+  });
+
   it("builds sequence steps over flow edges only and excludes data/schema links", () => {
     const graph = makeSampleGraph();
     const steps = buildSequenceSteps(graph, "route:POST:/api/v1/secrets");

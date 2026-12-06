@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GraphNode } from "@rails-flow-explorer/graph-core";
-import { rankMatches } from "../src/toolHelpers.js";
+import { rankSearchMatches as rankMatches } from "../src/toolHelpers.js";
 
 const node = (id: string, kind: string, label: string, file?: string): GraphNode => ({
   id, kind, label, ...(file ? { file } : {}), metadata: {}, evidence: [],

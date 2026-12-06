@@ -12,27 +12,12 @@ import type {
 } from "./schema.js";
 
 const DATA_NODE_KINDS = new Set<NodeKind>(["model", "database_table"]);
-const DATA_EDGE_KINDS = new Set<EdgeKind>([
-  "reads",
-  "writes",
-  "belongs_to",
-  "has_many",
-  "has_one",
-  "depends_on",
-]);
-const CONFIDENCE_RANK: Record<ConfidenceLevel, number> = {
-  inferred: 1,
-  explicit: 2,
-  observed: 3,
-};
-const CALL_EDGE_KINDS = new Set<EdgeKind>(["routes_to", "calls", "enqueues", "includes"]);
+const DATA_EDGE_KINDS = new Set<EdgeKind>(["reads", "writes", "belongs_to", "has_many", "has_one", "depends_on"]);
+const CONFIDENCE_RANK: Record<ConfidenceLevel, number> = { inferred: 1, explicit: 2, observed: 3 };
+const CALL_EDGE_KINDS = new Set<EdgeKind>(["routes_to", "calls", "enqueues"]);
 const FLOW_EDGE_KINDS = new Set<EdgeKind>(["routes_to", "calls", "enqueues"]);
 
-function filterGraph(
-  graph: FeatureGraph,
-  nodeIds: Set<string>,
-  edges: GraphEdge[]
-): FeatureGraph {
+function filterGraph(graph: FeatureGraph, nodeIds: Set<string>, edges: GraphEdge[]): FeatureGraph {
   return {
     ...graph,
     nodes: graph.nodes.filter((node) => nodeIds.has(node.id)),
@@ -197,6 +182,17 @@ function collectCallersForTargets(
   return next;
 }
 
+function collectMixinConsumers(graph: FeatureGraph, focusNodeId: string, excludeIds: Set<string>, nodeById: Map<string, GraphNode>): GraphNode[] {
+  const seen = new Set<string>();
+  return graph.edges.flatMap((edge) => {
+    if (edge.kind !== "includes" || edge.target !== focusNodeId) return [];
+    if (excludeIds.has(edge.source) || seen.has(edge.source)) return [];
+    seen.add(edge.source);
+    const node = nodeById.get(edge.source);
+    return node ? [node] : [];
+  });
+}
+
 /** Compute invocation callers, data/schema dependents, and related tests for focusNodeId. */
 export function computeImpact(
   graph: FeatureGraph,
@@ -207,8 +203,11 @@ export function computeImpact(
   const visited = new Set<string>([focusNodeId]);
   const directIds = new Set<string>();
   const transitiveIds = new Set<string>();
-  let frontier = [focusNodeId];
 
+  const mixinConsumers = collectMixinConsumers(graph, focusNodeId, visited, nodeById);
+  for (const node of mixinConsumers) visited.add(node.id);
+
+  let frontier = [focusNodeId];
   for (let depth = 1; depth <= maxDepth && frontier.length > 0; depth++) {
     frontier = collectCallersForTargets(graph.edges, frontier, visited);
     const bucket = depth === 1 ? directIds : transitiveIds;
@@ -223,6 +222,7 @@ export function computeImpact(
     focusNodeId,
     directCallers: [...directIds].map((id) => nodeById.get(id)!).filter(Boolean),
     transitiveCallers: [...transitiveIds].map((id) => nodeById.get(id)!).filter(Boolean),
+    mixinConsumers,
     dataDependents,
     relatedTests,
     graph: filterGraph(graph, visited, graph.edges),

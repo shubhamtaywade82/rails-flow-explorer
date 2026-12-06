@@ -14,7 +14,7 @@ presented as runtime traces.
 
 | Package | Purpose |
 |---|---|
-| `packages/mcp-server` | Read-only MCP server (`rfe-mcp`) exposing 10 `rfe_*` tools, plus `--check` preflight |
+| `packages/mcp-server` | Read-only MCP server (`rfe-mcp`) exposing 12 `rfe_*` tools, plus `--check` preflight |
 | `packages/mcp-adapters` | Outbound MCP client (sanitized environment) and `rails-ai-context` parsers |
 | `packages/core-services` | Repository registry, graph cache (SQLite), source reader, changed-impact |
 | `packages/graph-core` | Zod graph schema, traversal, impact and sequence algorithms |
@@ -66,11 +66,12 @@ Start it inside a Rails project (the working directory is registered automatical
 }
 ```
 
-Tools (all `rfe_*`):
+Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `repository`, `revision`, `data`, `evidence` and `unverifiedNotes`, so a caller can tell which snapshot an answer came from and what is unverified.
 
 | Tool | Read-only | Purpose |
 |---|---|---|
-| `rfe_health` | yes | Whether `rails-ai-context` runs, the registered repository count and the cache location |
+| `rfe_health` | yes | Whether `rails-ai-context` actually runs (its version, or the error), the cache status and the repository count |
+| `rfe_get_capabilities` | yes | The provider version, supported tools, graph kinds and limits |
 | `rfe_list_repositories` | yes | Registered repositories with branch and revision |
 | `rfe_search_feature` | yes | Symbols for a feature query; each match has `matchedBy`: `label`, `file` or `entrypoint` |
 | `rfe_get_feature_graph` | yes | Bounded, evidence-annotated graph slice and a UI deep link |

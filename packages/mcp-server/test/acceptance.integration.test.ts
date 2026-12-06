@@ -15,7 +15,7 @@ const QUERY = process.env.RFE_ACCEPTANCE_QUERY ?? "subscription";
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "dist", "cli.js");
 const EXPECTED_TOOLS = [
   "rfe_list_repositories", "rfe_search_feature", "rfe_get_feature_graph", "rfe_get_symbol", "rfe_get_source",
-  "rfe_find_path", "rfe_impact_analysis", "rfe_explain_edge", "rfe_get_changed_impact", "rfe_refresh_graph", "rfe_health",
+  "rfe_find_path", "rfe_impact_analysis", "rfe_explain_edge", "rfe_get_changed_impact", "rfe_refresh_graph", "rfe_health", "rfe_get_capabilities",
 ];
 
 type Json = Record<string, unknown>;
@@ -42,8 +42,8 @@ describe.skipIf(!REPO)("rfe-mcp against an independent Rails application", () =>
     });
     client = new Client({ name: "rfe-acceptance", version: "0.0.0" });
     await client.connect(transport);
-    const repos = JSON.parse((await call("rfe_list_repositories")).text) as { repos: Array<{ id: string; path: string }> };
-    repoId = repos.repos.find((r) => r.path === REPO)?.id ?? "";
+    const repos = JSON.parse((await call("rfe_list_repositories")).text) as { data: { repos: Array<{ id: string; path: string }> } };
+    repoId = repos.data.repos.find((r) => r.path === REPO)?.id ?? "";
   }, 120_000);
 
   afterAll(async () => {
@@ -58,23 +58,23 @@ describe.skipIf(!REPO)("rfe-mcp against an independent Rails application", () =>
   });
 
   it("proves rails-ai-context is reachable through rfe_health", async () => {
-    const health = JSON.parse((await call("rfe_health")).text) as { status: string; railsAiContext: { reachable: boolean; version?: string } };
-    expect(health.railsAiContext.reachable, JSON.stringify(health)).toBe(true);
-    expect(health.status).toBe("ok");
+    const health = JSON.parse((await call("rfe_health")).text) as { data: { status: string; provider: { status: string; version?: string } } };
+    expect(health.data.provider.status, JSON.stringify(health)).toBe("reachable");
+    expect(health.data.status).toBe("ok");
   }, 60_000);
 
   it("returns only project-backed matches, each with a stated reason", async () => {
-    const search = JSON.parse((await call("rfe_search_feature", { repoId, query: QUERY })).text) as { matches: Array<{ id: string; file?: string; matchedBy: string }> };
-    expect(search.matches.length).toBeGreaterThan(0);
-    for (const match of search.matches) {
+    const search = JSON.parse((await call("rfe_search_feature", { repoId, query: QUERY })).text) as { data: { matches: Array<{ id: string; file?: string; matchedBy: string }> } };
+    expect(search.data.matches.length).toBeGreaterThan(0);
+    for (const match of search.data.matches) {
       expect(["label", "file", "entrypoint"]).toContain(match.matchedBy);
       if (match.file) expect(existsSync(path.join(REPO, match.file)), `${match.id} -> ${match.file}`).toBe(true);
     }
   }, 120_000);
 
   it("reads source through the containment rules and refuses secret files", async () => {
-    const search = JSON.parse((await call("rfe_search_feature", { repoId, query: QUERY })).text) as { matches: Array<{ file?: string }> };
-    const file = search.matches.find((m) => m.file)?.file;
+    const search = JSON.parse((await call("rfe_search_feature", { repoId, query: QUERY })).text) as { data: { matches: Array<{ file?: string }> } };
+    const file = search.data.matches.find((m) => m.file)?.file;
     expect(file).toBeDefined();
     const ok = await call("rfe_get_source", { repoId, file, startLine: 1, endLine: 3 });
     expect(ok.isError).toBe(false);

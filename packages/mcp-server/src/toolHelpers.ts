@@ -1,12 +1,86 @@
-import type { FeatureGraph, GraphNode } from "@rails-flow-explorer/graph-core";
+import type { FeatureGraph, GraphEvidence, GraphNode } from "@rails-flow-explorer/graph-core";
+import { CONFIDENCE_LEVELS, EDGE_KINDS, NODE_KINDS } from "@rails-flow-explorer/graph-core";
+
+export const MCP_SCHEMA_VERSION = "1.0" as const;
+export const RFE_MCP_VERSION = "0.1.0";
+
+export const RFE_TOOL_NAMES = [
+  "rfe_list_repositories",
+  "rfe_search_feature",
+  "rfe_get_feature_graph",
+  "rfe_get_symbol",
+  "rfe_get_source",
+  "rfe_find_path",
+  "rfe_impact_analysis",
+  "rfe_explain_edge",
+  "rfe_get_changed_impact",
+  "rfe_refresh_graph",
+  "rfe_get_capabilities",
+  "rfe_health",
+] as const;
+
+export interface ContextEnvelope<T> {
+  schemaVersion: typeof MCP_SCHEMA_VERSION;
+  repository: string | null;
+  revision: string | null;
+  generatedAt: string;
+  providers: string[];
+  truncated: boolean;
+  data: T;
+  evidence: GraphEvidence[];
+  unverifiedNotes: string[];
+}
+
+export interface EnvelopeOptions {
+  repository?: string | null;
+  revision?: string | null;
+  providers?: string[];
+  truncated?: boolean;
+  evidence?: GraphEvidence[];
+  unverifiedNotes?: string[];
+}
 
 export function jsonResult(payload: unknown) {
-  return { content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }] };
+  return { content: [{ type: "text" as const, text: JSON.stringify(payload) }] };
 }
 
 export function errorResult(err: unknown) {
   const message = err instanceof Error ? err.message : String(err);
   return { isError: true, content: [{ type: "text" as const, text: message }] };
+}
+
+export function envelope<T>(data: T, options: EnvelopeOptions = {}): ContextEnvelope<T> {
+  return {
+    schemaVersion: MCP_SCHEMA_VERSION,
+    repository: options.repository ?? null,
+    revision: options.revision ?? null,
+    generatedAt: new Date().toISOString(),
+    providers: options.providers ?? [],
+    truncated: options.truncated ?? false,
+    data,
+    evidence: options.evidence ?? [],
+    unverifiedNotes: options.unverifiedNotes ?? [],
+  };
+}
+
+export function envelopeResult<T>(data: T, options: EnvelopeOptions = {}) {
+  return jsonResult(envelope(data, options));
+}
+
+export const DEFAULT_LIST_LIMIT = 50;
+export const IMPACT_LIST_KEYS = ["matchedSymbols", "directCallers", "transitiveCallers", "mixinConsumers", "dataDependents", "relatedTests"];
+
+/** Slice the named array fields of `data` to `limit`; report whether any was cut. */
+export function capLists<T extends object>(data: T, keys: string[], limit: number): { data: T; truncated: boolean } {
+  const capped = { ...data } as Record<string, unknown>;
+  let truncated = false;
+  for (const key of keys) {
+    const list = capped[key];
+    if (!Array.isArray(list) || list.length <= limit) continue;
+    capped[key] = list.slice(0, limit);
+    truncated = true;
+  }
+  return { data: capped as T, truncated };
 }
 
 export function buildUiUrl(
@@ -23,12 +97,12 @@ export function buildUiUrl(
 
 export function filterAndBoundGraph(
   graph: FeatureGraph,
-  opts: { kinds?: string[]; confidences?: string[]; includeEvidence?: boolean; maxNodes?: number }
+  opts: { kinds?: string[]; confidences?: string[]; includeEvidence?: boolean; maxNodes?: number; nodeIds?: Set<string> }
 ): { graph: FeatureGraph; truncated: boolean } {
   const kindSet = opts.kinds?.length ? new Set(opts.kinds) : null;
   const confSet = opts.confidences?.length ? new Set(opts.confidences) : null;
   const limit = Math.max(1, Math.min(opts.maxNodes ?? 120, 250));
-  const filteredNodes = graph.nodes.filter((n) => !kindSet || kindSet.has(n.kind));
+  const filteredNodes = graph.nodes.filter((n) => (!kindSet || kindSet.has(n.kind)) && (!opts.nodeIds || opts.nodeIds.has(n.id)));
   const truncated = filteredNodes.length > limit;
   const keptNodes = filteredNodes.slice(0, limit).map((n) =>
     opts.includeEvidence === false ? { ...n, evidence: [] } : n
@@ -40,21 +114,30 @@ export function filterAndBoundGraph(
   return { graph: { ...graph, nodes: keptNodes, edges: keptEdges }, truncated };
 }
 
-export function findSymbolNode(nodes: GraphNode[], symbol: string): GraphNode | undefined {
-  const needle = symbol.toLowerCase();
-  return nodes.find((n) => n.id === symbol) ?? nodes.find((n) => n.label.toLowerCase() === needle)
-    ?? nodes.find((n) => n.label.toLowerCase().includes(needle));
+/** Node ids within `maxDepth` hops of `focusId`, following edges in either direction. */
+export function nodesWithinDepth(graph: FeatureGraph, focusId: string, maxDepth: number): Set<string> {
+  const reached = new Set([focusId]);
+  let frontier = new Set([focusId]);
+  for (let depth = 0; depth < maxDepth && frontier.size > 0; depth++) {
+    const neighbors = graph.edges.flatMap((e) =>
+      frontier.has(e.source) ? [e.target] : frontier.has(e.target) ? [e.source] : []
+    );
+    frontier = new Set(neighbors.filter((id) => !reached.has(id)));
+    frontier.forEach((id) => reached.add(id));
+  }
+  return reached;
 }
 
 const ENTRYPOINT_KINDS = new Set(["route", "controller", "service", "job"]);
 
+/** Nodes matching `query` by label or file first, then the remaining entrypoint nodes. */
 export type MatchReason = "label" | "file" | "entrypoint";
 
 /**
- * Search matches for a feature query, most specific first: symbols whose label or file contains
- * the query, then Rails entrypoints as context. Each match states why it was returned.
+ * Search matches for a feature query: symbols whose label or file contains the query first, then Rails
+ * entrypoints as context. Each match says why it was returned, so a reader can weigh a weak one.
  */
-export function rankMatches(nodes: GraphNode[], query: string): Array<GraphNode & { matchedBy: MatchReason }> {
+export function rankSearchMatches(nodes: GraphNode[], query: string): Array<GraphNode & { matchedBy: MatchReason }> {
   const needle = query.toLowerCase();
   const reasonOf = (n: GraphNode): MatchReason | null => {
     if (n.label.toLowerCase().includes(needle)) return "label";
@@ -70,3 +153,15 @@ export function rankMatches(nodes: GraphNode[], query: string): Array<GraphNode 
   }
   return [...hits, ...entrypoints];
 }
+
+export function findSymbolNode(nodes: GraphNode[], symbol: string): GraphNode | undefined {
+  const needle = symbol.toLowerCase();
+  return nodes.find((n) => n.id === symbol) ?? nodes.find((n) => n.label.toLowerCase() === needle)
+    ?? nodes.find((n) => n.label.toLowerCase().includes(needle));
+}
+
+export const CAPABILITY_KINDS = {
+  nodeKinds: [...NODE_KINDS],
+  edgeKinds: [...EDGE_KINDS],
+  confidenceLevels: [...CONFIDENCE_LEVELS],
+} as const;
