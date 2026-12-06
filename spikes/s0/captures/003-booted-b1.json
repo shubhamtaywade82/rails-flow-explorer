@@ -1,0 +1,548 @@
+{
+  "experiment": "003-booted-b1",
+  "stage": "B1",
+  "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+  "served_mode": "runtime",
+  "static_boot_error_classes": [],
+  "observed_entry_format": "<fixture-relative file>:<line>: <source line>; no symbol field",
+  "rules": "scoring-rules.json (pre-registered before the first upstream call)",
+  "totals": {
+    "steps": 23,
+    "cases_fully_identified": 3,
+    "required_hits": 25,
+    "found": 25,
+    "missing": 0,
+    "found_without_qualified_identity": 22,
+    "irrelevant_entries": 27,
+    "truncated_steps": []
+  },
+  "symbol_metadata_coverage": 0.13,
+  "decision": "STOP symbol-resolution work: qualified identity missing for 20 of 23 cases; B2 not run; symbol_resolution NO_GO",
+  "stop_rule": {
+    "requirement": "every required hit found at file+line AND carrying a qualified symbol identity",
+    "pass": false,
+    "fail_action": "stop symbol-resolution work; record NO_GO for upstream symbol resolution; no local resolver, regex or Prism fallback"
+  },
+  "per_step": [
+    {
+      "seq": "001",
+      "name": "d01-sum_items",
+      "frozen_case": "GT-SR-02",
+      "match_type": "definition",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 67,
+      "required": [
+        {
+          "file": "app/services/s0/visibility/bare_private.rb",
+          "line": 11,
+          "symbol": "S0::Visibility::BarePrivate",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "002",
+      "name": "d02-total",
+      "frozen_case": "GT-SR-02",
+      "match_type": "definition",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 26,
+      "required": [
+        {
+          "file": "app/services/s0/visibility/bare_private.rb",
+          "line": 5,
+          "symbol": "S0::Visibility::BarePrivate",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "003",
+      "name": "d03-internal_call",
+      "frozen_case": "GT-SR-03",
+      "match_type": "definition",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 23,
+      "required": [
+        {
+          "file": "app/services/s0/visibility/private_symbol.rb",
+          "line": 9,
+          "symbol": "S0::Visibility::PrivateSymbol",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "004",
+      "name": "d04-build",
+      "frozen_case": "GT-SR-04",
+      "match_type": "definition",
+      "reported_matches": 4,
+      "shown": 4,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 4,
+      "irrelevant_entries": 3,
+      "duration_ms": 29,
+      "required": [
+        {
+          "file": "app/services/s0/visibility/singleton_scope.rb",
+          "line": 6,
+          "symbol": "S0::Visibility::SingletonScope",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "005",
+      "name": "d05-hidden_factory",
+      "frozen_case": "GT-SR-04",
+      "match_type": "definition",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 21,
+      "required": [
+        {
+          "file": "app/services/s0/visibility/singleton_scope.rb",
+          "line": 12,
+          "symbol": "S0::Visibility::SingletonScope",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "006",
+      "name": "d06-call",
+      "frozen_case": "VIS-01,VIS-03",
+      "match_type": "definition",
+      "reported_matches": 24,
+      "shown": 24,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 24,
+      "irrelevant_entries": 22,
+      "duration_ms": 137,
+      "required": [
+        {
+          "file": "app/services/billing/invoice_service.rb",
+          "line": 4,
+          "symbol": "Billing::InvoiceService",
+          "found": true,
+          "qualified_in_entry": false
+        },
+        {
+          "file": "app/services/s0/visibility/private_symbol.rb",
+          "line": 5,
+          "symbol": "S0::Visibility::PrivateSymbol",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "007",
+      "name": "c01-InvoiceService",
+      "frozen_case": "GT-LX-01",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 36,
+      "required": [
+        {
+          "file": "app/services/billing/invoice_service.rb",
+          "line": 3,
+          "symbol": "Billing::InvoiceService",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "008",
+      "name": "c02-InvoiceGenerator",
+      "frozen_case": "GT-LX-02",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 27,
+      "required": [
+        {
+          "file": "app/services/invoice_generator.rb",
+          "line": 2,
+          "symbol": "InvoiceGenerator",
+          "found": true,
+          "qualified_in_entry": true
+        }
+      ]
+    },
+    {
+      "seq": "009",
+      "name": "c03-DeliveryService",
+      "frozen_case": "GT-LX-03",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 26,
+      "required": [
+        {
+          "file": "app/services/notifications/delivery_service.rb",
+          "line": 3,
+          "symbol": "Notifications::DeliveryService",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "010",
+      "name": "c04-NotificationDispatcher",
+      "frozen_case": "GT-LX-04",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 26,
+      "required": [
+        {
+          "file": "app/services/notifications/notification_dispatcher.rb",
+          "line": 3,
+          "symbol": "Notifications::NotificationDispatcher",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "011",
+      "name": "c05-CsvExporter",
+      "frozen_case": "GT-LX-05",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 25,
+      "required": [
+        {
+          "file": "app/services/reports/csv_exporter.rb",
+          "line": 3,
+          "symbol": "Reports::CsvExporter",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "012",
+      "name": "c06-ReportDownloadJob",
+      "frozen_case": "GT-LX-06",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 26,
+      "required": [
+        {
+          "file": "app/jobs/exports/report_download_job.rb",
+          "line": 3,
+          "symbol": "Exports::ReportDownloadJob",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "013",
+      "name": "c07-RefundProcessor",
+      "frozen_case": "GT-LX-07",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 20,
+      "required": [
+        {
+          "file": "app/services/payments/refund_processor.rb",
+          "line": 3,
+          "symbol": "Payments::RefundProcessor",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "014",
+      "name": "c08-Create",
+      "frozen_case": "GT-LX-08",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 20,
+      "required": [
+        {
+          "file": "app/services/refunds/create.rb",
+          "line": 3,
+          "symbol": "Refunds::Create",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "015",
+      "name": "c09-AccessPolicy",
+      "frozen_case": "GT-LX-09",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 31,
+      "required": [
+        {
+          "file": "app/policies/users/access_policy.rb",
+          "line": 3,
+          "symbol": "Users::AccessPolicy",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "016",
+      "name": "c10-PermissionChecker",
+      "frozen_case": "GT-LX-10",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 21,
+      "required": [
+        {
+          "file": "app/services/authorization/permission_checker.rb",
+          "line": 3,
+          "symbol": "Authorization::PermissionChecker",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "017",
+      "name": "c11-StatementBuilder",
+      "frozen_case": "GT-SM-01",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 22,
+      "required": [
+        {
+          "file": "app/services/accounting/statement_builder.rb",
+          "line": 3,
+          "symbol": "Accounting::StatementBuilder",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "018",
+      "name": "c12-BarePrivate",
+      "frozen_case": "GT-SR-02",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 25,
+      "required": [
+        {
+          "file": "app/services/s0/visibility/bare_private.rb",
+          "line": 4,
+          "symbol": "S0::Visibility::BarePrivate",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "019",
+      "name": "c13-PrivateSymbol",
+      "frozen_case": "GT-SR-03",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 25,
+      "required": [
+        {
+          "file": "app/services/s0/visibility/private_symbol.rb",
+          "line": 4,
+          "symbol": "S0::Visibility::PrivateSymbol",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "020",
+      "name": "c14-SingletonScope",
+      "frozen_case": "GT-SR-04",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 29,
+      "required": [
+        {
+          "file": "app/services/s0/visibility/singleton_scope.rb",
+          "line": 4,
+          "symbol": "S0::Visibility::SingletonScope",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "021",
+      "name": "c15-Thing",
+      "frozen_case": "GT-SR-05",
+      "match_type": "class",
+      "reported_matches": 4,
+      "shown": 4,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 4,
+      "irrelevant_entries": 2,
+      "duration_ms": 30,
+      "required": [
+        {
+          "file": "app/services/s0/reopened/thing.rb",
+          "line": 4,
+          "symbol": "S0::Reopened::Thing",
+          "found": true,
+          "qualified_in_entry": false
+        },
+        {
+          "file": "lib/tasks/s0_reopened_thing_extension.rb",
+          "line": 4,
+          "symbol": "S0::Reopened::Thing",
+          "found": true,
+          "qualified_in_entry": false
+        }
+      ]
+    },
+    {
+      "seq": "022",
+      "name": "c16-CompactStyle",
+      "frozen_case": "GT-SR-06",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 29,
+      "required": [
+        {
+          "file": "app/services/s0/compact_style.rb",
+          "line": 2,
+          "symbol": "S0::CompactStyle",
+          "found": true,
+          "qualified_in_entry": true
+        }
+      ]
+    },
+    {
+      "seq": "023",
+      "name": "c17-Billable",
+      "frozen_case": "GT-SR-07",
+      "match_type": "class",
+      "reported_matches": 1,
+      "shown": 1,
+      "truncated": false,
+      "static_boot_error": null,
+      "entries_parsed": 1,
+      "irrelevant_entries": 0,
+      "duration_ms": 26,
+      "required": [
+        {
+          "file": "app/models/concerns/billable.rb",
+          "line": 2,
+          "symbol": "Billable",
+          "found": true,
+          "qualified_in_entry": true
+        }
+      ]
+    }
+  ]
+}
