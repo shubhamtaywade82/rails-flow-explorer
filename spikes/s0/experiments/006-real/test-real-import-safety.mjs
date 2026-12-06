@@ -246,9 +246,9 @@ test('pnpm-workspace.yaml enables engineStrict', () => {
 // CI keeps the latest-24 job, and adds a job pinned to exactly Node 24.3.0. Every action must be pinned to a commit SHA.
 test('CI keeps the latest-24 job and pins a Node 24.3.0 compatibility job', () => {
   const workflow = readFileSync(join(SOURCE_S0, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
-  assert.match(workflow, /^  node-ci:$/m);
+  assert.match(workflow, /^ {2}node-ci:$/m);
   assert.match(workflow, /node-versions: '\["24"\]'/);
-  assert.match(workflow, /^  node-24-3-0-compat:$/m);
+  assert.match(workflow, /^ {2}node-24-3-0-compat:$/m);
   assert.match(workflow, /node-version: '24\.3\.0'/);
   assert.match(workflow, /const want = 'v24\.3\.0'; if \(process\.version !== want\)/);
   assert.match(workflow, /spikes\/s0\/experiments\/006-real\/test-real-import-safety\.mjs/);
