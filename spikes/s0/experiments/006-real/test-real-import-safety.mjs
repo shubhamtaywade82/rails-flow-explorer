@@ -231,6 +231,12 @@ test('package.json declares the Node floor of 24.3.0', () => {
   assert.equal(pkg.engines.node, '>=24.3.0');
 });
 
+// pnpm enforces the engine range only when engineStrict is set in pnpm-workspace.yaml.
+test('pnpm-workspace.yaml enables engineStrict', () => {
+  const workspace = readFileSync(join(SOURCE_S0, '..', '..', 'pnpm-workspace.yaml'), 'utf8');
+  assert.match(workspace, /^engineStrict: true$/m);
+});
+
 // Harness self-test: the snapshot logic must report a write made on import by a synthetic module.
 test('the harness reports a write made on import by a synthetic module', () => {
   const s = stage({ candidate: false });

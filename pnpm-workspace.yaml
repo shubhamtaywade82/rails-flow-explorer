@@ -4,3 +4,7 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+# Installs fail on an engine mismatch. Without this, pnpm 12.21.0 only warns and exits 0.
+# .npmrc engine-strict is not honoured by pnpm 12.21.0, so the setting lives here.
+engineStrict: true
