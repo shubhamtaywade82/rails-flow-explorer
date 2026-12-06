@@ -184,27 +184,26 @@ for (const candidate of [false, true]) {
   });
 }
 
-// Simulates a runtime without import.meta.main (Node 24.0 and 24.1) by replacing the property in a temporary copy. The
-// copy's entry branches then exercise the fallback, which must write nothing.
+// Simulates a runtime without import.meta.main by replacing the property in a temporary copy. Such a runtime is outside the
+// engine range (Node 24.3.0 and later). The module must still write nothing, and the run exits without a message.
 function simulateRuntimeWithoutMain(s) {
   const text = readFileSync(s.module, 'utf8');
-  assert.ok(text.split('import.meta.main').length - 1 >= 2, 'the module must reference import.meta.main in its entry branches');
+  assert.ok(text.split('import.meta.main').length - 1 >= 2, 'the module must reference import.meta.main in its entry branch');
   writeFileSync(s.module, text.replaceAll('import.meta.main', 'undefined'));
 }
 
 for (const candidate of [false, true]) {
-  test(`fallback: a direct run writes nothing and reports why (candidate ${label(candidate)})`, () => {
+  test(`an unsupported runtime writes nothing on a direct run (candidate ${label(candidate)})`, () => {
     const s = stage({ candidate });
     simulateRuntimeWithoutMain(s);
     const before = snapshot(s.root);
     const result = runNode([s.module], { cwd: s.root, tmp: s.tmp });
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /needs Node 24\.2\.0 or later/);
+    assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(differences(before, snapshot(s.root)), []);
     if (candidate) assertSentinelIntact(s.file);
   });
 
-  test(`fallback: an import changes nothing (candidate ${label(candidate)})`, () => {
+  test(`an unsupported runtime writes nothing on import (candidate ${label(candidate)})`, () => {
     const s = stage({ candidate });
     simulateRuntimeWithoutMain(s);
     const before = snapshot(s.root);
@@ -215,16 +214,22 @@ for (const candidate of [false, true]) {
     if (candidate) assertSentinelIntact(s.file);
   });
 
-  test(`fallback: node -e with the module path as an argument writes nothing (candidate ${label(candidate)})`, () => {
+  test(`an unsupported runtime writes nothing for node -e with the module path as an argument (candidate ${label(candidate)})`, () => {
     const s = stage({ candidate });
     simulateRuntimeWithoutMain(s);
     const before = snapshot(s.root);
     const result = runNode(['-e', 'import(process.env.TARGET_URL)', s.module], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: url(s.module) } });
+    assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(differences(before, snapshot(s.root)), []);
     if (candidate) assertSentinelIntact(s.file);
-    assert.notEqual(result.status, 0);
   });
 }
+
+// The engine floor is part of the compatibility decision, so it is pinned here.
+test('package.json declares the Node floor of 24.3.0', () => {
+  const pkg = JSON.parse(readFileSync(join(SOURCE_S0, '..', '..', 'package.json'), 'utf8'));
+  assert.equal(pkg.engines.node, '>=24.3.0');
+});
 
 // Harness self-test: the snapshot logic must report a write made on import by a synthetic module.
 test('the harness reports a write made on import by a synthetic module', () => {
