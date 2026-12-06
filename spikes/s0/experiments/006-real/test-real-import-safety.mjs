@@ -2,8 +2,9 @@
 // directory, and runs the module only in child processes whose TMPDIR is inside that directory. This file never imports
 // the module itself, and it never writes to the repository or to the real candidate.
 //
-// Optional environment: TSX_BIN (absolute path to tsx; the tsx tests are skipped without it), and
-// KEEP_IMPORT_SAFETY_WORKSPACES (any value: the temporary workspaces are kept and their locations are printed).
+// Optional environment: TSX_BIN (absolute path to tsx; the tsx tests are skipped without it), UNSUPPORTED_NODE (colon-separated
+// absolute paths to node binaries below the minimum; those tests are skipped without it), and KEEP_IMPORT_SAFETY_WORKSPACES
+// (any value: the temporary workspaces are kept and their locations are printed).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -184,53 +185,61 @@ for (const candidate of [false, true]) {
   });
 }
 
-// Simulates a runtime without import.meta.main by replacing the property in a temporary copy. Such a runtime is outside the
-// engine range (Node 24.3.0 and later). The module must fail before any work is done, on import and on direct execution,
-// and the whole tree, including TMPDIR, must be unchanged afterwards.
-function simulateRuntimeWithoutMain(s) {
+// The version gate has already passed on a supported runtime, so the entry check is exercised separately: its type check is
+// forced to fail in a temporary copy. Nothing may be written, for a direct run or an import.
+function simulateNonBooleanEntry(s) {
   const text = readFileSync(s.module, 'utf8');
-  // Only the comparisons are replaced, so the error message keeps its text.
-  const comparisons = text.match(/import\.meta\.main === /g) ?? [];
-  assert.ok(comparisons.length >= 2, 'the module must compare import.meta.main in its entry branch');
-  writeFileSync(s.module, text.replace(/import\.meta\.main === /g, 'undefined === '));
+  assert.equal((text.match(/typeof import\.meta\.main/g) ?? []).length, 1, 'the module must type-check import.meta.main once');
+  writeFileSync(s.module, text.replace('typeof import.meta.main', 'typeof undefined'));
 }
 
 for (const candidate of [false, true]) {
-  test(`an unsupported runtime fails on a direct run and changes nothing (candidate ${label(candidate)})`, () => {
+  test(`a non-boolean entry check fails on a direct run and changes nothing (candidate ${label(candidate)})`, () => {
     const s = stage({ candidate });
-    simulateRuntimeWithoutMain(s);
+    simulateNonBooleanEntry(s);
     const before = snapshot(s.root);
     assert.ok(before.has('tmp'), 'TMPDIR is inside the whole-tree snapshot');
     const result = runNode([s.module], { cwd: s.root, tmp: s.tmp });
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /requires Node\.js 24\.3\.0 or later/);
+    assert.match(result.stderr, /cannot determine its entry point/);
     assert.deepEqual(differences(before, snapshot(s.root)), []);
     if (candidate) assertSentinelIntact(s.file);
   });
+}
 
-  test(`an unsupported runtime fails on import and changes nothing (candidate ${label(candidate)})`, () => {
-    const s = stage({ candidate });
-    simulateRuntimeWithoutMain(s);
-    const before = snapshot(s.root);
-    assert.ok(before.has('tmp'), 'TMPDIR is inside the whole-tree snapshot');
-    const result = runNode([s.importer], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: url(s.module) } });
-    assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /requires Node\.js 24\.3\.0 or later/);
-    assert.deepEqual(differences(before, snapshot(s.root)), []);
-    if (candidate) assertSentinelIntact(s.file);
-  });
+// Real runtimes below the minimum. UNSUPPORTED_NODE lists absolute paths to such node binaries, separated by colons. Without
+// it these tests are skipped. The CI job provides no such binaries, so it skips them and enforces only the exact 24.3.0 floor.
+const UNSUPPORTED = (process.env.UNSUPPORTED_NODE ?? '').split(':').filter(Boolean);
 
-  test(`an unsupported runtime fails for node -e with the module path as an argument and changes nothing (candidate ${label(candidate)})`, () => {
-    const s = stage({ candidate });
-    simulateRuntimeWithoutMain(s);
-    const before = snapshot(s.root);
-    assert.ok(before.has('tmp'), 'TMPDIR is inside the whole-tree snapshot');
-    const result = runNode(['-e', 'import(process.env.TARGET_URL)', s.module], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: url(s.module) } });
-    assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /requires Node\.js 24\.3\.0 or later/);
-    assert.deepEqual(differences(before, snapshot(s.root)), []);
-    if (candidate) assertSentinelIntact(s.file);
-  });
+// The rejection must come from the version gate, name the runtime's own version, and write nothing to stdout.
+function assertRejected(result, version) {
+  assert.notEqual(result.status, 0);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /requires Node\.js 24\.3\.0 or later; this runtime is \d+\.\d+\.\d+\. Nothing was written\./);
+  assert.ok(result.stderr.includes(`this runtime is ${version.replace(/^v/, '')}.`), result.stderr);
+}
+
+for (const bin of UNSUPPORTED) {
+  const version = exec(bin, ['--version'], { cwd: tmpdir(), tmp: tmpdir() }).stdout.trim();
+  for (const candidate of [false, true]) {
+    test(`${version} rejects import and changes nothing (candidate ${label(candidate)})`, () => {
+      const s = stage({ candidate });
+      const before = snapshot(s.root);
+      assert.ok(before.has('tmp'), 'TMPDIR is inside the whole-tree snapshot');
+      assertRejected(exec(bin, [s.importer], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: url(s.module) } }), version);
+      assert.deepEqual(differences(before, snapshot(s.root)), []);
+      if (candidate) assertSentinelIntact(s.file);
+    });
+
+    test(`${version} rejects a direct run and changes nothing (candidate ${label(candidate)})`, () => {
+      const s = stage({ candidate });
+      const before = snapshot(s.root);
+      assert.ok(before.has('tmp'), 'TMPDIR is inside the whole-tree snapshot');
+      assertRejected(exec(bin, [s.module], { cwd: s.root, tmp: s.tmp }), version);
+      assert.deepEqual(differences(before, snapshot(s.root)), []);
+      if (candidate) assertSentinelIntact(s.file);
+    });
+  }
 }
 
 // The engine floor is part of the compatibility decision, so it is pinned here.
