@@ -142,6 +142,8 @@ export const FeatureGraphSchema = z.object({
   edges: z.array(GraphEdgeSchema),
   generatedAt: z.string().min(1),
   providers: z.array(z.string()),
+  /** Provenance notices, such as "static analysis only" when the application could not boot. */
+  notes: z.array(z.string()).optional(),
 }).superRefine(validateGraphIntegrity);
 
 export type FeatureGraph = z.infer<typeof FeatureGraphSchema>;

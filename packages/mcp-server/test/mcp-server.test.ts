@@ -89,7 +89,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
   it("exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds", async () => {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
     const registered = await repoService.registerRepo(repoDir, "shop");
-    const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173" });
+    const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173", probeRailsAiContext: async () => "rails-ai-context test" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: "test-agent", version: "0.1.0" });
     await Promise.all([mcpServer.connect(serverTransport), client.connect(clientTransport)]);
@@ -109,7 +109,9 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_refresh_graph",
       "rfe_search_feature",
     ]);
-    expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
+    // rfe_refresh_graph writes the RFE cache, so it is not read-only; no tool writes repository files.
+    expect(tools.find((t) => t.name === "rfe_refresh_graph")?.annotations?.readOnlyHint).toBe(false);
+    expect(tools.filter((t) => t.name !== "rfe_refresh_graph").every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
 
     const capabilities = parseJsonResult<Envelope<{
       provider: string;
@@ -212,7 +214,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
   async function connectClient(buildGraph = makeFixtureGraph) {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => buildGraph(repository, revision, query));
     const registered = await repoService.registerRepo(repoDir, "shop");
-    const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173" });
+    const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173", probeRailsAiContext: async () => "rails-ai-context test" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: "test-agent", version: "0.1.0" });
     await Promise.all([mcpServer.connect(serverTransport), client.connect(clientTransport)]);

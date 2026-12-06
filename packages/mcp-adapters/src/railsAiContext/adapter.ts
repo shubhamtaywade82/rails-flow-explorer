@@ -12,6 +12,18 @@ export interface QueryOptions {
   revision: string;
   query: string;
   caller?: McpCaller;
+  /** Per connect and per tool call timeout in milliseconds; the adapter default when omitted. */
+  timeoutMs?: number;
+}
+
+/**
+ * The dependency and job tools describe the whole application, not the feature. Keep an edge only
+ * when it touches a node of the feature analysis, and keep only the nodes those edges reach.
+ */
+function restrictToFeature(graph: FeatureGraph, featureIds: ReadonlySet<string>): FeatureGraph {
+  const edges = graph.edges.filter((e) => featureIds.has(e.source) || featureIds.has(e.target));
+  const reached = new Set(edges.flatMap((e) => [e.source, e.target]));
+  return { ...graph, nodes: graph.nodes.filter((n) => reached.has(n.id)), edges };
 }
 
 /** Query rails-ai-context over MCP stdio and return a merged normalized FeatureGraph. */
@@ -21,7 +33,8 @@ export async function exploreRailsFeature(options: QueryOptions): Promise<Featur
     : await connectStdioMcp(
         "rails-ai-context",
         ["serve", `--app-path=${options.repository}`],
-        options.repository
+        options.repository,
+        options.timeoutMs
       );
   const caller = options.caller ?? ownCaller!;
   const ctx = {
@@ -38,10 +51,12 @@ export async function exploreRailsFeature(options: QueryOptions): Promise<Featur
       caller.callTool("rails_search_code", { pattern: options.query, match_type: "trace" }),
     ]);
 
-    const graphs: FeatureGraph[] = [parseAnalyzeFeatureOutput(featureMd, ctx)];
+    const feature = parseAnalyzeFeatureOutput(featureMd, ctx);
+    const featureIds = new Set(feature.nodes.map((n) => n.id));
+    const graphs: FeatureGraph[] = [feature];
     const [depsRes, jobsRes, traceRes] = secondary;
-    if (depsRes?.status === "fulfilled") graphs.push(parseDependencyGraphOutput(depsRes.value, ctx));
-    if (jobsRes?.status === "fulfilled") graphs.push(parseJobPatternOutput(jobsRes.value, ctx));
+    if (depsRes?.status === "fulfilled") graphs.push(restrictToFeature(parseDependencyGraphOutput(depsRes.value, ctx), featureIds));
+    if (jobsRes?.status === "fulfilled") graphs.push(restrictToFeature(parseJobPatternOutput(jobsRes.value, ctx), featureIds));
     if (traceRes?.status === "fulfilled") graphs.push(parseTraceOutput(traceRes.value, options.query, ctx));
     return mergeFeatureGraphs(graphs);
   } finally {

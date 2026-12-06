@@ -233,3 +233,70 @@ describe("rails-ai-context parsers", () => {
     await expect(exploreRailsFeature({ ...CTX, caller: brokenPrimary })).rejects.toThrow(/Primary tool error/);
   });
 });
+
+describe("test linkage for Minitest and RSpec", () => {
+  it("links a Minitest file to the controller it names, and an RSpec file to its service", () => {
+    const markdown = [
+      "# Feature Analysis: expense",
+      "",
+      "## Controllers (1)",
+      "### Api::V1::ExpensesController",
+      "- **Actions:** index, create",
+      "",
+      "## Services (1)",
+      "- `app/services/secrets/write_version.rb` (40 lines)",
+      "",
+      "## Tests (2)",
+      "- `test/controllers/api/v1/expenses_controller_test.rb` (3 references)",
+      "- `spec/services/secrets/write_version_spec.rb` (1 reference)",
+      "",
+    ].join("\n");
+    const graph = parseAnalyzeFeatureOutput(markdown, CTX);
+    const linked = (source: string, target: string) =>
+      graph.edges.some((e) => e.kind === "tested_by" && e.source === source && e.target === target);
+    expect(linked("controller:Api::V1::ExpensesController", "test:test/controllers/api/v1/expenses_controller_test.rb")).toBe(true);
+    expect(linked("service:Secrets::WriteVersion", "test:spec/services/secrets/write_version_spec.rb")).toBe(true);
+  });
+});
+
+describe("analysis provenance", () => {
+  it("records a static-analysis notice when rails-ai-context could not boot the application", () => {
+    const markdown = `${SAMPLE_ANALYZE_FEATURE}\n---\n_[STATIC] App boot failed (Bundler::GemNotFound: Could not find 136 gems). Serving static analysis._\n`;
+    const graph = parseAnalyzeFeatureOutput(markdown, CTX);
+    expect(graph.notes?.[0]).toMatch(/^Static analysis only: rails-ai-context could not boot the application\. App boot failed/);
+    expect(parseAnalyzeFeatureOutput(SAMPLE_ANALYZE_FEATURE, CTX).notes).toBeUndefined();
+  });
+});
+
+describe("parser fidelity: no invented symbols, feature-scoped secondary sources", () => {
+  it("emits no node for a trace whose query matches no source file", () => {
+    const graph = parseTraceOutput("# Trace: `subscription`\n\n## Called from (0 sites)\n", "subscription", CTX);
+    expect(graph.nodes).toEqual([]);
+    expect(graph.edges).toEqual([]);
+  });
+
+  it("reads only class references from a job's Calls line", () => {
+    const jobs = `# Background Jobs (1)\n\n## BrokerSyncJob\n- **File:** \`app/jobs/broker_sync_job.rb\` (9 lines)\n- **Calls:** BrokerImportService.new, User.find, Connections::Sweep.call\n`;
+    const graph = parseJobPatternOutput(jobs, CTX);
+    const services = graph.nodes.filter((n) => n.kind === "service").map((n) => n.id).sort();
+    expect(services).toEqual(["service:BrokerImportService", "service:Connections::Sweep"]);
+  });
+
+  it("drops application-wide jobs that do not touch the feature's own nodes", async () => {
+    const caller: McpCaller = {
+      async callTool(name) {
+        if (name === "rails_analyze_feature") return SAMPLE_ANALYZE_FEATURE;
+        if (name === "rails_get_job_pattern") {
+          return `# Background Jobs (2)\n\n## WriteVersionSweepJob\n- **File:** \`app/jobs/write_version_sweep_job.rb\` (5 lines)\n- **Calls:** Secrets::WriteVersion.call\n\n## UnrelatedReportJob\n- **File:** \`app/jobs/unrelated_report_job.rb\` (5 lines)\n- **Calls:** Reporting::Generate.call\n`;
+        }
+        return "";
+      },
+      async listTools() { return []; },
+      async close() {},
+    };
+    const graph = await exploreRailsFeature({ ...CTX, caller });
+    expect(graph.nodes.some((n) => n.id === "job:WriteVersionSweepJob")).toBe(true);
+    expect(graph.nodes.some((n) => n.id === "job:UnrelatedReportJob")).toBe(false);
+    expect(graph.nodes.some((n) => n.id === "service:Reporting::Generate")).toBe(false);
+  });
+});

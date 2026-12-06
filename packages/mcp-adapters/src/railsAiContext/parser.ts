@@ -126,13 +126,22 @@ function parseServicesSection(body: string, nodes: GraphNode[], edges: GraphEdge
   }
 }
 
+/**
+ * The class a test file is named for: its basename without the RSpec or Minitest suffix. A match on
+ * the last constant of a label wins; a substring match is only the fallback. Minitest files live under
+ * test/ and are named like expenses_controller_test.rb, so the directory is not part of the name.
+ */
 function findMatchingSubject(testFile: string, nodes: GraphNode[]): GraphNode | undefined {
-  const base = testFile
-    .replace(/^spec\/(models|requests|services|jobs|controllers)\//, "")
-    .replace(/_spec\.rb$/, "")
-    .replace(/_/g, "")
+  const base = (testFile.split("/").pop() ?? testFile)
+    .replace(/_(spec|test)\.rb$/, "")
+    .replace(/[_\s]/g, "")
     .toLowerCase();
-  return nodes.find((n) => n.kind !== "test" && n.label.replace(/[:_\s]/g, "").toLowerCase().includes(base));
+  const subjects = nodes.filter((n) => n.kind !== "test");
+  const lastConstant = (label: string): string => (label.split("::").pop() ?? label).replace(/[_\s]/g, "").toLowerCase();
+  return (
+    subjects.find((n) => lastConstant(n.label) === base) ??
+    subjects.find((n) => n.label.replace(/[:_\s]/g, "").toLowerCase().includes(base))
+  );
 }
 
 function parseTestsSection(body: string, nodes: GraphNode[], edges: GraphEdge[]): void {
@@ -193,6 +202,14 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
   return [...map.values()];
 }
 
+/** rails-ai-context states, in its own output, when it could not boot the app and served static analysis. */
+function analysisNotes(markdown: string): string[] {
+  const line = /App boot failed[^\n]*/.exec(markdown)?.[0];
+  if (!line) return [];
+  const reason = line.replace(/[_*`]+/g, "").trim().slice(0, 300);
+  return [`Static analysis only: rails-ai-context could not boot the application. ${reason}`];
+}
+
 /** Parse rails_analyze_feature Markdown output into a normalized FeatureGraph. */
 export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): FeatureGraph {
   const sections = splitMarkdownSections(markdown);
@@ -205,6 +222,7 @@ export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): 
   parseServicesSection(sections.get("Services") ?? "", nodes, edges);
   parseCallbacksSection(sections.get("Callbacks") ?? "", nodes, edges);
   parseTestsSection(sections.get("Tests") ?? "", nodes, edges);
+  const notes = analysisNotes(markdown);
 
   return {
     repository: ctx.repository,
@@ -214,6 +232,7 @@ export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): 
     edges: dedupeById(edges),
     generatedAt: new Date().toISOString(),
     providers: [RAILS_AI_CONTEXT_PROVIDER],
+    ...(notes.length > 0 ? { notes } : {}),
   };
 }
 

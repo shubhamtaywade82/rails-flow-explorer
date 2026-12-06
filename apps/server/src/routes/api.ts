@@ -90,8 +90,12 @@ function registerGraphRoutes(app: FastifyInstance, repos: RepoService): void {
   app.get<{ Params: { repoId: string } }>("/api/repos/:repoId/path", async (request, reply) => {
     const parsed = PathQuerySchema.safeParse(request.query);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
-    const path = await repos.findPath(request.params.repoId, parsed.data.q, parsed.data.source, parsed.data.target);
-    return { path };
+    try {
+      return await repos.findPath(request.params.repoId, parsed.data.q, parsed.data.source, parsed.data.target);
+    } catch (error) {
+      if (error instanceof RepoValidationError) return reply.status(404).send({ error: error.message });
+      throw error;
+    }
   });
 }
 

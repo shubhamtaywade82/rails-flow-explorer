@@ -1,14 +1,12 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { defaultDbPath } from "@rails-flow-explorer/core-services";
+import { exploreRailsFeature } from "@rails-flow-explorer/mcp-adapters";
 import { buildApp } from "./app.js";
 import { CacheStore } from "./services/cacheStore.js";
 import { RepoService } from "./services/repoService.js";
-import { exploreRailsFeature } from "@rails-flow-explorer/mcp-adapters";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.resolve(here, "../../..");
-const dbPath = process.env.RFE_DB_PATH ?? path.join(rootDir, "storage/cache/explorer.db");
+const dbPath = process.env.RFE_DB_PATH ?? defaultDbPath();
 const port = Number(process.env.PORT ?? 4310);
 
 async function start(): Promise<void> {

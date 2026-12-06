@@ -131,10 +131,27 @@ export function nodesWithinDepth(graph: FeatureGraph, focusId: string, maxDepth:
 const ENTRYPOINT_KINDS = new Set(["route", "controller", "service", "job"]);
 
 /** Nodes matching `query` by label or file first, then the remaining entrypoint nodes. */
-export function rankSearchMatches(nodes: GraphNode[], query: string): GraphNode[] {
+export type MatchReason = "label" | "file" | "entrypoint";
+
+/**
+ * Search matches for a feature query: symbols whose label or file contains the query first, then Rails
+ * entrypoints as context. Each match says why it was returned, so a reader can weigh a weak one.
+ */
+export function rankSearchMatches(nodes: GraphNode[], query: string): Array<GraphNode & { matchedBy: MatchReason }> {
   const needle = query.toLowerCase();
-  const isMatch = (n: GraphNode) => n.label.toLowerCase().includes(needle) || (n.file ?? "").toLowerCase().includes(needle);
-  return [...nodes.filter(isMatch), ...nodes.filter((n) => !isMatch(n) && ENTRYPOINT_KINDS.has(n.kind))];
+  const reasonOf = (n: GraphNode): MatchReason | null => {
+    if (n.label.toLowerCase().includes(needle)) return "label";
+    if ((n.file ?? "").toLowerCase().includes(needle)) return "file";
+    return null;
+  };
+  const hits: Array<GraphNode & { matchedBy: MatchReason }> = [];
+  const entrypoints: Array<GraphNode & { matchedBy: MatchReason }> = [];
+  for (const node of nodes) {
+    const reason = reasonOf(node);
+    if (reason) hits.push({ ...node, matchedBy: reason });
+    else if (ENTRYPOINT_KINDS.has(node.kind)) entrypoints.push({ ...node, matchedBy: "entrypoint" });
+  }
+  return [...hits, ...entrypoints];
 }
 
 export function findSymbolNode(nodes: GraphNode[], symbol: string): GraphNode | undefined {

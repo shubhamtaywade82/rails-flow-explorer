@@ -3,6 +3,9 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 
+/** Version of the normalized FeatureGraph output stored in the cache. */
+export const GRAPH_CACHE_VERSION = 3;
+
 export interface RepoRecord {
   id: string;
   name: string;
@@ -39,6 +42,18 @@ export class CacheStore {
     mkdirSync(path.dirname(dbPath), { recursive: true });
     this.db = new DatabaseSync(dbPath);
     this.db.exec(SCHEMA_SQL);
+    this.migrateGraphVersion();
+  }
+
+  /**
+   * Graphs are derived from the parser, so a cache written by an older parser is discarded. The
+   * repository registry is kept. Bump GRAPH_CACHE_VERSION whenever the normalized graph output changes.
+   */
+  private migrateGraphVersion(): void {
+    const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
+    if (row.user_version === GRAPH_CACHE_VERSION) return;
+    this.db.exec("DELETE FROM graphs");
+    this.db.exec(`PRAGMA user_version = ${GRAPH_CACHE_VERSION}`);
   }
 
   listRepos(): RepoRecord[] {

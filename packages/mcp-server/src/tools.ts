@@ -3,6 +3,7 @@ import type { RepoService } from "@rails-flow-explorer/core-services";
 import { readRepositorySource } from "@rails-flow-explorer/core-services";
 import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
 import { z } from "zod";
+import { errorText } from "./doctor.js";
 import {
   CAPABILITY_KINDS,
   DEFAULT_LIST_LIMIT,
@@ -42,7 +43,24 @@ function capabilityManifest() {
   };
 }
 
-function healthPayload(repoService: RepoService) {
+/** Injected so the health answer does not depend on the machine's own rails-ai-context install. */
+export interface HealthOptions {
+  /** Runs `rails-ai-context version`; rejects when the executable cannot run. */
+  readonly probeRailsAiContext: () => Promise<string>;
+}
+
+async function railsAiContextStatus(
+  health: HealthOptions,
+): Promise<{ status: "reachable" | "unreachable"; version?: string; error?: string }> {
+  try {
+    return { status: "reachable", version: (await health.probeRailsAiContext()).trim() };
+  } catch (err) {
+    return { status: "unreachable", error: errorText(err) };
+  }
+}
+
+/** Ready only when the cache answers and rails-ai-context actually runs, not merely when it is configured. */
+async function healthPayload(repoService: RepoService, health: HealthOptions) {
   let repositoryCount = 0;
   let cacheStatus: "ok" | "error" = "ok";
   try {
@@ -50,15 +68,17 @@ function healthPayload(repoService: RepoService) {
   } catch {
     cacheStatus = "error";
   }
+  const provider = await railsAiContextStatus(health);
+  const ready = cacheStatus === "ok" && provider.status === "reachable";
   return {
-    status: cacheStatus === "ok" ? "ok" : "degraded",
+    status: ready ? "ok" : "degraded",
     server: { name: "rails-flow-explorer", version: RFE_MCP_VERSION },
     cache: { status: cacheStatus, repositoryCount },
-    provider: { name: "rails-ai-context", status: "configured" },
+    provider: { name: "rails-ai-context", ...provider },
   };
 }
 
-function registerSystemTools(server: McpServer, repoService: RepoService): void {
+function registerSystemTools(server: McpServer, repoService: RepoService, health: HealthOptions): void {
   server.registerTool("rfe_get_capabilities", {
     description: "Report the RFE MCP provider version, supported tools, graph kinds, and limits.",
     inputSchema: {},
@@ -69,7 +89,7 @@ function registerSystemTools(server: McpServer, repoService: RepoService): void 
     description: "Report process, cache, and provider readiness without failing the request.",
     inputSchema: {},
     annotations: RO,
-  }, async () => envelopeResult(healthPayload(repoService)));
+  }, async () => envelopeResult(await healthPayload(repoService, health)));
 }
 
 function registerListAndSearch(server: McpServer, repoService: RepoService): void {
@@ -93,6 +113,7 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
         revision: explored.graph.revision,
         providers: explored.graph.providers,
         truncated: scored.length > matches.length,
+        unverifiedNotes: explored.graph.notes ?? [],
       });
     } catch (err) {
       return errorResult(err);
@@ -123,6 +144,7 @@ function registerFeatureGraphTool(server: McpServer, repoService: RepoService, u
         revision: res.graph.revision,
         providers: res.graph.providers,
         truncated: bounded.truncated,
+        unverifiedNotes: res.graph.notes ?? [],
       });
     } catch (err) {
       return errorResult(err);
@@ -182,9 +204,8 @@ function registerPathTool(server: McpServer, repoService: RepoService): void {
     annotations: RO,
   }, async ({ repoId, query, sourceId, targetId }) => {
     try {
-      const path = await repoService.findPath(repoId, query, sourceId, targetId);
-      const repo = repoService.getRepo(repoId);
-      return envelopeResult({ path }, { repository: repoId, revision: repo?.revision ?? null });
+      const found = await repoService.findPath(repoId, query, sourceId, targetId);
+      return envelopeResult({ path: found.path }, { repository: repoId, revision: found.revision });
     } catch (err) {
       return errorResult(err);
     }
@@ -266,9 +287,10 @@ function registerChangedImpactTool(server: McpServer, repoService: RepoService):
 
 function registerRefreshTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_refresh_graph", {
-    description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries.",
+    description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
     inputSchema: { repoId: z.string().min(1) },
-    annotations: RO,
+    // Not read-only: it writes RFE's cache, so the annotation must not claim otherwise.
+    annotations: { readOnlyHint: false, idempotentHint: true },
   }, async ({ repoId }) => {
     try {
       const updated = await repoService.reindexRepo(repoId);
@@ -282,8 +304,8 @@ function registerRefreshTool(server: McpServer, repoService: RepoService): void 
   });
 }
 
-/** Register all bounded read-only RFE tools on the MCP server instance. */
-export function registerRfeTools(server: McpServer, repoService: RepoService, uiBaseUrl: string): void {
+/** Register the bounded RFE tools. Repository source is never written; the cache may be. */
+export function registerRfeTools(server: McpServer, repoService: RepoService, uiBaseUrl: string, health: HealthOptions): void {
   registerListAndSearch(server, repoService);
   registerFeatureGraphTool(server, repoService, uiBaseUrl);
   registerSymbolTool(server, repoService);
@@ -293,5 +315,5 @@ export function registerRfeTools(server: McpServer, repoService: RepoService, ui
   registerExplainTool(server, repoService);
   registerChangedImpactTool(server, repoService);
   registerRefreshTool(server, repoService);
-  registerSystemTools(server, repoService);
+  registerSystemTools(server, repoService, health);
 }
