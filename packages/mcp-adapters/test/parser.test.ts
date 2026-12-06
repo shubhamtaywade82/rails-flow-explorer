@@ -233,3 +233,36 @@ describe("rails-ai-context parsers", () => {
     await expect(exploreRailsFeature({ ...CTX, caller: brokenPrimary })).rejects.toThrow(/Primary tool error/);
   });
 });
+
+describe("parser fidelity: no invented symbols, feature-scoped secondary sources", () => {
+  it("emits no node for a trace whose query matches no source file", () => {
+    const graph = parseTraceOutput("# Trace: `subscription`\n\n## Called from (0 sites)\n", "subscription", CTX);
+    expect(graph.nodes).toEqual([]);
+    expect(graph.edges).toEqual([]);
+  });
+
+  it("reads only class references from a job's Calls line", () => {
+    const jobs = `# Background Jobs (1)\n\n## BrokerSyncJob\n- **File:** \`app/jobs/broker_sync_job.rb\` (9 lines)\n- **Calls:** BrokerImportService.new, User.find, Connections::Sweep.call\n`;
+    const graph = parseJobPatternOutput(jobs, CTX);
+    const services = graph.nodes.filter((n) => n.kind === "service").map((n) => n.id).sort();
+    expect(services).toEqual(["service:BrokerImportService", "service:Connections::Sweep"]);
+  });
+
+  it("drops application-wide jobs that do not touch the feature's own nodes", async () => {
+    const caller: McpCaller = {
+      async callTool(name) {
+        if (name === "rails_analyze_feature") return SAMPLE_ANALYZE_FEATURE;
+        if (name === "rails_get_job_pattern") {
+          return `# Background Jobs (2)\n\n## WriteVersionSweepJob\n- **File:** \`app/jobs/write_version_sweep_job.rb\` (5 lines)\n- **Calls:** Secrets::WriteVersion.call\n\n## UnrelatedReportJob\n- **File:** \`app/jobs/unrelated_report_job.rb\` (5 lines)\n- **Calls:** Reporting::Generate.call\n`;
+        }
+        return "";
+      },
+      async listTools() { return []; },
+      async close() {},
+    };
+    const graph = await exploreRailsFeature({ ...CTX, caller });
+    expect(graph.nodes.some((n) => n.id === "job:WriteVersionSweepJob")).toBe(true);
+    expect(graph.nodes.some((n) => n.id === "job:UnrelatedReportJob")).toBe(false);
+    expect(graph.nodes.some((n) => n.id === "service:Reporting::Generate")).toBe(false);
+  });
+});

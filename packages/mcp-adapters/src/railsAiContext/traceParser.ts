@@ -133,6 +133,9 @@ function collectTraceTests(
 export function parseTraceOutput(markdown: string, symbolName: string, ctx: ParseContext): FeatureGraph {
   const sections = splitMarkdownSections(markdown);
   const target = extractTraceSubject(markdown, symbolName);
+  // No source file matched the query, so the trace has no subject to attach callers to. Creating a
+  // node from the query text would present a name as a project symbol, so nothing is emitted.
+  if (!target.file) return baseGraph(ctx, [], []);
   const nodes: GraphNode[] = [
     {
       id: target.id,
@@ -149,6 +152,17 @@ export function parseTraceOutput(markdown: string, symbolName: string, ctx: Pars
   return baseGraph(ctx, nodes, edges);
 }
 
+const CLASS_REFERENCE = /^[A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*$/;
+
+/**
+ * Class names from a job's "Calls:" line. "Billing::Sweep.call, User.find" yields ["Billing::Sweep"]:
+ * a `.call` or `.new` suffix names the class, and any other method call is not a service.
+ */
+function classReferences(calls: string): string[] {
+  const names = calls.split(",").map((c) => c.trim().replace(/\.(call|new)$/, ""));
+  return [...new Set(names.filter((n) => CLASS_REFERENCE.test(n)))];
+}
+
 /** Parse rails_get_job_pattern output into job nodes and service call edges. */
 export function parseJobPatternOutput(markdown: string, ctx: ParseContext): FeatureGraph {
   const nodes: GraphNode[] = [];
@@ -161,10 +175,11 @@ export function parseJobPatternOutput(markdown: string, ctx: ParseContext): Feat
     nodes.push({ id: jobId, kind: "job", label: title, file, metadata: {}, evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "rails_metadata", file, description: `Job ${title}` }] });
     const calls = /\*\*Calls:\*\*\s*(.+)/.exec(body)?.[1];
     if (!calls) continue;
-    const serviceName = calls.replace(/\.call$/, "").trim();
-    const serviceId = `service:${serviceName}`;
-    nodes.push({ id: serviceId, kind: "service", label: serviceName, metadata: {}, evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "static_analysis", description: `Called by ${title}` }] });
-    edges.push(makeRailsEdge({ source: jobId, target: serviceId, kind: "calls", confidence: "inferred", description: `${title} calls ${serviceName}` }));
+    for (const serviceName of classReferences(calls)) {
+      const serviceId = `service:${serviceName}`;
+      nodes.push({ id: serviceId, kind: "service", label: serviceName, metadata: {}, evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "static_analysis", description: `Called by ${title}` }] });
+      edges.push(makeRailsEdge({ source: jobId, target: serviceId, kind: "calls", confidence: "inferred", description: `${title} calls ${serviceName}` }));
+    }
   }
   return baseGraph(ctx, nodes, edges);
 }
