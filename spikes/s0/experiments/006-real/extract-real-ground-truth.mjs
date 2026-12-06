@@ -3,10 +3,9 @@
 // Strict: any structural surprise throws, so the derived file cannot silently drift from the manifest.
 // deriveGroundTruth is pure. The execution gate (real-gate.mjs) uses it to regenerate the committed file byte for byte.
 // Usage: node extract-real-ground-truth.mjs <expected-results.yml> <out.json>
+// Direct execution needs Node.js 24.2 or later (import.meta.main). Importing this module never writes.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
 
 export function deriveGroundTruth(bytes) {
   const buffer = Buffer.from(bytes);
@@ -82,8 +81,10 @@ function structuralChecks(queries, pairs, unique) {
   };
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-if (isMain) {
+// import.meta.main is the only entry-point authority, so importing this module (directly, or through real-gate.mjs) writes
+// nothing. It is true only for a direct run. A runtime without the property (Node 24.1 and earlier) runs nothing at all.
+// The arguments are read only inside the direct-run branch.
+if (import.meta.main === true) {
   const [src, out] = process.argv.slice(2);
   const result = deriveGroundTruth(readFileSync(src));
   writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
