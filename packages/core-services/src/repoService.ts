@@ -119,15 +119,7 @@ export class RepoService {
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${options.repoId}`);
     const repo = await this.syncSnapshot(stored);
 
-    const cleanQuery = options.query.trim() || "routes";
-    let baseGraph = options.refresh ? undefined : this.cache.getGraph(repo.id, cleanQuery, repo.revision);
-    const cached = Boolean(baseGraph);
-    if (!baseGraph) {
-      const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query: cleanQuery });
-      baseGraph = { ...fetched, revision: repo.revision, query: cleanQuery };
-      this.cache.saveGraph(repo.id, baseGraph);
-    }
-
+    const { graph: baseGraph, cached } = await this.baseGraph(repo, options.query, options.refresh === true);
     return {
       graph: sliceByMode(baseGraph, options.mode, options.focusNodeId),
       cached,
@@ -136,12 +128,31 @@ export class RepoService {
     };
   }
 
+  /** The full cached FeatureGraph for a repository and query; fetched and cached on a miss. */
+  private async baseGraph(
+    repo: RepoRecord,
+    rawQuery: string,
+    refresh: boolean
+  ): Promise<{ graph: FeatureGraph; cached: boolean }> {
+    const query = rawQuery.trim() || "routes";
+    const hit = refresh ? undefined : this.cache.getGraph(repo.id, query, repo.revision);
+    if (hit) return { graph: hit, cached: true };
+    const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query });
+    const graph: FeatureGraph = { ...fetched, revision: repo.revision, query };
+    this.cache.saveGraph(repo.id, graph);
+    return { graph, cached: false };
+  }
+
+  /** Shortest directed path between two symbol ids; [] only when both exist and no path connects them. */
   async findPath(repoId: string, query: string, sourceId: string, targetId: string): Promise<string[]> {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     const repo = await this.syncSnapshot(stored);
-    const baseGraph = this.cache.getGraph(repo.id, query, repo.revision);
-    return baseGraph ? findShortestPath(baseGraph, sourceId, targetId) : [];
+    const { graph } = await this.baseGraph(repo, query, false);
+    const ids = new Set(graph.nodes.map((n) => n.id));
+    const unknown = [sourceId, targetId].find((id) => !ids.has(id));
+    if (unknown !== undefined) throw new RepoValidationError(`Symbol id is not in this feature graph: ${unknown}`);
+    return findShortestPath(graph, sourceId, targetId);
   }
 
   async reindexRepo(repoId: string): Promise<RepoRecord> {
