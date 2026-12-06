@@ -1,11 +1,14 @@
 // Import-safety regression tests for make-freeze-real.mjs. Each test works on a copy of spikes/s0 inside a temporary
 // directory, and runs the module only in child processes whose TMPDIR is inside that directory. This file never imports
 // the module itself, and it never writes to the repository or to the real candidate.
+//
+// Optional environment: TSX_BIN (absolute path to tsx; the tsx tests are skipped without it), and
+// KEEP_IMPORT_SAFETY_WORKSPACES (any value: the temporary workspaces are kept and their locations are printed).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,15 +18,24 @@ const MODULE = join('experiments', '006-real', 'make-freeze-real.mjs');
 const CANDIDATE = join('experiments', '006-real', 'freeze-candidate-real.json');
 const SENTINEL = 'PRE-EXISTING CANDIDATE SENTINEL\n';
 const PAST = new Date('2020-01-02T03:04:05Z');
-const IMPORTER = 'await import(process.env.TARGET_URL);\n';
+const TSX_BIN = process.env.TSX_BIN;
+const TSX_RUNTIME_DIR = join('tmp', 'tsx-0');
+const KEEP = process.env.KEEP_IMPORT_SAFETY_WORKSPACES;
 const roots = [];
 
 after(() => {
+  if (KEEP) {
+    process.stderr.write(`import-safety workspaces kept:\n${roots.map((r) => `  ${r}`).join('\n')}\n`);
+    return;
+  }
   for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-// A fresh workspace: a copy of spikes/s0 without captures, a tmp directory, a symlink to the module, and a main script in
-// another directory that imports the module through the TARGET_URL environment variable.
+const url = (path) => pathToFileURL(path).href;
+const label = (candidate) => (candidate ? 'present' : 'absent');
+
+// A fresh workspace: a copy of spikes/s0 without captures, a tmp directory, and an elsewhere directory holding a symlink
+// to the module, an importer, a no-op module, and a writer that writes on import (for the harness self-test).
 function stage({ candidate }) {
   const root = mkdtempSync(join(tmpdir(), 'rfe-import-safety-'));
   roots.push(root);
@@ -35,14 +47,18 @@ function stage({ candidate }) {
   const link = join(elsewhere, 'freeze-link.mjs');
   symlinkSync(join(s0, MODULE), link);
   const importer = join(elsewhere, 'importer.mjs');
-  writeFileSync(importer, IMPORTER);
+  writeFileSync(importer, 'await import(process.env.TARGET_URL);\n');
+  const noop = join(elsewhere, 'noop.mjs');
+  writeFileSync(noop, 'export {};\n');
+  const writer = join(elsewhere, 'writer.mjs');
+  writeFileSync(writer, "import { writeFileSync } from 'node:fs';\nwriteFileSync(new URL('./written-on-import.txt', import.meta.url), 'x');\n");
   const file = join(s0, CANDIDATE);
   rmSync(file, { force: true });
   if (candidate) {
     writeFileSync(file, SENTINEL);
     utimesSync(file, PAST, PAST);
   }
-  return { s0, file, importer, link, tmp: join(root, 'tmp'), root, module: join(s0, MODULE) };
+  return { root, s0, file, elsewhere, importer, link, noop, writer, tmp: join(root, 'tmp'), module: join(s0, MODULE) };
 }
 
 // Every file, directory and symlink under root. Files are recorded with their content digest, size and modification time.
@@ -80,10 +96,12 @@ function differences(before, after) {
   return out.sort();
 }
 
-// Runs node in a child process. TMPDIR points at the staged tmp directory, so temporary files are in the snapshot.
-function run(args, { cwd, tmp, env = {} }) {
-  return spawnSync(process.execPath, args, { cwd, encoding: 'utf8', env: { ...process.env, ...env, TMPDIR: tmp } });
+// Runs a command in a child process. TMPDIR points at the staged tmp directory, so temporary files are in the snapshot.
+function exec(command, args, { cwd, tmp, env = {}, input }) {
+  return spawnSync(command, args, { cwd, input, encoding: 'utf8', env: { ...process.env, ...env, TMPDIR: tmp } });
 }
+
+const runNode = (args, options) => exec(process.execPath, args, options);
 
 // The pre-existing candidate must keep its bytes and its modification time.
 function assertSentinelIntact(file) {
@@ -91,18 +109,42 @@ function assertSentinelIntact(file) {
   assert.equal(statSync(file).mtimeMs, PAST.getTime());
 }
 
-const IMPORT_PATHS = {
-  'the real path': (s) => pathToFileURL(s.module).href,
-  'a symlinked path': (s) => pathToFileURL(s.link).href,
-  'a URL with a query string': (s) => `${pathToFileURL(s.module).href}?import-check=1`,
+// A run that writes must write exactly the candidate path, and the candidate must be the record the module builds.
+// `allowed` lists differences that belong to the launcher rather than the module (only tsx uses it).
+function assertOnlyCandidateWritten(s, before, candidate, result, allowed = []) {
+  assert.equal(result.status, 0, result.stderr);
+  const changes = differences(before, snapshot(s.root)).filter((line) => !allowed.includes(line));
+  assert.deepEqual(changes, [`${candidate ? 'changed' : 'added'} ${join('s0', CANDIDATE)}`]);
+  const written = JSON.parse(readFileSync(s.file, 'utf8'));
+  assert.equal(written.status, 'CANDIDATE_NOT_APPROVED');
+  assert.deepEqual(written.approvals, []);
+  const summary = JSON.parse(result.stdout);
+  assert.equal(summary.candidate, 'freeze-candidate-real.json');
+  assert.equal(summary.covered, Object.keys(written.covered).length);
+  assert.equal(summary.covered_digest, written.covered_digest);
+}
+
+// Import modes. Each returns the node arguments, the environment and optional stdin. None of them may write.
+const IMPORT_MODES = {
+  'the real path': (s) => ({ args: [s.importer], env: { TARGET_URL: url(s.module) } }),
+  'a symlinked path': (s) => ({ args: [s.importer], env: { TARGET_URL: url(s.link) } }),
+  'a URL with a query string': (s) => ({ args: [s.importer], env: { TARGET_URL: `${url(s.module)}?import-check=1` } }),
+  'node -e with the module path as a positional argument': (s) => ({
+    args: ['-e', 'import(process.env.TARGET_URL)', s.module],
+    env: { TARGET_URL: url(s.module) },
+  }),
+  'node -e with no argument': (s) => ({ args: ['-e', 'import(process.env.TARGET_URL)'], env: { TARGET_URL: url(s.module) } }),
+  '--import': (s) => ({ args: ['--import', url(s.module), s.importer], env: { TARGET_URL: url(s.noop) } }),
+  'stdin': (s) => ({ args: ['-'], input: 'await import(process.env.TARGET_URL);\n', env: { TARGET_URL: url(s.module) } }),
 };
 
 for (const candidate of [false, true]) {
-  for (const [name, urlOf] of Object.entries(IMPORT_PATHS)) {
-    test(`importing through ${name} changes nothing (candidate ${candidate ? 'present' : 'absent'})`, () => {
+  for (const [name, mode] of Object.entries(IMPORT_MODES)) {
+    test(`importing through ${name} changes nothing (candidate ${label(candidate)})`, () => {
       const s = stage({ candidate });
+      const { args, env, input } = mode(s);
       const before = snapshot(s.root);
-      const result = run([s.importer], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: urlOf(s) } });
+      const result = runNode(args, { cwd: s.root, tmp: s.tmp, env, input });
       assert.equal(result.status, 0, result.stderr);
       assert.equal(result.stdout, '');
       assert.equal(result.stderr, '');
@@ -112,28 +154,83 @@ for (const candidate of [false, true]) {
   }
 }
 
-const RUN_PATHS = {
+// Direct execution modes. Each must write exactly the candidate path.
+const RUN_MODES = {
   'an absolute path': (s) => ({ args: [s.module], cwd: s.root }),
   'a relative path': (s) => ({ args: ['make-freeze-real.mjs'], cwd: dirname(s.module) }),
   'a symlinked path': (s) => ({ args: [s.link], cwd: s.root }),
 };
 
 for (const candidate of [false, true]) {
-  for (const [name, invoke] of Object.entries(RUN_PATHS)) {
-    test(`running directly through ${name} writes only the candidate (candidate ${candidate ? 'present' : 'absent'})`, () => {
+  for (const [name, invoke] of Object.entries(RUN_MODES)) {
+    test(`running directly through ${name} writes only the candidate (candidate ${label(candidate)})`, () => {
       const s = stage({ candidate });
       const before = snapshot(s.root);
       const { args, cwd } = invoke(s);
-      const result = run(args, { cwd, tmp: s.tmp });
-      assert.equal(result.status, 0, result.stderr);
-      assert.deepEqual(differences(before, snapshot(s.root)), [`${candidate ? 'changed' : 'added'} ${join('s0', CANDIDATE)}`]);
-      const written = JSON.parse(readFileSync(s.file, 'utf8'));
-      assert.equal(written.status, 'CANDIDATE_NOT_APPROVED');
-      assert.deepEqual(written.approvals, []);
-      const summary = JSON.parse(result.stdout);
-      assert.equal(summary.candidate, 'freeze-candidate-real.json');
-      assert.equal(summary.covered, Object.keys(written.covered).length);
-      assert.equal(summary.covered_digest, written.covered_digest);
+      assertOnlyCandidateWritten(s, before, candidate, runNode(args, { cwd, tmp: s.tmp }));
     });
   }
 }
+
+for (const candidate of [false, true]) {
+  test(`running through tsx writes only the candidate (candidate ${label(candidate)})`, { skip: TSX_BIN ? false : 'TSX_BIN is not set' }, () => {
+    const s = stage({ candidate });
+    const before = snapshot(s.root);
+    // tsx creates an empty runtime directory under TMPDIR. It is the only launcher artifact allowed, and it must stay empty.
+    const result = exec(TSX_BIN, [s.module], { cwd: s.root, tmp: s.tmp, env: { TSX_DISABLE_CACHE: '1' } });
+    const runtime = join(s.root, TSX_RUNTIME_DIR);
+    if (existsSync(runtime)) assert.deepEqual(readdirSync(runtime), []);
+    assertOnlyCandidateWritten(s, before, candidate, result, [`added ${TSX_RUNTIME_DIR}`]);
+  });
+}
+
+// Simulates a runtime without import.meta.main (Node 24.0 and 24.1) by replacing the property in a temporary copy. The
+// copy's entry branches then exercise the fallback, which must write nothing.
+function simulateRuntimeWithoutMain(s) {
+  const text = readFileSync(s.module, 'utf8');
+  assert.ok(text.split('import.meta.main').length - 1 >= 2, 'the module must reference import.meta.main in its entry branches');
+  writeFileSync(s.module, text.replaceAll('import.meta.main', 'undefined'));
+}
+
+for (const candidate of [false, true]) {
+  test(`fallback: a direct run writes nothing and reports why (candidate ${label(candidate)})`, () => {
+    const s = stage({ candidate });
+    simulateRuntimeWithoutMain(s);
+    const before = snapshot(s.root);
+    const result = runNode([s.module], { cwd: s.root, tmp: s.tmp });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /needs Node 24\.2\.0 or later/);
+    assert.deepEqual(differences(before, snapshot(s.root)), []);
+    if (candidate) assertSentinelIntact(s.file);
+  });
+
+  test(`fallback: an import changes nothing (candidate ${label(candidate)})`, () => {
+    const s = stage({ candidate });
+    simulateRuntimeWithoutMain(s);
+    const before = snapshot(s.root);
+    const result = runNode([s.importer], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: url(s.module) } });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(differences(before, snapshot(s.root)), []);
+    if (candidate) assertSentinelIntact(s.file);
+  });
+
+  test(`fallback: node -e with the module path as an argument writes nothing (candidate ${label(candidate)})`, () => {
+    const s = stage({ candidate });
+    simulateRuntimeWithoutMain(s);
+    const before = snapshot(s.root);
+    const result = runNode(['-e', 'import(process.env.TARGET_URL)', s.module], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: url(s.module) } });
+    assert.deepEqual(differences(before, snapshot(s.root)), []);
+    if (candidate) assertSentinelIntact(s.file);
+    assert.notEqual(result.status, 0);
+  });
+}
+
+// Harness self-test: the snapshot logic must report a write made on import by a synthetic module.
+test('the harness reports a write made on import by a synthetic module', () => {
+  const s = stage({ candidate: false });
+  const before = snapshot(s.root);
+  const result = runNode([s.importer], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: url(s.writer) } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(differences(before, snapshot(s.root)), [`added ${join('elsewhere', 'written-on-import.txt')}`]);
+});
