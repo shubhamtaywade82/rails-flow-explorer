@@ -32,7 +32,7 @@ async function main(): Promise<void> {
     exploreRailsFeature({ repository, revision, query, timeoutMs: config.mcpTimeoutMs })
   );
   if (config.repo) await repoService.registerRepo(config.repo);
-  const server = createRfeMcpServer({ repoService, uiBaseUrl: config.uiBaseUrl });
+  const server = createRfeMcpServer({ repoService, uiBaseUrl: config.uiBaseUrl, cacheDbPath: config.dbPath });
   await server.connect(new StdioServerTransport());
 }
 

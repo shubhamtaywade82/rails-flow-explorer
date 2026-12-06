@@ -66,7 +66,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it("exposes all 10 read-only rfe_* tools over MCP and enforces bounds", async () => {
+  it("exposes all 11 rfe_* tools over MCP and enforces bounds", async () => {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
     const registered = await repoService.registerRepo(repoDir, "shop");
     const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173" });
@@ -82,6 +82,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_get_feature_graph",
       "rfe_get_source",
       "rfe_get_symbol",
+      "rfe_health",
       "rfe_impact_analysis",
       "rfe_list_repositories",
       "rfe_refresh_graph",

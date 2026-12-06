@@ -193,6 +193,14 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
   return [...map.values()];
 }
 
+/** rails-ai-context states, in its own output, when it could not boot the app and served static analysis. */
+function analysisNotes(markdown: string): string[] {
+  const line = /App boot failed[^\n]*/.exec(markdown)?.[0];
+  if (!line) return [];
+  const reason = line.replace(/[_*`]+/g, "").trim().slice(0, 300);
+  return [`Static analysis only: rails-ai-context could not boot the application. ${reason}`];
+}
+
 /** Parse rails_analyze_feature Markdown output into a normalized FeatureGraph. */
 export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): FeatureGraph {
   const sections = splitMarkdownSections(markdown);
@@ -205,6 +213,7 @@ export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): 
   parseServicesSection(sections.get("Services") ?? "", nodes, edges);
   parseCallbacksSection(sections.get("Callbacks") ?? "", nodes, edges);
   parseTestsSection(sections.get("Tests") ?? "", nodes, edges);
+  const notes = analysisNotes(markdown);
 
   return {
     repository: ctx.repository,
@@ -214,6 +223,7 @@ export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): 
     edges: dedupeById(edges),
     generatedAt: new Date().toISOString(),
     providers: [RAILS_AI_CONTEXT_PROVIDER],
+    ...(notes.length > 0 ? { notes } : {}),
   };
 }
 

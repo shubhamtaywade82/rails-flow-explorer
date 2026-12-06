@@ -15,7 +15,7 @@ const QUERY = process.env.RFE_ACCEPTANCE_QUERY ?? "subscription";
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "dist", "cli.js");
 const EXPECTED_TOOLS = [
   "rfe_list_repositories", "rfe_search_feature", "rfe_get_feature_graph", "rfe_get_symbol", "rfe_get_source",
-  "rfe_find_path", "rfe_impact_analysis", "rfe_explain_edge", "rfe_get_changed_impact", "rfe_refresh_graph",
+  "rfe_find_path", "rfe_impact_analysis", "rfe_explain_edge", "rfe_get_changed_impact", "rfe_refresh_graph", "rfe_health",
 ];
 
 type Json = Record<string, unknown>;
@@ -56,6 +56,12 @@ describe.skipIf(!REPO)("rfe-mcp against an independent Rails application", () =>
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...EXPECTED_TOOLS].sort());
   });
+
+  it("proves rails-ai-context is reachable through rfe_health", async () => {
+    const health = JSON.parse((await call("rfe_health")).text) as { status: string; railsAiContext: { reachable: boolean; version?: string } };
+    expect(health.railsAiContext.reachable, JSON.stringify(health)).toBe(true);
+    expect(health.status).toBe("ok");
+  }, 60_000);
 
   it("returns only project-backed matches, each with a stated reason", async () => {
     const search = JSON.parse((await call("rfe_search_feature", { repoId, query: QUERY })).text) as { matches: Array<{ id: string; file?: string; matchedBy: string }> };

@@ -70,6 +70,7 @@ Tools (all `rfe_*`):
 
 | Tool | Read-only | Purpose |
 |---|---|---|
+| `rfe_health` | yes | Whether `rails-ai-context` runs, the registered repository count and the cache location |
 | `rfe_list_repositories` | yes | Registered repositories with branch and revision |
 | `rfe_search_feature` | yes | Symbols for a feature query; each match has `matchedBy`: `label`, `file` or `entrypoint` |
 | `rfe_get_feature_graph` | yes | Bounded, evidence-annotated graph slice and a UI deep link |

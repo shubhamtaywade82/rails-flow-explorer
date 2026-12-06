@@ -234,6 +234,15 @@ describe("rails-ai-context parsers", () => {
   });
 });
 
+describe("analysis provenance", () => {
+  it("records a static-analysis notice when rails-ai-context could not boot the application", () => {
+    const markdown = `${SAMPLE_ANALYZE_FEATURE}\n---\n_[STATIC] App boot failed (Bundler::GemNotFound: Could not find 136 gems). Serving static analysis._\n`;
+    const graph = parseAnalyzeFeatureOutput(markdown, CTX);
+    expect(graph.notes?.[0]).toMatch(/^Static analysis only: rails-ai-context could not boot the application\. App boot failed/);
+    expect(parseAnalyzeFeatureOutput(SAMPLE_ANALYZE_FEATURE, CTX).notes).toBeUndefined();
+  });
+});
+
 describe("parser fidelity: no invented symbols, feature-scoped secondary sources", () => {
   it("emits no node for a trace whose query matches no source file", () => {
     const graph = parseTraceOutput("# Trace: `subscription`\n\n## Called from (0 sites)\n", "subscription", CTX);
