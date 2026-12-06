@@ -1,18 +1,19 @@
-// Shared fixtures for the E-REAL scorer tests. Test-side only: the scorer never imports this file.
-// Synthetic replies are built from the base oracle's visible rows (read with git from the separate base checkout).
-// The prediction is loaded here only so the positive-control assertion can compare it; the scorer never reads it (M18).
+// Shared fixtures for the E-REAL tests. Test-side only: a static test proves that no production module imports this file.
+// Importing this module generates nothing. A test that needs a signing key calls getTestAuthority(), which creates an in-memory
+// key on first use. Keys are never written to disk, never pinned, and never reach a production entry point.
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateKeyPairSync } from 'node:crypto';
 import { scoreRealRun } from './score-real.mjs';
 import { rowsAt } from './real-lib.mjs';
-import { generateKeyPairSync } from 'node:crypto';
 import { buildFreezeRecord, REQUIRED_COVERED } from './real-gate.mjs';
 import { approveFreeze } from './real-approval.mjs';
+import { BASE as LIVE_BASE } from './real-base.mjs';
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
-export const CHECKOUT = '/home/user/checkouts/expense_pro-6b5d0f7';
-export const BASE = '6b5d0f762170e61644106ac940ed68b496eb6e68';
+export const CHECKOUT = LIVE_BASE.checkout;
+export const BASE = LIVE_BASE.sha;
 export const load = (f) => JSON.parse(readFileSync(join(HERE, f), 'utf8'));
 export const matrix = load('call-matrix-real.json');
 export const groundTruth = load('real-ground-truth.json');
@@ -62,17 +63,31 @@ export const score = (records, extra = {}) => scoreRealRun({ matrix, groundTruth
 export const callNamed = (name) => matrix.calls.find((c) => c.name === name);
 export const rowsForFile = (file) => matrix.calls.filter((c) => rowsOfCall(c).some((r) => r.path === file));
 
-// Test-side authority: an Ed25519 key pair generated in memory for the tests only. It is never pinned and its private key is
-// never written to disk. A record signed with it is a test fixture, not an approval.
-export const TEST_AUTHORITY = generateKeyPairSync('ed25519', {
-  publicKeyEncoding: { type: 'spki', format: 'pem' },
-  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-});
+// The test authority: an Ed25519 key pair created in memory on first use. It is never written, pinned or exported to production.
+let authority = null;
+export function getTestAuthority() {
+  if (!authority) {
+    authority = generateKeyPairSync('ed25519', {
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    });
+  }
+  return authority;
+}
+
 // A record taken through the transitions up to and including upTo, each signed by the test authority, over the given root.
-export function authorisedRecord(root, paths = REQUIRED_COVERED, upTo = 'AUTHORIZED_FOR_EXECUTION') {
+// The execution approval is bound to runId. The result is a test value in memory; it is not an approval.
+export function authorisedRecord(root, paths = REQUIRED_COVERED, upTo = 'AUTHORIZED_FOR_EXECUTION', runId = 'TEST-RUN-0001') {
+  const key = getTestAuthority();
   let record = buildFreezeRecord({ root, paths });
   for (const stage of ['APPROVED_FOR_FREEZE', 'FROZEN', 'AUTHORIZED_FOR_EXECUTION']) {
-    record = approveFreeze(record, { stage, privateKeyPem: TEST_AUTHORITY.privateKey, approved_by: 'TEST AUTHORITY', approval_reference: `test fixture, not an approval (${stage})` });
+    record = approveFreeze(record, {
+      stage,
+      privateKeyPem: key.privateKey,
+      approved_by: 'TEST AUTHORITY',
+      approval_reference: `test fixture, not an approval (${stage})`,
+      run_id: stage === 'AUTHORIZED_FOR_EXECUTION' ? runId : null,
+    });
     if (stage === upTo) break;
   }
   return record;

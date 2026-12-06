@@ -1,9 +1,17 @@
 #!/usr/bin/env node
-// Writes the candidate freeze record over every required artifact, hashed from disk. It is not an approval.
-//   node make-freeze-real.mjs            -> freeze-candidate-real.json (status CANDIDATE_NOT_APPROVED; the gate refuses it)
-// Approval is a human act. The approver copies covered_digest from the candidate into an approval block, sets status
-// APPROVED, and saves the result as freeze-real.json. The gate then checks the binding and every hash. Nothing here
-// creates freeze-real.json, and no live run is authorised by this file.
+// Writes the candidate freeze record over every required artifact, hashed from disk. A candidate is not an approval, and this
+// file never writes freeze-real.json.
+//
+// The workflow, in order:
+//   1. Candidate. node make-freeze-real.mjs writes freeze-candidate-real.json with status CANDIDATE_NOT_APPROVED and no approvals.
+//   2. Independent review. A reviewer reads the covered artifacts and their hashes. Recording a decision in approval-register.md
+//      is not an approval, and the register is not covered.
+//   3. Signed approval transition. The owner of the pinned key runs sign-approval-real.mjs, which verifies the whole existing
+//      chain before it appends APPROVED_FOR_FREEZE. No JSON field is edited by hand.
+//   4. Freeze transition. The owner signs FROZEN the same way.
+//   5. Execution authorization. The owner signs AUTHORIZED_FOR_EXECUTION for one run identifier. That approval is consumed once,
+//      by the consumption ledger, when a live run claims it.
+// Steps 3 to 5 are not authorised in this revision: no key is pinned, so the signer refuses to sign.
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
