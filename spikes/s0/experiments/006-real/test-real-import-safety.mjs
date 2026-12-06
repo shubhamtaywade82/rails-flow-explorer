@@ -185,7 +185,8 @@ for (const candidate of [false, true]) {
 }
 
 // Simulates a runtime without import.meta.main by replacing the property in a temporary copy. Such a runtime is outside the
-// engine range (Node 24.3.0 and later). The module must still write nothing, and the run exits without a message.
+// engine range (Node 24.3.0 and later). The module must fail before any work is done, on import and on direct execution,
+// and the whole tree, including TMPDIR, must be unchanged afterwards.
 function simulateRuntimeWithoutMain(s) {
   const text = readFileSync(s.module, 'utf8');
   assert.ok(text.split('import.meta.main').length - 1 >= 2, 'the module must reference import.meta.main in its entry branch');
@@ -193,33 +194,38 @@ function simulateRuntimeWithoutMain(s) {
 }
 
 for (const candidate of [false, true]) {
-  test(`an unsupported runtime writes nothing on a direct run (candidate ${label(candidate)})`, () => {
+  test(`an unsupported runtime fails on a direct run and changes nothing (candidate ${label(candidate)})`, () => {
     const s = stage({ candidate });
     simulateRuntimeWithoutMain(s);
     const before = snapshot(s.root);
+    assert.ok(before.has('tmp'), 'TMPDIR is inside the whole-tree snapshot');
     const result = runNode([s.module], { cwd: s.root, tmp: s.tmp });
-    assert.equal(result.status, 0, result.stderr);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /requires Node\.js 24\.3\.0 or later/);
     assert.deepEqual(differences(before, snapshot(s.root)), []);
     if (candidate) assertSentinelIntact(s.file);
   });
 
-  test(`an unsupported runtime writes nothing on import (candidate ${label(candidate)})`, () => {
+  test(`an unsupported runtime fails on import and changes nothing (candidate ${label(candidate)})`, () => {
     const s = stage({ candidate });
     simulateRuntimeWithoutMain(s);
     const before = snapshot(s.root);
+    assert.ok(before.has('tmp'), 'TMPDIR is inside the whole-tree snapshot');
     const result = runNode([s.importer], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: url(s.module) } });
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stderr, '');
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /requires Node\.js 24\.3\.0 or later/);
     assert.deepEqual(differences(before, snapshot(s.root)), []);
     if (candidate) assertSentinelIntact(s.file);
   });
 
-  test(`an unsupported runtime writes nothing for node -e with the module path as an argument (candidate ${label(candidate)})`, () => {
+  test(`an unsupported runtime fails for node -e with the module path as an argument and changes nothing (candidate ${label(candidate)})`, () => {
     const s = stage({ candidate });
     simulateRuntimeWithoutMain(s);
     const before = snapshot(s.root);
+    assert.ok(before.has('tmp'), 'TMPDIR is inside the whole-tree snapshot');
     const result = runNode(['-e', 'import(process.env.TARGET_URL)', s.module], { cwd: s.root, tmp: s.tmp, env: { TARGET_URL: url(s.module) } });
-    assert.equal(result.status, 0, result.stderr);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /requires Node\.js 24\.3\.0 or later/);
     assert.deepEqual(differences(before, snapshot(s.root)), []);
     if (candidate) assertSentinelIntact(s.file);
   });

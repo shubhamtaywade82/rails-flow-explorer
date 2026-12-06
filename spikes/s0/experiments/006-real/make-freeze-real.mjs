@@ -33,7 +33,11 @@ function writeCandidate() {
 
 // import.meta.main is the only entry-point authority. It is true for a direct run (absolute, relative or symlinked path,
 // and under tsx). It is false for an import from another module, for node -e (even with this path as an argument), for
-// --import, and for stdin. A runtime without the property is outside the engine range and writes nothing.
+// --import, and for stdin. On a runtime without the property, the module refuses to load: it throws before any work is done,
+// so neither an import nor a direct run can write anything.
+if (import.meta.main === undefined) {
+  throw new Error('make-freeze-real.mjs requires Node.js 24.3.0 or later: import.meta.main is unavailable on this runtime. Nothing was written.');
+}
 if (import.meta.main === true) {
   writeCandidate();
 }
