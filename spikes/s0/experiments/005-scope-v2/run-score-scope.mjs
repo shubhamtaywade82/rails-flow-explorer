@@ -42,7 +42,7 @@ function observedOf(arm, record) {
   };
 }
 
-export function buildEvidence({ plan, truth, probePlanText, planText, truthText, records, scored, fixtureSha, env }) {
+export function buildEvidence({ plan, truth: _truth, probePlanText, planText, truthText, records, scored, fixtureSha, env }) {
   const arms = scored.arms.map((r) => {
     const arm = plan.find((a) => a.id === r.id);
     const record = records[r.id];

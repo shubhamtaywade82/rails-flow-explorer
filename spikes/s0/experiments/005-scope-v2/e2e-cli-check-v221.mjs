@@ -3,7 +3,7 @@
 // upstream, so no upstream call is made. It is a harness check only; its output is never experimental evidence.
 // Usage: node e2e-cli-check-v221.mjs <work-dir>
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runScope } from './run-scope-v221.mjs';
