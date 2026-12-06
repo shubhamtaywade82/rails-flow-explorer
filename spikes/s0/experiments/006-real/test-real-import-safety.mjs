@@ -111,7 +111,7 @@ function assertSentinelIntact(file) {
 
 // A run that writes must write exactly the candidate path, and the candidate must be the record the module builds.
 // `allowed` lists differences that belong to the launcher rather than the module (only tsx uses it).
-function assertOnlyCandidateWritten(s, before, candidate, result, allowed = []) {
+function assertOnlyCandidateWritten(s, before, { candidate, result, allowed = [] }) {
   assert.equal(result.status, 0, result.stderr);
   const changes = differences(before, snapshot(s.root)).filter((line) => !allowed.includes(line));
   assert.deepEqual(changes, [`${candidate ? 'changed' : 'added'} ${join('s0', CANDIDATE)}`]);
@@ -167,7 +167,7 @@ for (const candidate of [false, true]) {
       const s = stage({ candidate });
       const before = snapshot(s.root);
       const { args, cwd } = invoke(s);
-      assertOnlyCandidateWritten(s, before, candidate, runNode(args, { cwd, tmp: s.tmp }));
+      assertOnlyCandidateWritten(s, before, { candidate, result: runNode(args, { cwd, tmp: s.tmp }) });
     });
   }
 }
@@ -180,7 +180,7 @@ for (const candidate of [false, true]) {
     const result = exec(TSX_BIN, [s.module], { cwd: s.root, tmp: s.tmp, env: { TSX_DISABLE_CACHE: '1' } });
     const runtime = join(s.root, TSX_RUNTIME_DIR);
     if (existsSync(runtime)) assert.deepEqual(readdirSync(runtime), []);
-    assertOnlyCandidateWritten(s, before, candidate, result, [`added ${TSX_RUNTIME_DIR}`]);
+    assertOnlyCandidateWritten(s, before, { candidate, result, allowed: [`added ${TSX_RUNTIME_DIR}`] });
   });
 }
 
