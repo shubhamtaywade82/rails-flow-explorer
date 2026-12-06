@@ -189,8 +189,10 @@ for (const candidate of [false, true]) {
 // and the whole tree, including TMPDIR, must be unchanged afterwards.
 function simulateRuntimeWithoutMain(s) {
   const text = readFileSync(s.module, 'utf8');
-  assert.ok(text.split('import.meta.main').length - 1 >= 2, 'the module must reference import.meta.main in its entry branch');
-  writeFileSync(s.module, text.replaceAll('import.meta.main', 'undefined'));
+  // Only the comparisons are replaced, so the error message keeps its text.
+  const comparisons = text.match(/import\.meta\.main === /g) ?? [];
+  assert.ok(comparisons.length >= 2, 'the module must compare import.meta.main in its entry branch');
+  writeFileSync(s.module, text.replace(/import\.meta\.main === /g, 'undefined === '));
 }
 
 for (const candidate of [false, true]) {
