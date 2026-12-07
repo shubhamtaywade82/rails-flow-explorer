@@ -40,7 +40,8 @@ Run in a fresh copy of the external Rails fixture, with the Kit CLI from npm and
 | Check | Result |
 | --- | --- |
 | Class-name lookup against grep ground truth, ExpensePro at `7529de0` | PASS for 70 of 70 unambiguous class definitions (models and controllers). Two names defined in two files each were skipped as ambiguous. One negative control returned no matches. Static analysis only |
-| Callers, paths and impact against ground truth | NOT RUN |
+| Direct callers (`kit code impact`) against a grep of Ruby references, ten ExpensePro models | MEASURED, not PASS. Across Budget, Category, Trade, Investment, Income, Loan, Notification, User, SettlementCase and TaxDocument: 43 true positives, 23 false positives, 11 missed. That is about 65% precision and 80% recall. The ground truth is lexical, so some of the false positives are real semantic links, such as a route pointing at a controller. Callers need review before anyone relies on them |
+| Paths, and impact after a source change | NOT RUN |
 | Runtime-capable analysis | NOT RUN: ExpensePro's 136 gems are not installed, so the app never boots |
 | Storyline S0–S10 | NOT RUN: not started |
 
@@ -80,7 +81,7 @@ The license is `UNLICENSED`. The owner must choose one before any public release
 | Pane command tests (`claude plugin test`) | PASS: 13 of 13, including an older kit that makes no search call, and a missing kit |
 | `claude plugin validate` | PASS, with the existing author and icon warnings |
 | `pnpm check:offline` | PASS |
-| Strict TypeScript typecheck | NOT RUN: not in CI, because the engine declarations come from a Claude Code session |
+| Strict TypeScript typecheck | BLOCKED: `pnpm types:sync` needs engine declarations (`claude-code.d.ts`) that only a live Claude Code session provides. None exist in this sandbox, so the typecheck exits with "engine declarations missing" |
 | Interactive session check | NOT RUN |
 
 ## Security review (code reading, not a penetration test)
