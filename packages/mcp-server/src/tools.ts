@@ -229,6 +229,8 @@ function registerImpactTool(server: McpServer, repoService: RepoService): void {
         mixinConsumers: impact.mixinConsumers ?? [],
         dataDependents: impact.dataDependents ?? [],
         relatedTests: impact.relatedTests,
+        textualReferences: impact.textualReferences,
+        verification: impact.verification,
       }, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
       return envelopeResult(capped.data, {
         repository: repoId,

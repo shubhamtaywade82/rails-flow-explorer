@@ -5,14 +5,15 @@ import path from "node:path";
 import { promisify } from "node:util";
 import {
   buildSequenceSteps,
-  computeImpact,
   findShortestPath,
   sliceByMode,
   type ExplorerMode,
   type FeatureGraph,
 } from "@rails-flow-explorer/graph-core";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
-import { computeChangedImpact, type ChangedImpactReport } from "./changedImpact.js";
+import { type ChangedImpactReport } from "./changedImpact.js";
+import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
+import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -113,7 +114,7 @@ export class RepoService {
     graph: FeatureGraph;
     cached: boolean;
     sequenceSteps: ReturnType<typeof buildSequenceSteps>;
-    impact: ReturnType<typeof computeImpact> | null;
+    impact: VerifiedImpact | null;
   }> {
     const stored = this.cache.getRepo(options.repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${options.repoId}`);
@@ -124,7 +125,7 @@ export class RepoService {
       graph: sliceByMode(baseGraph, options.mode, options.focusNodeId),
       cached,
       sequenceSteps: buildSequenceSteps(baseGraph, options.focusNodeId),
-      impact: options.focusNodeId ? computeImpact(baseGraph, options.focusNodeId) : null,
+      impact: options.focusNodeId ? await computeVerifiedImpact(repo.path, baseGraph, options.focusNodeId) : null,
     };
   }
 
@@ -186,6 +187,6 @@ export class RepoService {
       const untracked = await runGit(repo.path, ["ls-files", "--others", "--exclude-standard"], "");
       changed = [...new Set([...diffOut.split("\n"), ...untracked.split("\n")].map((s) => s.trim()).filter(Boolean))];
     }
-    return computeChangedImpact(explored.graph, changed);
+    return computeVerifiedChangedImpact(repo.path, explored.graph, changed);
   }
 }

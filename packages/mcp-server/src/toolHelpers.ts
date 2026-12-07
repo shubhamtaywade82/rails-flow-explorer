@@ -68,7 +68,7 @@ export function envelopeResult<T>(data: T, options: EnvelopeOptions = {}) {
 }
 
 export const DEFAULT_LIST_LIMIT = 50;
-export const IMPACT_LIST_KEYS = ["matchedSymbols", "directCallers", "transitiveCallers", "mixinConsumers", "dataDependents", "relatedTests"];
+export const IMPACT_LIST_KEYS = ["matchedSymbols", "directCallers", "transitiveCallers", "mixinConsumers", "dataDependents", "relatedTests", "textualReferences"];
 
 /** Slice the named array fields of `data` to `limit`; report whether any was cut. */
 export function capLists<T extends object>(data: T, keys: string[], limit: number): { data: T; truncated: boolean } {

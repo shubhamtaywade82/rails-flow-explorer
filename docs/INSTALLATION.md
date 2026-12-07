@@ -6,6 +6,7 @@ This guide sets up the three components for one Rails project: Rails Flow Explor
 
 - Node.js 24 or later.
 - Ruby with the `rails-ai-context` gem (tested with 5.39.1). Without it, analysis is static only, and the answers say so.
+- Ruby with the `prism` library on `PATH` (tested with Ruby 3.3.6). Caller verification runs a Prism scan of the repository's Ruby files. Without it, every provider caller is reported as `unverified` and the verification status is `unavailable`.
 - Claude Code 2.1.330 or later, for the Mods pane.
 
 ## 1. Install the Agentic SDLC Kit
