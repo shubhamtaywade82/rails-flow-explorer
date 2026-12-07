@@ -86,13 +86,18 @@ class ConstantCollector < Prism::Visitor
     @references << { raw: raw, line: node.location.start_line, scope: @scope.dup, association: association }
   end
 
+  # Text of a pure constant path such as A::B or ::A. The source slice is used because the accessors differ across
+  # Prism versions (ConstantPathNode#name is absent in the Prism 0.19 bundled with Ruby 3.3).
   def path_text(node)
+    return nil unless pure_constant_path?(node)
+    node.is_a?(Prism::ConstantReadNode) ? node.name.to_s : node.slice.gsub(/\s+/, "")
+  end
+
+  def pure_constant_path?(node)
     case node
-    when Prism::ConstantReadNode then node.name.to_s
-    when Prism::ConstantPathNode
-      return "::#{node.name}" if node.parent.nil?
-      parent = path_text(node.parent)
-      parent && "#{parent}::#{node.name}"
+    when Prism::ConstantReadNode then true
+    when Prism::ConstantPathNode then node.parent.nil? || pure_constant_path?(node.parent)
+    else false
     end
   end
 
