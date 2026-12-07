@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { RuntimeConfig } from "../src/config.js";
-import { checkCache, checkNode, checkRailsAiContext, checkRepository, formatChecks, runDoctor } from "../src/doctor.js";
+import { checkCache, checkNode, checkPrism, checkRailsAiContext, checkRepository, formatChecks, runDoctor } from "../src/doctor.js";
 
 const base = (overrides: Partial<RuntimeConfig>): RuntimeConfig => ({
   dbPath: "/unused",
@@ -41,6 +41,16 @@ describe("rfe-mcp --check preflight", () => {
     expect(missing.detail).toMatch(/gem install rails-ai-context/);
   });
 
+  it("reports prism as a failure with its consequence when Ruby cannot load it, and its version when it can", async () => {
+    expect(await checkPrism(async () => "2.1.0")).toMatchObject({ name: "prism", ok: true, detail: "prism 2.1.0" });
+    const missing = await checkPrism(async () => {
+      throw new Error("cannot load such file -- prism");
+    });
+    expect(missing.ok).toBe(false);
+    expect(missing.detail).toMatch(/caller verification/i);
+    expect(missing.detail).toMatch(/unverified/);
+  });
+
   it("fails a configured repository that is not a Rails application, and passes a valid one", async () => {
     const repo = path.join(tmp, "app");
     await mkdir(repo);
@@ -63,9 +73,12 @@ describe("rfe-mcp --check preflight", () => {
       probe: async () => {
         throw new Error("missing");
       },
+      prismProbe: async () => {
+        throw new Error("missing");
+      },
     });
-    expect(checks.map((c) => c.name)).toEqual(["node", "rails-ai-context", "repository", "cache"]);
-    expect(checks.map((c) => c.ok)).toEqual([false, false, true, true]);
+    expect(checks.map((c) => c.name)).toEqual(["node", "rails-ai-context", "prism", "repository", "cache"]);
+    expect(checks.map((c) => c.ok)).toEqual([false, false, false, true, true]);
     expect(formatChecks(checks)).toMatch(/^\[FAIL\] node: .*\n\[FAIL\] rails-ai-context/);
   });
 });
