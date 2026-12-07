@@ -37,6 +37,9 @@ const BLOCKED_PATH_PATTERNS = [
   /config\/database\.ya?ml/i,
   /config\/master\.key$/i,
   /\.(key|pem|p12|pfx|sqlite3?|db)$/i,
+  /(^|\/)id_(rsa|dsa|ecdsa|ed25519)$/i,
+  /(^|\/)\.netrc$/i,
+  /(^|\/)\.pgpass$/i,
 ];
 
 function isSensitive(relativePath: string): boolean {
