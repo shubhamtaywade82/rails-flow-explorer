@@ -107,6 +107,25 @@ export async function impactCallers(client, repoId, model) {
   };
 }
 
+// Changed-file mode: the change is the model's definition file. Same output shape as impactCallers.
+export async function changedCallers(client, repoId, model, definitionFile) {
+  const msg = await client.call("tools/call", {
+    name: "rfe_get_changed_impact",
+    arguments: { repoId, query: model, files: [definitionFile], limit: 200 },
+  });
+  const impact = parseEnvelope(msg).data ?? {};
+  const callers = impact.directCallers ?? [];
+  const confirmed = callers.filter((c) => c.verification === "confirmed" && c.file);
+  const providerReported = [...callers.filter((c) => !c.id.startsWith("source-reference:")), ...(impact.textualReferences ?? [])];
+  return {
+    all: [...new Set(providerReported.map((c) => c.file).filter(Boolean))],
+    confirmed: [...new Set(confirmed.map((c) => c.file))],
+    confirmedRelation: Object.fromEntries(confirmed.map((c) => [c.file, c.relation ?? null])),
+    verification: impact.verification ?? null,
+    textualCount: (impact.textualReferences ?? []).length,
+  };
+}
+
 async function main() {
   const { values } = parseArgs({
     options: {
@@ -116,6 +135,7 @@ async function main() {
       cases: { type: "string" },
       models: { type: "string" },
       json: { type: "string" },
+      changed: { type: "boolean", default: false },
     },
   });
   if (!values.bundle || !values.repo) throw new Error("--bundle and --repo are required");
@@ -142,9 +162,11 @@ async function runCases(client, repoId, values, models) {
   const names = cases ? cases.map((c) => c.model) : models;
   const out = [];
   for (const model of names) {
-    const found = await impactCallers(client, repoId, model);
     const expectedCase = cases?.find((c) => c.model === model);
     const definition = expectedCase?.definitionFile ?? defaultDefinition(model);
+    const found = values.changed
+      ? await changedCallers(client, repoId, model, definition)
+      : await impactCallers(client, repoId, model);
     const expectedRelation = expectedCase ? Object.fromEntries(expectedCase.callers.map((c) => [c.file, c.relation])) : {};
     const expected = expectedCase ? Object.keys(expectedRelation) : lexicalExpectedFiles(values.repo, model, definition);
     out.push({
