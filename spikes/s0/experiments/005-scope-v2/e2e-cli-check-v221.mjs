@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 // Local end-to-end check of the v2.2.1 harness: runner -> raw directory -> CLI wrapper. A fake server stands in for the
 // upstream, so no upstream call is made. It is a harness check only; its output is never experimental evidence.
-// Usage: node e2e-cli-check-v221.mjs <work-dir>
+// Revision E-SCOPE-v2.2.1-safety.1: the check never deletes a caller-provided directory. It creates and removes its own workspace.
+// Usage: node e2e-cli-check-v221.mjs   (no arguments: it creates and then removes its own temporary workspace)
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runScope } from './run-scope-v221.mjs';
+import { createWorkspace, isOwnedWorkspace, refuseTargetArgument, removeWorkspace } from './e2e-workspace-guard.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const work = resolve(process.argv[2] ?? '.');
+refuseTargetArgument(process.argv);
+const work = createWorkspace();
+process.on('exit', () => {
+  if (isOwnedWorkspace(work)) removeWorkspace(work);
+});
 const probePlan = JSON.parse(readFileSync(join(HERE, 'probe-plan.json'), 'utf8'));
 const truth = JSON.parse(readFileSync(join(HERE, 'ground-truth-scope-v2.yml'), 'utf8'));
 const plan = JSON.parse(readFileSync(join(HERE, 'plan.json'), 'utf8'));
@@ -52,7 +58,6 @@ const fakeServer = () => {
 const localOk = () => ({ fixture_head_is_revision: true, fixture_tracked_clean: true, no_banner_text_in_tracked_rb: true, ruby_3_4_9: true, bundler_2_6_9: true, bundle_check: true, gem_5_39_1: true, gem_sha256_matches: true });
 
 const rawDir = join(work, 'raw');
-rmSync(work, { recursive: true, force: true });
 mkdirSync(rawDir, { recursive: true });
 const status = await runScope({ plan: probePlan, rawDir, deps: { localChecks: localOk, waitForBoot: async () => ({ started: true, boot_ms: 1, static_lines: [] }), startServer: () => fakeServer() } });
 if (status.stop !== null || status.calls_made !== 19) throw new Error(`runner did not complete: ${JSON.stringify(status)}`);
