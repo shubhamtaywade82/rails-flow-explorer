@@ -38,15 +38,17 @@ const BLOCKED_PATH_PATTERNS = [
   /\.(key|pem|p12|pfx|sqlite3?|db)$/i,
 ];
 
+function isSensitive(relativePath: string): boolean {
+  return BLOCKED_PATH_PATTERNS.some((pattern) => pattern.test(relativePath));
+}
+
 function assertSafeRelativePath(relativePath: string): string {
   const normalized = relativePath.replace(/\\/g, "/").replace(/^\/+/, "");
   if (!normalized || path.isAbsolute(relativePath) || normalized.includes("..")) {
     throw new SourceAccessError(`Forbidden path: ${relativePath}`, 403);
   }
-  for (const pattern of BLOCKED_PATH_PATTERNS) {
-    if (pattern.test(normalized)) {
-      throw new SourceAccessError(`Blocked sensitive file: ${relativePath}`, 403);
-    }
+  if (isSensitive(normalized)) {
+    throw new SourceAccessError(`Blocked sensitive file: ${relativePath}`, 403);
   }
   return normalized;
 }
@@ -83,6 +85,12 @@ export async function readRepositorySource(
   }
   if (fileReal !== rootReal && !fileReal.startsWith(rootReal + path.sep)) {
     throw new SourceAccessError(`Path escapes repository root: ${safeRelative}`, 403);
+  }
+  // A link inside the root can name a blocked file. The check above only sees the requested path, so the
+  // resolved path is checked too. The error names the requested path, not the link target.
+  const resolvedRelative = path.relative(rootReal, fileReal).split(path.sep).join("/");
+  if (isSensitive(resolvedRelative)) {
+    throw new SourceAccessError(`Blocked sensitive file: ${safeRelative}`, 403);
   }
 
   const raw = await readValidatedText(fileReal, safeRelative);
