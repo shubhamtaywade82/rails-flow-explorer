@@ -82,7 +82,8 @@ The license is `UNLICENSED`. The owner must choose one before any public release
 | `claude plugin validate` | PASS, with the existing author and icon warnings |
 | `pnpm check:offline` | PASS |
 | Strict TypeScript typecheck | BLOCKED: `pnpm types:sync` needs engine declarations (`claude-code.d.ts`) that only a live Claude Code session provides. None exist in this sandbox, so the typecheck exits with "engine declarations missing" |
-| Interactive session check | NOT RUN |
+| Headless `/rfe search ApplicationController` through the plugin (`claude -p --plugin-dir mods/rfe-explorer`, Claude Code 2.1.337, Kit 1.15.0, `rfe-mcp` on `PATH` under Node 24) | PASS for the command path: the plugin printed `RFE search "ApplicationController": 1 match at 6885a2c+dirty.c3b64ae0, uncommitted changes.` In this process Claude Code did not load the plugin's hooks module (a rollout flag), so the hooks bundle is not exercised by this run. One run |
+| Interactive session check (pane rendering in the TUI) | NOT RUN |
 
 ## Security review (code reading, not a penetration test)
 
