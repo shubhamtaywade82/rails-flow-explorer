@@ -34,6 +34,7 @@ const BLOCKED_PATH_PATTERNS = [
   /(^|\/)\.ssh(\/|$)/i,
   /(^|\/)\.git(\/|$)/i,
   /config\/(credentials|secrets\.ya?ml)/i,
+  /config\/database\.ya?ml/i,
   /config\/master\.key$/i,
   /\.(key|pem|p12|pfx|sqlite3?|db)$/i,
 ];

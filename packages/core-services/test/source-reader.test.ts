@@ -8,6 +8,7 @@ import { readRepositorySource, SourceAccessError } from "../src/sourceReader.js"
 // Sentinel strings let the tests assert that secret content never reaches a response.
 const SECRET_ENV = "SECRET_TOKEN=do-not-leak";
 const SECRET_KEY = "MASTER-KEY-MATERIAL";
+const SECRET_DB = "DB-PASSWORD-SENTINEL";
 const SECRET_OUTSIDE = "OUTSIDE-SECRET";
 
 describe("readRepositorySource containment", () => {
@@ -25,12 +26,14 @@ describe("readRepositorySource containment", () => {
     await writeFile(path.join(root, "app", "models", "user.rb"), "class User < ApplicationRecord\nend\n");
     await writeFile(path.join(root, ".env"), `${SECRET_ENV}\n`);
     await writeFile(path.join(root, "config", "master.key"), `${SECRET_KEY}\n`);
+    await writeFile(path.join(root, "config", "database.yml"), `${SECRET_DB}\n`);
     await writeFile(path.join(root, ".git", "config"), "[remote \"origin\"]\n");
     await writeFile(path.join(base, "outside", "secret.txt"), `${SECRET_OUTSIDE}\n`);
     await symlink("../../config/routes.rb", path.join(root, "app", "models", "routes_alias.rb"));
     await symlink("../../config/master.key", path.join(root, "app", "models", "leak.rb"));
     await symlink("../../.env", path.join(root, "app", "models", "env_alias.txt"));
     await symlink("../../.git/config", path.join(root, "app", "models", "git_alias.txt"));
+    await symlink("../../config/database.yml", path.join(root, "app", "models", "db_alias.yml"));
     await symlink(path.join(base, "outside", "secret.txt"), path.join(root, "app", "models", "escape.rb"));
     await symlink("../../../outside/secret.txt", path.join(root, "app", "models", "rel_escape.rb"));
   });
@@ -76,6 +79,18 @@ describe("readRepositorySource containment", () => {
     const error = await refusal("app/models/env_alias.txt");
     expect(error.statusCode).toBe(403);
     expect(error.message).not.toContain(".env");
+  });
+
+  it("refuses config/database.yml, which commonly holds credentials", async () => {
+    const error = await refusal("config/database.yml");
+    expect(error.statusCode).toBe(403);
+    expect(error.message).toBe("Blocked sensitive file: config/database.yml");
+  });
+
+  it("refuses a link inside the root that points at config/database.yml", async () => {
+    const error = await refusal("app/models/db_alias.yml");
+    expect(error.statusCode).toBe(403);
+    expect(error.message).not.toContain("database.yml");
   });
 
   it("refuses a link inside the root that points into .git", async () => {
