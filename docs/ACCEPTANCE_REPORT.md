@@ -83,7 +83,7 @@ Run in a fresh copy of the external Rails fixture, with the Kit CLI from npm and
 | Direct callers, confirmed by source, six held-out models, adjudicated before the scan | 7 of 7 adjudicated references confirmed, 0 false positives. Provider-only output on the same models: 4 true positives, 27 false positives, 3 missed (12.9% precision, 57.1% recall) |
 | The earlier 43 / 23 / 11 figure (about 65% precision and 80% recall) | Not reproducible as stated. Its 43 true positives and 11 misses are reproduced exactly when the expected set is restricted to Ruby files under `app/`. Its 23 false positives could not be re-derived from the saved data. It is superseded by the rows above |
 | Paths, and impact after a source change, on a clean clone of ExpensePro at `7529de0` | PASS. Adding a caller raised the verified count from 38 to 39, and the new file was listed as newly confirmed. Removing it restored 38. Changing an existing reference dropped its file from the confirmed set (37). Restoring it returned 38. The revision changed to `+dirty` on each edit and back to clean. A direct path from `job:DhanSyncJob` to `model:User` was found. See "Change impact check" below |
-| Agent change, test first, through the kit (Claude Code headless on the Rails fixture) | PASS, on a small fixture. The agent reported the impact of `model:Widget` through the kit, added a failing spec, and implemented the validation. The spec failed on the original model and passed on the change. This is not ExpensePro. See "Agent acceptance" below |
+| Agent change, test first, through the kit (Claude Code headless) | PASS, on the Rails fixture and on ExpensePro. On the fixture the agent reported the impact of `model:Widget` and implemented a validation test-first. On ExpensePro it reported the impact of `model:Expense`, added the scope `Expense.above` test-first, and the full suite passed: 122 runs, 0 failures. See "Agent acceptance" below |
 | Runtime-capable analysis | NOT RUN: ExpensePro's 136 gems are not installed, so the app never boots |
 | Storyline S0–S10 | NOT RUN: not started. The specification is not in the repository |
 
@@ -181,7 +181,19 @@ The agent was Claude Code, run headless (`claude -p`) through the kit's MCP serv
 - Step 3: it changed the validation to `length: { maximum: 40 }`. `bundle exec rspec` reported 3 examples, 0 failures, and the check was repeated independently: 3 examples, 0 failures.
 - Only `app/models/widget.rb` and `spec/models/widget_spec.rb` changed.
 
-Not covered: the ExpensePro suite, and the interactive Claude Code pane.
+### ExpensePro, the target project
+
+The same kit setup ran on a clean clone of ExpensePro at `7529de0`, with Ruby 3.4.9 (its pinned version, from rbenv) and PostgreSQL 16. The clone's gems are installed with Bundler. The baseline suite passed: 121 runs, 308 assertions, 0 failures.
+
+- Task: add the scope `Expense.above(amount)`, test-first. The agent was limited to `app/models/expense.rb` and a new `test/models/expense_test.rb`.
+- Step 1: `kit_code_impact` on `model:Expense` reported `SettlementPaymentService` (`app/services/settlement_payment_service.rb:89`) and its test (`test/services/settlement_payment_service_test.rb:65`) as confirmed, and `Ai::Tools::CoreHandler` as unverified. The adjudicated truth for `Expense` has the first two. The third is an accessor-only use, which the scan correctly does not confirm.
+- Step 2: the new test failed on the original model with `NoMethodError`. The agent's test checks the boundary: 100 is excluded.
+- Step 3: one line in `app/models/expense.rb`, `scope :above, ->(amount) { where("amount > ?", amount) }`. The test passed: 5 assertions.
+- The full suite, checked independently: 122 runs, 313 assertions, 0 failures.
+
+Sandbox setting: the suite runs with `PARALLEL_WORKERS=1`. Parallel workers need per-worker databases, and the sandbox's PostgreSQL template uses the `SQL_ASCII` encoding, which those databases cannot be created from. This is a sandbox setting, not a change to ExpensePro.
+
+Not covered: the interactive Claude Code pane, and runtime-capable analysis of ExpensePro's application boot.
 
 ## Security review (code reading and probes, not a penetration test)
 
