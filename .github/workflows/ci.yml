@@ -21,4 +21,4 @@ jobs:
       node-versions: '["24"]'
       package-manager: pnpm
       pnpm-version: '12.21.0'
-      verify-command: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+      verify-command: pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm verify:frozen
