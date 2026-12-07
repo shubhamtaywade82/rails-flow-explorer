@@ -68,7 +68,14 @@ describe("applyReferenceVerification", () => {
       ["test/models/budget_test.rb", "test"],
     ]);
     expect(verified.directCallers.some((c) => c.file === "app/models/budget.rb")).toBe(false);
-    expect(verified.verification).toEqual({ status: "ok", confirmed: 3, unverified: 1, addedFromSource: 2 });
+    expect(verified.verification).toMatchObject({ status: "ok", confirmed: 3, unverified: 1, addedFromSource: 2 });
+  });
+
+  it("always states what static verification does not establish", () => {
+    const verified = applyReferenceVerification(impact, { status: "ok", scannedFiles: 4, parseErrors: [], references: refs }, focus);
+    expect(verified.verification.limitations.join(" ")).toMatch(/accessor/i);
+    expect(verified.verification.limitations.join(" ")).toMatch(/dynamic dispatch/i);
+    expect(verified.verification.limitations.join(" ")).toMatch(/static source analysis/i);
   });
 
   it("lists confirmed callers before unverified ones", () => {
@@ -81,7 +88,7 @@ describe("applyReferenceVerification", () => {
     const verified = applyReferenceVerification(impact, { status: "unavailable", reason: "ruby is not runnable" }, focus);
     expect(verified.directCallers.every((c) => c.verification === "unverified")).toBe(true);
     expect(verified.textualReferences.map((n) => n.file)).toEqual(["README.md"]);
-    expect(verified.verification).toEqual({
+    expect(verified.verification).toMatchObject({
       status: "unavailable",
       reason: "ruby is not runnable",
       confirmed: 0,

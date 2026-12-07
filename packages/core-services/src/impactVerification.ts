@@ -29,7 +29,16 @@ export interface ImpactVerification {
   confirmed: number;
   unverified: number;
   addedFromSource: number;
+  /** What this result does not establish. Always present, so the impact is never read as a complete graph. */
+  limitations: string[];
 }
+
+const LIMITATIONS = [
+  "This is static source analysis, not a runtime trace.",
+  "Accessor-only dependencies, such as an object reached through an association, are not verified.",
+  "Dynamic dispatch and computed constant names are not resolved.",
+  "Concern, callback and mixin relationships are not verified by this scan.",
+];
 
 /** Impact with callers verified against source. Non-Ruby matches (docs, frontend) are references, not callers. */
 export interface VerifiedImpact extends Omit<ImpactReport, "directCallers"> {
@@ -93,6 +102,7 @@ function summarize(outcome: ScanOutcome, callers: VerifiedCaller[], addedFromSou
     confirmed: callers.filter((caller) => caller.verification === "confirmed").length,
     unverified: callers.filter((caller) => caller.verification === "unverified").length,
     addedFromSource,
+    limitations: [...LIMITATIONS],
   };
   return outcome.status === "ok"
     ? { status: "ok", ...base }
