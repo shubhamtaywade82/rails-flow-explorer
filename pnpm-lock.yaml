@@ -121,8 +121,12 @@ importers:
   packages/mcp-server:
     dependencies:
       '@modelcontextprotocol/sdk':
-        specifier: ^1.20.2
+        specifier: 1.32.2
         version: 1.32.2(supports-color@7.2.0)(zod@3.25.76)
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
+    devDependencies:
       '@rails-flow-explorer/core-services':
         specifier: workspace:*
         version: link:../core-services
@@ -132,9 +136,9 @@ importers:
       '@rails-flow-explorer/mcp-adapters':
         specifier: workspace:*
         version: link:../mcp-adapters
-      zod:
-        specifier: ^3.24.2
-        version: 3.25.76
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
 
 packages:
 

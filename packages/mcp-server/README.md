@@ -1,0 +1,75 @@
+# rfe-mcp
+
+Rails Flow Explorer's MCP server. It gives an AI coding assistant read-only code intelligence about a Rails application: feature graphs, symbols, source with provenance, paths, callers and changed-file impact. It speaks the Model Context Protocol over stdio.
+
+Each answer carries its provenance (repository, revision, whether the checkout is dirty) and a note on how it was produced. Static analysis is labelled as static. An answer is never presented as a runtime trace.
+
+## Requirements
+
+- Node.js 24 or later.
+- Ruby with the `rails-ai-context` gem (tested with 5.39.1). Without it the server still answers, from static analysis only, and says so.
+
+## Install
+
+```bash
+npm install -g rfe-mcp
+rfe-mcp --check
+```
+
+`rfe-mcp --check` prints a preflight for Node, `rails-ai-context`, the repository and the cache. It exits non-zero when a required check fails.
+
+## Connect it to the Agentic SDLC Kit
+
+```bash
+kit mcp install rails-flow-explorer
+cd /path/to/rails-app
+kit rails setup
+kit rails doctor
+```
+
+The kit launches `rfe-mcp` with the project as its working directory, so the project is registered automatically. `kit rails doctor` ends with a real call through the server. It also checks that the registry grants every read-only RFE tool the kit uses.
+
+## Configuration
+
+| Setting | Flag | Environment | Default |
+| --- | --- | --- | --- |
+| Repository to register at startup | `--repo <dir>` | `RFE_DEFAULT_REPO` | the working directory, when it is a Rails root |
+| Cache database | `--db <file>` | `RFE_DB_PATH` | `$XDG_CACHE_HOME/rails-flow-explorer/explorer.db` (or `~/.cache/...`) |
+| Analysis timeout | | `RFE_MCP_TIMEOUT_MS` (1000 to 600000) | 60000 |
+| Web UI base URL | `--ui-url <url>` | `RFE_UI_URL` | the default local UI |
+
+The flag takes precedence over the environment variable.
+
+## Tools
+
+Eleven tools are read-only: `rfe_list_repositories`, `rfe_health`, `rfe_get_capabilities`, `rfe_search_feature`, `rfe_get_feature_graph`, `rfe_get_symbol`, `rfe_get_source`, `rfe_find_path`, `rfe_impact_analysis`, `rfe_explain_edge` and `rfe_get_changed_impact`.
+
+`rfe_refresh_graph` is the one exception. It rewrites the cached index for a repository. The kit grants it under its own capability, `code_index.refresh`, and never as a read-only tool.
+
+## Security
+
+- Reads are confined to the registered repository root. A path that resolves outside it is refused.
+- Files that look like secrets are never read: `.env*`, credential files and key files.
+- The server starts child processes with an allowlisted environment only.
+
+## Upgrade and rollback
+
+Upgrade:
+
+```bash
+npm install -g rfe-mcp@<version>
+rfe-mcp --check
+```
+
+Roll back by installing the previous version the same way. Published versions are never unpublished: a bad release is deprecated and replaced by a corrected version.
+
+## Troubleshooting
+
+- `rails-ai-context` is not reachable: install the gem with the Ruby your project uses, then run `rfe-mcp --check` again.
+- `repository` fails: pass `--repo <dir>` or set `RFE_DEFAULT_REPO` to a Rails root (a directory with `config/routes.rb`).
+- `cache` is not writable: set `RFE_DB_PATH` to a writable file.
+- The kit reports `rfe-mcp is not on PATH`: check `npm config get prefix` and make sure its `bin` directory is on `PATH`.
+
+## License
+
+`UNLICENSED`. Internal use until the owner chooses a license.

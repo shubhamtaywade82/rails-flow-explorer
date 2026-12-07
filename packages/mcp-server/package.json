@@ -1,29 +1,39 @@
 {
-  "name": "@rails-flow-explorer/mcp-server",
+  "name": "rfe-mcp",
   "version": "0.1.0",
-  "private": true,
+  "description": "Rails Flow Explorer MCP server: read-only Rails code intelligence over stdio.",
+  "license": "UNLICENSED",
+  "private": false,
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "bin": {
-    "rfe-mcp": "./dist/cli.js"
+    "rfe-mcp": "./dist/rfe-mcp.mjs"
   },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
+  "files": [
+    "dist/rfe-mcp.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhamtaywade82/rails-flow-explorer.git",
+    "directory": "packages/mcp-server"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/bundle.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.20.2",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
     "@rails-flow-explorer/core-services": "workspace:*",
     "@rails-flow-explorer/graph-core": "workspace:*",
     "@rails-flow-explorer/mcp-adapters": "workspace:*",
-    "zod": "^3.24.2"
+    "esbuild": "0.28.2"
   }
 }
