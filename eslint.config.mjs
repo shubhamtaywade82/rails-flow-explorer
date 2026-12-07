@@ -17,6 +17,19 @@ export default tseslint.config(
     },
   },
   {
+    // Repository and package scripts are Node.js ESM programs. Only these files get Node.js globals, so browser
+    // source (apps/, packages/*/src) is unaffected. The names declared are the ones these scripts use.
+    files: ["scripts/**/*.mjs", "packages/*/scripts/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        clearTimeout: "readonly",
+        console: "readonly",
+        process: "readonly",
+        setTimeout: "readonly",
+      },
+    },
+  },
+  {
     files: ["**/test/**"],
     rules: {
       "max-lines-per-function": "off",
