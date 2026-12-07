@@ -16,7 +16,7 @@ npm install -g @agentic-sdlc-kit/cli
 kit --version
 ```
 
-Version 1.14.0 or later is needed for `kit code`, the command the pane uses. Version 1.15.0 also fixes `kit rails setup` in a project that has just run `kit init`.
+Version 1.14.0 or later is needed for `kit code`, the command the pane uses. Version 1.15.0 also fixes `kit rails setup` in a project that has just run `kit init`. Caller verdicts (`confirmed` or `unverified` for each caller) need version 1.16.0 or later. Until that release is published, 1.15.0 shows callers as before, without the verdicts.
 
 ## 2. Install Rails Flow Explorer
 
@@ -27,7 +27,14 @@ npm install -g rfe-mcp
 rfe-mcp --check
 ```
 
-Until then, install from a tarball or build from source with `scripts/install-mcp.sh` in the repository. Either way, `rfe-mcp` must be on `PATH` when the kit starts it.
+Until then, build from source in a clone of this repository:
+
+```bash
+bash scripts/install-mcp.sh "$HOME/.local/share/rails-flow-explorer/mcp" "$HOME/.local/bin"
+rfe-mcp --check
+```
+
+The script builds the workspace, deploys a standalone copy, links `rfe-mcp` into the bin directory, and runs the preflight. It needs pnpm 12.21.0, which CI pins. Either way, `rfe-mcp` must be on `PATH` when the kit starts it.
 
 ## 3. Connect your Rails project
 
@@ -59,6 +66,40 @@ Mods run with your permissions and are not sandboxed. Read what a mod calls with
 - `/rfe search <query>` asks the kit for a live answer and opens the pane. The pane shows the matches, the revision the answer is for, and whether the checkout has uncommitted changes.
 
 Live answers come through the kit, so the kit must be on `PATH` where Claude Code runs.
+
+## 6. Use it with Cursor
+
+Cursor gets the kit's project instructions and the kit's tools. The Mods pane is a Claude Code plugin, so it is not available in Cursor.
+
+In the project root:
+
+```bash
+kit host install cursor       # writes .cursor/rules/sdlc.mdc
+```
+
+Then add the kit as an MCP server in `.cursor/mcp.json`. Use the absolute path of `kit` (`command -v kit`), because a GUI app may not see your shell's `PATH`. The `env` block must give the kit a `PATH` that reaches three things: `rfe-mcp`, `node`, and the `rails-ai-context` command, which is installed by the Ruby gem. Use the directories of those commands:
+
+- `dirname "$(command -v rfe-mcp)"`
+- `dirname "$(command -v node)"`
+- `dirname "$(command -v rails-ai-context)"`
+
+If you set `XDG_CONFIG_HOME` in your shell, repeat it in the same `env` block, because the kit reads its registry from there.
+
+```json
+{
+  "mcpServers": {
+    "kit": {
+      "command": "/absolute/path/to/kit",
+      "args": ["mcp"],
+      "env": {
+        "PATH": "/dir/of/rfe-mcp:/dir/of/node:/dir/of/rails-ai-context:/usr/local/bin:/usr/bin:/bin"
+      }
+    }
+  }
+}
+```
+
+Restart Cursor, then check that the kit's tools are listed. In the project, `kit rails doctor` reports the same result as in the shell. If `rfe_health` fails with `unknown_server`, the registry was not found, so check `XDG_CONFIG_HOME`. If it fails with `spawn rails-ai-context ENOENT`, the third directory is missing from `PATH`.
 
 ## Upgrade and rollback
 
