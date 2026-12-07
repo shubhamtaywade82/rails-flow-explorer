@@ -1,5 +1,6 @@
 export * from "./cacheStore.js";
 export * from "./changedImpact.js";
+export * from "./changedImpactVerification.js";
 export * from "./constantReferences/scan.js";
 export * from "./impactVerification.js";
 export * from "./repoScanner.js";

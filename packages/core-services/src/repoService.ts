@@ -11,7 +11,8 @@ import {
   type FeatureGraph,
 } from "@rails-flow-explorer/graph-core";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
-import { computeChangedImpact, type ChangedImpactReport } from "./changedImpact.js";
+import { type ChangedImpactReport } from "./changedImpact.js";
+import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
 
 const execFileAsync = promisify(execFile);
@@ -186,6 +187,6 @@ export class RepoService {
       const untracked = await runGit(repo.path, ["ls-files", "--others", "--exclude-standard"], "");
       changed = [...new Set([...diffOut.split("\n"), ...untracked.split("\n")].map((s) => s.trim()).filter(Boolean))];
     }
-    return computeChangedImpact(explored.graph, changed);
+    return computeVerifiedChangedImpact(repo.path, explored.graph, changed);
   }
 }
