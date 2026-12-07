@@ -13,7 +13,9 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm build:packages && pnpm -r typecheck",
     "lint": "eslint .",
-    "test": "pnpm build:packages && pnpm -r test"
+    "test": "pnpm build:packages && pnpm -r test && pnpm test:scripts",
+    "test:scripts": "node --test scripts/frozen-inputs.test.mjs",
+    "verify:frozen": "node scripts/verify-frozen-inputs.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
