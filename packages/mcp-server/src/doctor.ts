@@ -50,6 +50,28 @@ export async function checkRailsAiContext(probe: () => Promise<string>): Promise
   }
 }
 
+/** Caller verification scans Ruby source with prism, so the Ruby on PATH must load it. */
+export async function probePrism(cwd: string): Promise<string> {
+  const { stdout } = await execFileAsync("ruby", ["-rprism", "-e", "puts Prism::VERSION"], {
+    cwd,
+    env: buildSanitizedEnv(),
+    timeout: PROBE_TIMEOUT_MS,
+  });
+  return stdout.trim();
+}
+
+export async function checkPrism(probe: () => Promise<string>): Promise<Check> {
+  try {
+    return { name: "prism", ok: true, detail: `prism ${await probe()}` };
+  } catch (err) {
+    return {
+      name: "prism",
+      ok: false,
+      detail: `ruby cannot load prism (${errorText(err)}). Caller verification needs it; without it every caller is reported unverified. Use Ruby 3.3 or later.`,
+    };
+  }
+}
+
 export function checkRepository(config: RuntimeConfig): Check {
   if (config.repo === undefined) {
     return { name: "repository", ok: true, detail: "none configured; repositories already in the cache remain available" };
@@ -73,10 +95,13 @@ export async function runDoctor(options: {
   config: RuntimeConfig;
   nodeVersion: string;
   probe: () => Promise<string>;
+  prismProbe?: () => Promise<string>;
 }): Promise<Check[]> {
+  const prism = options.prismProbe ?? (() => probePrism(process.cwd()));
   return [
     checkNode(options.nodeVersion),
     await checkRailsAiContext(options.probe),
+    await checkPrism(prism),
     checkRepository(options.config),
     checkCache(options.config.dbPath),
   ];
