@@ -101,6 +101,8 @@ Run in a fresh copy of the external Rails fixture, with the Kit CLI from npm and
 | Provider output before verification (held-out) | 6 | 4 | 27 | 3 | 12.9% | 57.1% |
 | Confirmed callers (held-out) | 6 | 7 | 0 | 0 | 100% | 100% |
 
+**Changed-file impact.** `rfe_get_changed_impact`, run with each model's definition file as the change, is verified the same way. It returns the same callers as impact mode on both sets: development 45 of 45 confirmed with no false positives (in-sample), held-out 7 of 7 with no false positives. Changed symbols and changed files are never listed as callers of the change. Callers reported for several changed symbols are merged, keeping the strongest verdict. A change with no Ruby constant among its symbols reports verification `skipped`, not an empty confirmed list. One Ruby scan serves all changed symbols.
+
 By relation, confirmed callers: development `test` 30 of 30, `code` 13 of 13, `migration` 1 of 1, `association_class_name` 1 of 1. Held-out `code` 4 of 4, `test` 3 of 3.
 
 **What changed.** Non-Ruby matches (documentation, frontend files, README) are no longer callers. They are listed as `textualReferences`: 71 on the development set and 24 on the held-out set. A provider caller that the source does not confirm is `unverified`, so it is labelled a possible caller. A Ruby file that the source confirms but the provider did not report is added as a `confirmed` caller. On the development set this recovered 30 test references that the provider never returned. Resolution uses lexical scope: a nested constant shadows the top-level one, a `::Name` reference is top-level, and a reference through an external namespace is not a match.
@@ -109,7 +111,7 @@ By relation, confirmed callers: development `test` 30 of 30, `code` 13 of 13, `m
 - Accessor-only dependencies are `unverified`, which labels them as possible callers. Their precision and recall are not measured.
 - Dynamic dispatch (`send`, `constantize`, computed class names) is not resolved.
 - Concerns, callbacks and mixin consumers are not evaluated by this benchmark. Their graph-level behaviour is unchanged.
-- `changed_impact` still reports provider callers without verification.
+- Transitive callers are not verified against source. They come from the provider graph.
 - The kit does not yet distinguish `confirmed` from `unverified` callers. The new `verification` and `textualReferences` fields are additive.
 - Verification runs `ruby` with Prism at analysis time. Without it, the status is `unavailable` and every provider caller is `unverified`.
 - Scoring is per file. The held-out set is small (six models, seven truth entries).
@@ -174,7 +176,7 @@ The license is `UNLICENSED`. The owner must choose one before any public release
 ## Not done
 
 - Storyline S0–S10. Its specification is not in the repository, and it has not been started.
-- Caller precision beyond constant references: accessor-only dependencies, dynamic dispatch, concerns and callbacks are not measured. `changed_impact` and the kit do not yet use the verification fields (see Caller precision).
+- Caller precision beyond constant references: accessor-only dependencies, dynamic dispatch, concerns and callbacks are not measured. The kit does not yet use the verification fields (see Caller precision).
 - Runtime-capable analysis (see Correctness).
 - The interactive Claude Code session check, and the strict Mods typecheck.
 - Publication of `rfe-mcp` (needs a credential and a license decision).
