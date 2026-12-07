@@ -42,7 +42,7 @@ describe("parseScanOutput", () => {
 
 describe.skipIf(!RUBY_WITH_PRISM)("constant reference scan (requires ruby with prism)", () => {
   it("resolves code, association, test and migration references to Budget and nothing else", async () => {
-    const scan = await scanConstantReferences(FIXTURE, "Budget");
+    const scan = await scanConstantReferences(FIXTURE, ["Budget"]);
     expect(scan.status).toBe("ok");
     if (scan.status !== "ok") return;
     expect(sites(scan.references)).toEqual([
@@ -55,23 +55,23 @@ describe.skipIf(!RUBY_WITH_PRISM)("constant reference scan (requires ruby with p
   });
 
   it("accepts a top-level ::Trade and rejects a nested Trade and an external DhanHQ::Models::Trade", async () => {
-    const scan = await scanConstantReferences(FIXTURE, "Trade");
+    const scan = await scanConstantReferences(FIXTURE, ["Trade"]);
     expect(scan.status === "ok" && sites(scan.references)).toEqual(["app/services/top_trade.rb:3:code"]);
   });
 
   it("reports a file it cannot parse and still scans the others", async () => {
-    const scan = await scanConstantReferences(FIXTURE, "Budget");
+    const scan = await scanConstantReferences(FIXTURE, ["Budget"]);
     expect(scan.status === "ok" && scan.parseErrors).toEqual(["app/services/broken.rb"]);
     expect(scan.status === "ok" && scan.references.some((ref) => ref.file.endsWith("budgets_controller.rb"))).toBe(true);
   });
 
   it("never reads dot directories", async () => {
-    const scan = await scanConstantReferences(FIXTURE, "Budget");
+    const scan = await scanConstantReferences(FIXTURE, ["Budget"]);
     expect(scan.status === "ok" && scan.references.some((ref) => ref.file.startsWith(".cache/"))).toBe(false);
   });
 
   it("fails, rather than returning an empty result, when the repository does not exist", async () => {
-    const scan = await scanConstantReferences("/nonexistent/rfe-repo", "Budget");
+    const scan = await scanConstantReferences("/nonexistent/rfe-repo", ["Budget"]);
     expect(scan.status).toBe("failed");
   });
 });

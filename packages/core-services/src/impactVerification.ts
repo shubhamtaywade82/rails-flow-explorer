@@ -38,6 +38,7 @@ const LIMITATIONS = [
   "Accessor-only dependencies, such as an object reached through an association, are not verified.",
   "Dynamic dispatch and computed constant names are not resolved.",
   "Concern, callback and mixin relationships are not verified by this scan.",
+  "Transitive callers come from the provider graph and are not verified against source.",
 ];
 
 /** Impact with callers verified against source. Non-Ruby matches (docs, frontend) are references, not callers. */
@@ -49,8 +50,8 @@ export interface VerifiedImpact extends Omit<ImpactReport, "directCallers"> {
 
 export type ScanOutcome = ConstantScan | { status: "skipped"; reason: string };
 
-const RELATION_ORDER: ReferenceRelation[] = ["code", "association_class_name", "migration", "test"];
-const CONSTANT_NAME = /^[A-Z][A-Za-z0-9_]*(::[A-Z][A-Za-z0-9_]*)*$/;
+export const RELATION_ORDER: ReferenceRelation[] = ["code", "association_class_name", "migration", "test"];
+export const CONSTANT_NAME = /^[A-Z][A-Za-z0-9_]*(::[A-Z][A-Za-z0-9_]*)*$/;
 
 function pickRelation(refs: ConstantReference[]): ReferenceRelation {
   return RELATION_ORDER.find((relation) => refs.some((ref) => ref.relation === relation)) ?? "code";
@@ -97,7 +98,7 @@ function sourceCaller(file: string, refs: ConstantReference[]): VerifiedCaller {
   };
 }
 
-function summarize(outcome: ScanOutcome, callers: VerifiedCaller[], addedFromSource: number): ImpactVerification {
+export function summarize(outcome: ScanOutcome, callers: VerifiedCaller[], addedFromSource: number): ImpactVerification {
   const base = {
     confirmed: callers.filter((caller) => caller.verification === "confirmed").length,
     unverified: callers.filter((caller) => caller.verification === "unverified").length,
@@ -151,5 +152,5 @@ export async function computeVerifiedImpact(
   if (!focus?.label || !CONSTANT_NAME.test(focus.label)) {
     return applyReferenceVerification(impact, { status: "skipped", reason: "focus is not a Ruby constant" }, focus);
   }
-  return applyReferenceVerification(impact, await scanConstantReferences(repoPath, focus.label), focus);
+  return applyReferenceVerification(impact, await scanConstantReferences(repoPath, [focus.label]), focus);
 }

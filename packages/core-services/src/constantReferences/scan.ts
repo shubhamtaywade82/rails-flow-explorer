@@ -45,10 +45,13 @@ function isReference(value: unknown): value is ConstantReference {
     && typeof ref.resolved === "string" && typeof ref.relation === "string" && RELATIONS.has(ref.relation);
 }
 
-/** Resolve references to `target` (a constant name such as `Budget`) across the Ruby files of `repoRoot`. */
-export function scanConstantReferences(repoRoot: string, target: string): Promise<ConstantScan> {
+/**
+ * Resolve references to any of `targets` (constant names such as `Budget`) across the Ruby files of `repoRoot`.
+ * One Ruby process serves all targets, so a change that touches many symbols costs one scan.
+ */
+export function scanConstantReferences(repoRoot: string, targets: string[]): Promise<ConstantScan> {
   return new Promise((resolve) => {
-    const child = spawn("ruby", ["-", repoRoot, target], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn("ruby", ["-", repoRoot, ...targets], { stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => {

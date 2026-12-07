@@ -1,9 +1,9 @@
 // Ruby source for the constant-reference scanner. It is embedded so the bundled rfe-mcp (dist/rfe-mcp.mjs)
-// carries it without a separate file. Run as `ruby - <repo-root> <target>`; see scan.ts.
+// carries it without a separate file. Run as `ruby - <repo-root> <target>...`; see scan.ts.
 export const CONSTANT_REFERENCE_SCRIPT = String.raw`# Resolves constant references in a Rails repository with Prism, using lexical scope.
-# Usage: ruby - <repo-root> [target-constant]
+# Usage: ruby - <repo-root> [target-constant ...]
 # Prints one JSON object: scanned file count, parse errors, and the references that resolve to the target
-# (or to any defined constant when no target is given).
+# (any of the targets, or any defined constant when no target is given).
 require "json"
 require "prism"
 
@@ -146,11 +146,11 @@ def resolve_all(collectors)
 end
 
 if __FILE__ == $0
-  root, target = ARGV
+  root, *targets = ARGV
   abort "not a directory: #{root}" unless root && File.directory?(root)
   collectors, parse_errors = scan(root)
   refs = resolve_all(collectors)
-  refs = refs.select { |ref| ref[:resolved] == target } if target
+  refs = refs.select { |ref| targets.include?(ref[:resolved]) } unless targets.empty?
   puts JSON.generate({
     scannedFiles: collectors.size,
     definitionCount: collectors.sum { |c| c.definitions.size },
