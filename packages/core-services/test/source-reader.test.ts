@@ -9,6 +9,9 @@ import { readRepositorySource, SourceAccessError } from "../src/sourceReader.js"
 const SECRET_ENV = "SECRET_TOKEN=do-not-leak";
 const SECRET_KEY = "MASTER-KEY-MATERIAL";
 const SECRET_DB = "DB-PASSWORD-SENTINEL";
+const SECRET_SSH = "SSH-PRIVATE-KEY-SENTINEL";
+const SECRET_NETRC = "NETRC-PASSWORD-SENTINEL";
+const SECRET_PGPASS = "PGPASS-PASSWORD-SENTINEL";
 const SECRET_OUTSIDE = "OUTSIDE-SECRET";
 
 describe("readRepositorySource containment", () => {
@@ -27,6 +30,9 @@ describe("readRepositorySource containment", () => {
     await writeFile(path.join(root, ".env"), `${SECRET_ENV}\n`);
     await writeFile(path.join(root, "config", "master.key"), `${SECRET_KEY}\n`);
     await writeFile(path.join(root, "config", "database.yml"), `${SECRET_DB}\n`);
+    await writeFile(path.join(root, "id_rsa"), `${SECRET_SSH}\n`);
+    await writeFile(path.join(root, ".netrc"), `${SECRET_NETRC}\n`);
+    await writeFile(path.join(root, ".pgpass"), `${SECRET_PGPASS}\n`);
     await writeFile(path.join(root, ".git", "config"), "[remote \"origin\"]\n");
     await writeFile(path.join(base, "outside", "secret.txt"), `${SECRET_OUTSIDE}\n`);
     await symlink("../../config/routes.rb", path.join(root, "app", "models", "routes_alias.rb"));
@@ -91,6 +97,23 @@ describe("readRepositorySource containment", () => {
     const error = await refusal("app/models/db_alias.yml");
     expect(error.statusCode).toBe(403);
     expect(error.message).not.toContain("database.yml");
+  });
+
+  it.each([
+    ["id_rsa", SECRET_SSH],
+    [".netrc", SECRET_NETRC],
+    [".pgpass", SECRET_PGPASS],
+  ])("refuses a credential file requested directly: %s", async (file, secret) => {
+    const error = await refusal(file);
+    expect(error.statusCode).toBe(403);
+    expect(error.message).not.toContain(secret);
+  });
+
+  it("refuses a link inside the root that points at an SSH key", async () => {
+    await symlink("../../id_rsa", path.join(root, "app", "models", "key_alias.txt"));
+    const error = await refusal("app/models/key_alias.txt");
+    expect(error.statusCode).toBe(403);
+    expect(error.message).not.toContain(SECRET_SSH);
   });
 
   it("refuses a link inside the root that points into .git", async () => {
