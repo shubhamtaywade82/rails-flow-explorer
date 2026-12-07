@@ -78,10 +78,43 @@ Run in a fresh copy of the external Rails fixture, with the Kit CLI from npm and
 | Check | Result |
 | --- | --- |
 | Class-name lookup against grep ground truth, ExpensePro at `7529de0` | PASS for 70 of 70 unambiguous class definitions (models and controllers). Two names defined in two files each were skipped as ambiguous. One negative control returned no matches. Static analysis only |
-| Direct callers (`kit code impact`) against a grep of Ruby references, ten ExpensePro models | MEASURED, not PASS. Across Budget, Category, Trade, Investment, Income, Loan, Notification, User, SettlementCase and TaxDocument: 43 true positives, 23 false positives, 11 missed. That is about 65% precision and 80% recall. The ground truth is lexical, so some of the false positives are real semantic links, such as a route pointing at a controller. Callers need review before anyone relies on them |
+| Direct callers, provider output before verification, against adjudicated constant references, ten ExpensePro models (development set) | MEASURED: 15 true positives, 101 false positives, 30 missed. That is 12.9% precision and 33.3% recall. Reproduced exactly by the provider-only scoring of the harness. See "Caller precision" below |
+| Direct callers, confirmed by source, development set (in-sample) | 45 of 45 adjudicated references confirmed, 0 false positives. The design was chosen while looking at this set, so this is not evidence of generalization |
+| Direct callers, confirmed by source, six held-out models, adjudicated before the scan | 7 of 7 adjudicated references confirmed, 0 false positives. Provider-only output on the same models: 4 true positives, 27 false positives, 3 missed (12.9% precision, 57.1% recall) |
+| The earlier 43 / 23 / 11 figure (about 65% precision and 80% recall) | Not reproducible as stated. Its 43 true positives and 11 misses are reproduced exactly when the expected set is restricted to Ruby files under `app/`. Its 23 false positives could not be re-derived from the saved data. It is superseded by the rows above |
 | Paths, and impact after a source change | NOT RUN |
 | Runtime-capable analysis | NOT RUN: ExpensePro's 136 gems are not installed, so the app never boots |
 | Storyline S0–S10 | NOT RUN: not started. The specification is not in the repository |
+
+## Caller precision
+
+**Truth.** A Ruby file is a caller of a model when it references the model's constant in code. The relation is one of `code` (application code), `test` (under `test/` or `spec/`), `migration` (under `db/migrate/`), or `association_class_name` (`class_name: "Model"` in an association macro). Strings, comments, same-named constants in another namespace (such as `Brokers::BaseAdapter::Trade` or `DhanHQ::Models::Trade`), and the model's own definition file do not count. Accessor-only dependencies, such as `budget.id` on an object obtained through an association, are outside this truth. They are reported as `unverified`, and their precision and recall are not measured.
+
+**Method.** The development set is ten ExpensePro models: Budget, Category, Trade, Investment, Income, Loan, Notification, User, SettlementCase and TaxDocument. The held-out set is six models: Expense, DebtAccount, SettlementOffer, Employment, EmiPayment and TaxDeduction. Each truth entry was adjudicated by reading every lexical hit line. The held-out truth was written before any scanner run on those models. Scoring is per file.
+
+**Results.**
+
+| Set | Models | TP | FP | FN | Precision | Recall |
+| --- | --- | --- | --- | --- | --- | --- |
+| Provider output before verification (development) | 10 | 15 | 101 | 30 | 12.9% | 33.3% |
+| Confirmed callers (development, in-sample) | 10 | 45 | 0 | 0 | 100% | 100% |
+| Provider output before verification (held-out) | 6 | 4 | 27 | 3 | 12.9% | 57.1% |
+| Confirmed callers (held-out) | 6 | 7 | 0 | 0 | 100% | 100% |
+
+By relation, confirmed callers: development `test` 30 of 30, `code` 13 of 13, `migration` 1 of 1, `association_class_name` 1 of 1. Held-out `code` 4 of 4, `test` 3 of 3.
+
+**What changed.** Non-Ruby matches (documentation, frontend files, README) are no longer callers. They are listed as `textualReferences`: 71 on the development set and 24 on the held-out set. A provider caller that the source does not confirm is `unverified`, so it is labelled a possible caller. A Ruby file that the source confirms but the provider did not report is added as a `confirmed` caller. On the development set this recovered 30 test references that the provider never returned. Resolution uses lexical scope: a nested constant shadows the top-level one, a `::Name` reference is top-level, and a reference through an external namespace is not a match.
+
+**Limitations.**
+- Accessor-only dependencies are `unverified`, which labels them as possible callers. Their precision and recall are not measured.
+- Dynamic dispatch (`send`, `constantize`, computed class names) is not resolved.
+- Concerns, callbacks and mixin consumers are not evaluated by this benchmark. Their graph-level behaviour is unchanged.
+- `changed_impact` still reports provider callers without verification.
+- The kit does not yet distinguish `confirmed` from `unverified` callers. The new `verification` and `textualReferences` fields are additive.
+- Verification runs `ruby` with Prism at analysis time. Without it, the status is `unavailable` and every provider caller is `unverified`.
+- Scoring is per file. The held-out set is small (six models, seven truth entries).
+
+**Reproduce.** Build with `pnpm --filter rfe-mcp build`. Then run `node packages/mcp-server/scripts/callers-benchmark.mjs --bundle <rfe-mcp.mjs> --repo <rails root> --cases <truth.json> --json <out.json>`. The ExpensePro truth files are in the acceptance workspace (`callers-bench/truth-expensepro-dev.json` and `truth-expensepro-heldout.json`). They are not committed, because they list the private application's files. The environment is Node 24.22.3, Ruby 3.3.6 with Prism 2.1.0, and the ExpensePro copy at `7529de0`, where 285 Ruby files are scanned. The scan takes 150–200 ms per impact call. A warm impact call takes about 170–190 ms. A cold call is dominated by graph construction, at about 2.8–3.1 s.
 
 ## Performance
 
@@ -141,7 +174,8 @@ The license is `UNLICENSED`. The owner must choose one before any public release
 ## Not done
 
 - Storyline S0–S10. Its specification is not in the repository, and it has not been started.
-- Caller precision and recall work, and runtime-capable analysis (see Correctness).
+- Caller precision beyond constant references: accessor-only dependencies, dynamic dispatch, concerns and callbacks are not measured. `changed_impact` and the kit do not yet use the verification fields (see Caller precision).
+- Runtime-capable analysis (see Correctness).
 - The interactive Claude Code session check, and the strict Mods typecheck.
 - Publication of `rfe-mcp` (needs a credential and a license decision).
 - Deleting the remote branch `fix/source-symlink-containment`. Its merged PR is #12, and the sandbox git proxy returned HTTP 403 on the deletion.
