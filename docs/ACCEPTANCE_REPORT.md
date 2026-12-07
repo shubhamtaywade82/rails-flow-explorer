@@ -55,7 +55,7 @@ Measured with the published Kit CLI and the packed `rfe-mcp`, against the extern
 | `kit code health` | 579 ms | 703 ms | 835 ms |
 | `kit code search` | 1077 ms | 850 ms | 960 ms |
 
-Process starts were not instrumented. The kit starts a fresh `rfe-mcp` for each call, so one call means at least two process starts. Memory use was not measured.
+Process starts: one `rfe-mcp` process per MCP session. The kit starts a fresh session for each call, so one kit call is one process start for `rfe-mcp` plus the kit's own process. Memory, measured with the built bundle over five runs against the ExpensePro copy at `7529de0` (handshake, `rfe_list_repositories`, `rfe_health`, one `rfe_get_source`): RSS 83.7–84.9 MiB after the handshake, 83.9–85.0 MiB after the calls, peak (VmHWM) 83.9–85.0 MiB, ready in 197–365 ms. Memory does not grow across the calls measured.
 
 The Mods pane runs `kit --version` and then `kit code search` for each `/rfe search`. That is roughly 1.2 s per search at these numbers, before any analysis cost.
 
@@ -82,7 +82,8 @@ The license is `UNLICENSED`. The owner must choose one before any public release
 | `claude plugin validate` | PASS, with the existing author and icon warnings |
 | `pnpm check:offline` | PASS |
 | Strict TypeScript typecheck | BLOCKED: `pnpm types:sync` needs engine declarations (`claude-code.d.ts`) that only a live Claude Code session provides. None exist in this sandbox, so the typecheck exits with "engine declarations missing" |
-| Interactive session check | NOT RUN |
+| Headless `/rfe search ApplicationController` through the plugin (`claude -p --plugin-dir mods/rfe-explorer`, Claude Code 2.1.337, Kit 1.15.0, `rfe-mcp` on `PATH` under Node 24) | PASS for the command path: the plugin printed `RFE search "ApplicationController": 1 match at 6885a2c+dirty.c3b64ae0, uncommitted changes.` In this process Claude Code did not load the plugin's hooks module (a rollout flag), so the hooks bundle is not exercised by this run. One run |
+| Interactive session check (pane rendering in the TUI) | NOT RUN |
 
 ## Security review (code reading, not a penetration test)
 
@@ -91,7 +92,7 @@ The license is `UNLICENSED`. The owner must choose one before any public release
 - The pane displays only fields it has parsed strictly. Any output in an unknown shape is refused as a failure.
 - The pane does not read repository files, so there is no source-path surface yet. Source navigation is not implemented.
 - The pane resolves `kit` through `PATH`. A hostile `kit` earlier on `PATH` would run with the user's permissions. That is the same trust as any command the user runs.
-- rfe-mcp's read containment (`fs.realpath` checks, and blocking of `.env*`, credentials and key files) is stated in the project's CLAUDE.md. It was not tested in this run.
+- rfe-mcp's read containment was tested against the packed bundle, using a fixture with in-repo and escaping links. The first run found a defect: a link inside the root that pointed at `config/master.key` or `.env` returned the file contents. The blocked-pattern check saw only the requested path. The fix, which checks the resolved path as well, is on branch `fix/source-symlink-containment` (commit `9115592`), pushed and open as PR #12 against `main`. It is not merged. A follow-up commit (`e8c1b16`) also blocks `config/database.yml`. On the previous bundle the four link cases returned secret content; on the fixed bundle every blocked, escaping and traversal request is refused, and the ordinary controls still return content. The unit tests in `packages/core-services/test/source-reader.test.ts` fail on the previous code for those four cases.
 
 ## Not done
 

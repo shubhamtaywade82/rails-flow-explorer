@@ -27,6 +27,16 @@ rfe-mcp --check
 
 If `command -v` finds nothing, install `rfe-mcp` or put its `bin` directory on `PATH`.
 
+`rfe-mcp --check` reports `[FAIL] node: ... below 24` under Node 22. That is a support failure, not a start failure: in an acceptance run the kit search succeeded under Node 22, with an experimental-SQLite warning. Use Node 24, which is the supported runtime.
+
+## `External code-intelligence tool rfe_list_repositories failed: unknown_server`
+
+The kit's user registry has no `rails-flow-explorer` entry for the process that runs it. The registry lives under `$XDG_CONFIG_HOME/agentic-sdlc-kit/mcp/servers.json`, or `~/.config/agentic-sdlc-kit/mcp/servers.json` when `XDG_CONFIG_HOME` is unset. Run `kit mcp install rails-flow-explorer` with the same environment Claude Code uses, or set `XDG_CONFIG_HOME` the same way for both.
+
+## `[FAIL] executable: rfe-mcp is not on PATH` from `kit rails doctor`
+
+The registry runs the bare command `rfe-mcp`, so `PATH` must contain it for every process the kit starts. Fix `PATH`, then rerun `kit rails doctor`.
+
 ## `kit rails setup: codeIntelligence is already set to {... "failOpen": true ...}`
 
 `kit init` writes a `codeIntelligence` section with `failOpen: true`, and setup in version 1.14.0 refused it. Version 1.15.0 accepts any section that selects `rails-flow-explorer` and keeps its settings. Upgrade the kit. The provider is still selected, so `kit rails doctor` passes.
