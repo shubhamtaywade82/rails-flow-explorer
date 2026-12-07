@@ -17,12 +17,12 @@ pnpm install --frozen-lockfile
 pnpm build
 
 rm -rf "$DEST"
-pnpm --filter @rails-flow-explorer/mcp-server --prod deploy --legacy "$DEST"
-chmod +x "$DEST/dist/cli.js"
+pnpm --filter rfe-mcp --prod deploy --legacy "$DEST"
+chmod +x "$DEST/dist/rfe-mcp.mjs"
 
 mkdir -p "$BIN_DIR"
-ln -sfn "$DEST/dist/cli.js" "$BIN_DIR/rfe-mcp"
-echo "installed: $BIN_DIR/rfe-mcp -> $DEST/dist/cli.js"
+ln -sfn "$DEST/dist/rfe-mcp.mjs" "$BIN_DIR/rfe-mcp"
+echo "installed: $BIN_DIR/rfe-mcp -> $DEST/dist/rfe-mcp.mjs"
 
 if ! "$BIN_DIR/rfe-mcp" --check; then
   echo "install-mcp: preflight reported a failure (see [FAIL] lines above)" >&2
