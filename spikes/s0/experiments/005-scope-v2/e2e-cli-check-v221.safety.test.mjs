@@ -2,6 +2,7 @@
 // no argument from inside that directory. Each test runs the real check from a parent directory that holds a sibling
 // sentinel, and asserts that the check's directory, the sibling and the parent are unchanged.
 import assert from 'node:assert/strict';
+import process from 'node:process';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';

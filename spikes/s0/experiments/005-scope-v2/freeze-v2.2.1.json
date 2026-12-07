@@ -6,7 +6,7 @@
     "revision": 2,
     "commit": "ad86dfa"
   },
-  "revision_reason": "Revision 3 fixes a wrapper defect found by the local end-to-end check: the raw-directory label was required. It is now optional and defaults to the raw directory name. It also adds e2e-cli-check-v221.mjs. The runner and the scorer are unchanged from revision 2. Safety revision E-SCOPE-v2.2.1-safety.1 replaces e2e-cli-check-v221.mjs (sha256 7516c4a7 to bdecd90c): the check no longer deletes a caller-provided directory. It refuses any positional argument, creates its own workspace and removes only that workspace. It adds e2e-workspace-guard.mjs, its test and e2e-cli-check-v221.safety.test.mjs. No other frozen file changes in this revision.",
+  "revision_reason": "Revision 3 fixes a wrapper defect found by the local end-to-end check: the raw-directory label was required. It is now optional and defaults to the raw directory name. It also adds e2e-cli-check-v221.mjs. The runner and the scorer are unchanged from revision 2. Safety revision E-SCOPE-v2.2.1-safety.1 replaces e2e-cli-check-v221.mjs (sha256 7516c4a7 to 24b138cb): the check no longer deletes a caller-provided directory. It refuses any positional argument, creates its own workspace and removes only that workspace. It adds e2e-workspace-guard.mjs, its test and e2e-cli-check-v221.safety.test.mjs. No other frozen file changes in this revision.",
   "status": "FROZEN_FOR_REVIEW",
   "approved_for_upstream_run": false,
   "note": "Corrective harness release. No upstream run is authorised by this freeze.",
@@ -35,7 +35,7 @@
     "spikes/s0/experiments/005-scope-v2/run-scope-v221.mjs": "b6cd38180fcc350a91402647560928718ff57f3b0c7ce12a92db4e5fa2f13005",
     "spikes/s0/experiments/005-scope-v2/run-score-scope-v221.mjs": "d5c9b88817fc646b09c547a1f18eddf3f26796a0a0321c0e5b1d26f04cd028e8",
     "spikes/s0/experiments/005-scope-v2/test-scope-v221.mjs": "4a5562ea641d052f0e8c596d2ad3852ca8bf5567988b61cfd407ab0372a491f0",
-    "spikes/s0/experiments/005-scope-v2/e2e-cli-check-v221.mjs": "bdecd90c5f97194cd9f5e8b1ce04e6fa27e21a552e9f5cca5948584213e05c6a"
+    "spikes/s0/experiments/005-scope-v2/e2e-cli-check-v221.mjs": "24b138cb155824087ca3a888b72d699d16b506685c8abc511554efad4dfb59fe"
   },
   "run2_evidence": {
     "path": "spikes/s0/captures/007-scope-v2-run2.json",

@@ -3,7 +3,9 @@
 // upstream, so no upstream call is made. It is a harness check only; its output is never experimental evidence.
 // Revision E-SCOPE-v2.2.1-safety.1: the check never deletes a caller-provided directory. It creates and removes its own workspace.
 // Usage: node e2e-cli-check-v221.mjs   (no arguments: it creates and then removes its own temporary workspace)
+import console from 'node:console';
 import { execFileSync } from 'node:child_process';
+import process from 'node:process';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
