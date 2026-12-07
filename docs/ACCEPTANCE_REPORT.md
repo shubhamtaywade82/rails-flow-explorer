@@ -82,7 +82,8 @@ Run in a fresh copy of the external Rails fixture, with the Kit CLI from npm and
 | Direct callers, confirmed by source, development set (in-sample) | 45 of 45 adjudicated references confirmed, 0 false positives. The design was chosen while looking at this set, so this is not evidence of generalization |
 | Direct callers, confirmed by source, six held-out models, adjudicated before the scan | 7 of 7 adjudicated references confirmed, 0 false positives. Provider-only output on the same models: 4 true positives, 27 false positives, 3 missed (12.9% precision, 57.1% recall) |
 | The earlier 43 / 23 / 11 figure (about 65% precision and 80% recall) | Not reproducible as stated. Its 43 true positives and 11 misses are reproduced exactly when the expected set is restricted to Ruby files under `app/`. Its 23 false positives could not be re-derived from the saved data. It is superseded by the rows above |
-| Paths, and impact after a source change | NOT RUN |
+| Paths, and impact after a source change, on a clean clone of ExpensePro at `7529de0` | PASS. Adding a caller raised the verified count from 38 to 39, and the new file was listed as newly confirmed. Removing it restored 38. Changing an existing reference dropped its file from the confirmed set (37). Restoring it returned 38. The revision changed to `+dirty` on each edit and back to clean. A direct path from `job:DhanSyncJob` to `model:User` was found. See "Change impact check" below |
+| Agent change, test first, through the kit (Claude Code headless on the Rails fixture) | PASS, on a small fixture. The agent reported the impact of `model:Widget` through the kit, added a failing spec, and implemented the validation. The spec failed on the original model and passed on the change. This is not ExpensePro. See "Agent acceptance" below |
 | Runtime-capable analysis | NOT RUN: ExpensePro's 136 gems are not installed, so the app never boots |
 | Storyline S0–S10 | NOT RUN: not started. The specification is not in the repository |
 
@@ -158,10 +159,35 @@ The license is `UNLICENSED`. The owner must choose one before any public release
 | Headless `/rfe search ApplicationController` through the plugin (`claude -p --plugin-dir mods/rfe-explorer`, Claude Code 2.1.337, Kit 1.15.0, `rfe-mcp` on `PATH` under Node 24) | PASS for the command path: the plugin printed `RFE search "ApplicationController": 1 match at 6885a2c+dirty.c3b64ae0, uncommitted changes.` In this process Claude Code did not load the plugin's hooks module (a rollout flag), so the hooks bundle is not exercised by this run. One run |
 | Interactive session check (pane rendering in the TUI) | NOT RUN |
 
+## Change impact check
+
+Run with the caller-precision bundle (`packages/mcp-server/dist/rfe-mcp.mjs`, built from `feat/caller-precision` at `26fdd69`) against a clean clone of the ExpensePro copy, which is on `7529de0`. The script edits only the clone. The step-by-step results are in the table above.
+
+- Baseline: 38 confirmed callers and 1 unverified for `model:User`.
+- Added `app/services/change_probe_service.rb` with `User.first`: 39 confirmed, and the new file is the only change.
+- Removed that file: back to 38.
+- Changed `app/jobs/dhan_sync_job.rb` from `User.find(` to `UserLookup.find(`: `dhan_sync_job.rb` leaves the confirmed set, which is 37.
+- Restored it: back to 38.
+- Path from `job:DhanSyncJob` to `model:User`: one edge.
+
+Not covered: stale-cache detection beyond the revision and dirty-hash change, and a change to a file that the graph has not yet built.
+
+## Agent acceptance
+
+The agent was Claude Code, run headless (`claude -p`) through the kit's MCP server with `kit_code_impact` allowed. The kit build was `feat/rfe-confirmed-callers` at `7a2ab78` (Kit PR #184), and the RFE build is the one above. Target: a small Rails 8 API fixture, `fixtures/fixture-rails-api` from the kit, with rspec. Ruby 3.3.6. The fixture is not ExpensePro: the ExpensePro suite needs Ruby 3.4.9, which is not installed here.
+
+- Step 1: the agent called `kit_code_impact` on `model:Widget`. It reported one confirmed caller (the spec), no unverified ones, and quoted the tool's limitations.
+- Step 2: it added a failing example for a 41-character name. `bundle exec rspec` reported 1 failure. The check was repeated against the original model: 1 failure.
+- Step 3: it changed the validation to `length: { maximum: 40 }`. `bundle exec rspec` reported 3 examples, 0 failures, and the check was repeated independently: 3 examples, 0 failures.
+- Only `app/models/widget.rb` and `spec/models/widget_spec.rb` changed.
+
+Not covered: the ExpensePro suite, and the interactive Claude Code pane.
+
 ## Security review (code reading and probes, not a penetration test)
 
 - The pane starts two processes, `kit --version` and `kit code search`, from the project directory. Arguments are arrays, not shell strings. The query is one JSON value.
-- The pane sends no secrets. The registry entry for `rails-flow-explorer` allows only Ruby, gem, mise, asdf and RFE database and timeout variables. The kit's own broker allowlist was not reviewed in this run.
+- The pane sends no secrets. The registry entry for `rails-flow-explorer` allows only Ruby, gem, mise, asdf and RFE database and timeout variables. The kit's broker allowlist was reviewed by reading the code: a child process receives the SDK's default environment plus only the names the server allowlists, stderr is discarded, and a project cannot widen a server's allowlist. No defect was found. The review's residual trust model is recorded in PR #14's `docs/security.md`.
+- Repository containment gaps found in this review, SSH keys, `.netrc` and `.pgpass`, are fixed in PR #14. Hard links and a directory swap during a read remain known limits, recorded in PR #14's `docs/security.md`.
 - The pane displays only fields it has parsed strictly. Any output in an unknown shape is refused as a failure.
 - The pane does not read repository files, so there is no source-path surface yet. Source navigation is not implemented.
 - The pane resolves `kit` through `PATH`. A hostile `kit` earlier on `PATH` would run with the user's permissions. That is the same trust as any command the user runs.
