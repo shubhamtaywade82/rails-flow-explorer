@@ -21,6 +21,14 @@ Checked against `packages/graph-core/src/schema.ts` and `docs/graph-schema.md` o
 | Ruby parsing | via `rails-ai-context` over MCP | add a Prism AST adapter (S2) |
 | UI | React Flow (`@xyflow/react`) in `apps/web` | Storyline layout, expandable blocks, source inspector |
 
+## Constraints from S0 spike evidence
+
+Source: `spikes/s0/reports/S0-validation-report.md` on branch `s0/e-real` (PR #8, not merged). Tested against `rails-ai-context` 5.39.1.
+
+- Qualified symbol identity is not provided upstream. `rails_search_code` returns `file:line: source` for `definition` and `class` matches, so `Billing::InvoiceService` comes back as `class InvoiceService`. RFE must not depend on upstream for qualified identity. S1 (`resolution` on edges) and S4 (method-level symbols and call resolution) own it, resolving from source through the S2 Prism adapter.
+- Source locations are reliable: all 25 required hits came back at the correct file and line. Use the upstream `file:line` as a locator, then confirm the symbol from source.
+- Trace-mode precision is unmeasured. The spike did not run `match_type: "trace"`, which `packages/mcp-adapters/src/railsAiContext/adapter.ts:60` uses for caller and test edges, so its results do not transfer to trace mode. Measure trace-mode precision against the adjudicated set in `docs/ACCEPTANCE_REPORT.md` (provider-only precision 12.9%) before a caller or clarity rule relies on it.
+
 ## Phases
 
 Each phase is done when its kit feature passes `kit feature <ID> verify`.
