@@ -1,0 +1,58 @@
+# Versioning and release for rfe-mcp (packages/mcp-server).
+# Merging the release-please PR tags vX.Y.Z and calls publish.yml, which
+# publishes to npm via OIDC trusted publishing and attaches the verified
+# tarball + SHA256SUMS to the GitHub release.
+
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to (re)publish, vMAJOR.MINOR.PATCH'
+        required: true
+        type: string
+      resume:
+        description: 'Skip publish if the version is already on npm'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please-main
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.releases_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || needs.release-please.outputs.release_created == 'true')
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+      resume: ${{ inputs.resume == true }}
+    permissions:
+      contents: write
+      id-token: write

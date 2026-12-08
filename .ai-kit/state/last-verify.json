@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "runId": "run-1796700209999",
+  "runId": "run-1796700930867",
   "status": "passed",
   "checks": [
     {
@@ -10,9 +10,9 @@
         "pnpm",
         "test"
       ],
-      "durationMs": 29900,
+      "durationMs": 18957,
       "evidence": [
-        "ration  5.19s (transform 1.01s, setup 0ms, collect 4.63s, tests 4.03s, environment 1ms, prepare 1.11s)\npackages/mcp-server test: \napps/web test:  ✓ test/App.test.tsx (11 tests) 5147ms\napps/web test:    ✓ Rails Flow Explorer UI > loads repository, renders modes, switches to Sequence View, and inspects node source  1168ms\napps/web test:    ✓ Rails Flow Explorer UI > supports theme toggle, collapsible drawers, Add Repo popover, focus clearing, and safe reindex  1479ms\napps/web test:    ✓ Rails Flow Explorer UI > supports symbol quick-jump, Only/All component filters, path swap/feedback, and sequence stepper  796ms\napps/web test:    ✓ Rails Flow Explorer UI > renders inspector overview, readable relationships, source copy, and evidence file jump  360ms\napps/web test:    ✓ Rails Flow Explorer UI > renders unified canvas dock, source line-range highlights, Edge colon label, sequence actors, and onboarding presets  333ms\npackages/mcp-server test: Done\napps/web test: \napps/web test:  Test Files  1 passed (1)\napps/web test:       Tests  11 passed (11)\napps/web test:    Start at  08:52:41\napps/web test:    Duration  9.65s (transform 892ms, setup 242ms, collect 3.02s, tests 5.15s, environment 801ms, prepare 91ms)\napps/web test: \napps/web test: Done\napps/server test:  ✓ test/e2e-sentinel-vault.test.ts (1 test) 12417ms\napps/server test:    ✓ E2E: sentinel-vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices  12415ms\napps/server test: \napps/server test:  Test Files  2 passed (2)\napps/server test:       Tests  8 passed (8)\napps/server test:    Start at  08:52:45\napps/server test:    Duration  13.96s (transform 591ms, setup 0ms, collect 1.99s, tests 14.60s, environment 1ms, prepare 265ms)\napps/server test: \napps/server test: Done\n\n$ pnpm build:packages && pnpm -r test\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
+        "setup 80ms, collect 1.40s, tests 5.03s, environment 519ms, prepare 96ms)\napps/web test: \napps/web test: Done\npackages/mcp-server test:  ✓ test/mcp-server.test.ts (6 tests) 3614ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds  1234ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > returns compact JSON without duplicating per-item evidence at the top level  782ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > finds a path without a prior graph exploration  374ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > ranks query matches ahead of kind-only entrypoints in search  361ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation  576ms\npackages/mcp-server test: \npackages/mcp-server test:  Test Files  7 passed | 1 skipped (8)\npackages/mcp-server test:       Tests  27 passed | 5 skipped (32)\npackages/mcp-server test:    Start at  09:04:55\npackages/mcp-server test:    Duration  4.92s (transform 794ms, setup 0ms, collect 3.98s, tests 3.98s, environment 1ms, prepare 923ms)\npackages/mcp-server test: \npackages/mcp-server test: Done\napps/server test:  ✓ test/e2e-sentinel-vault.test.ts (1 test) 6064ms\napps/server test:    ✓ E2E: sentinel-vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices  6059ms\napps/server test: \napps/server test:  Test Files  2 passed (2)\napps/server test:       Tests  8 passed (8)\napps/server test:    Start at  09:04:55\napps/server test:    Duration  7.39s (transform 456ms, setup 0ms, collect 1.70s, tests 8.33s, environment 0ms, prepare 301ms)\napps/server test: \napps/server test: Done\n\n$ pnpm build:packages && pnpm -r test\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
       ]
     },
     {
@@ -22,7 +22,7 @@
         "pnpm",
         "lint"
       ],
-      "durationMs": 2880,
+      "durationMs": 2181,
       "evidence": [
         "$ eslint ."
       ]
@@ -34,9 +34,9 @@
         "pnpm",
         "typecheck"
       ],
-      "durationMs": 13901,
+      "durationMs": 16969,
       "evidence": [
-        "packages/graph-core typecheck$ tsc --noEmit -p tsconfig.json\npackages/graph-core typecheck: Done\napps/web typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck: Done\npackages/core-services typecheck$ tsc --noEmit -p tsconfig.json\napps/web typecheck: Done\npackages/core-services typecheck: Done\napps/server typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-server typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-server typecheck: Done\napps/server typecheck: Done\n\n$ pnpm build:packages && pnpm -r typecheck\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
+        "packages/graph-core typecheck$ tsc --noEmit -p tsconfig.json\npackages/graph-core typecheck: Done\napps/web typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck: Done\npackages/core-services typecheck$ tsc --noEmit -p tsconfig.json\napps/web typecheck: Done\npackages/core-services typecheck: Done\npackages/mcp-server typecheck$ tsc --noEmit -p tsconfig.json\napps/server typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-server typecheck: Done\napps/server typecheck: Done\n\n$ pnpm build:packages && pnpm -r typecheck\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
       ]
     },
     {
@@ -46,9 +46,9 @@
         "pnpm",
         "build"
       ],
-      "durationMs": 10617,
+      "durationMs": 9039,
       "evidence": [
-        " 15.00 kB\napps/web build: dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2       15.04 kB\napps/web build: dist/assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2          15.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2      15.98 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-700-normal-aMgXseD4.woff2      16.19 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2      16.45 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2      16.46 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff           22.10 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bth3BMcD.woff           22.28 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2          22.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bxkt5Cjx.woff2          22.83 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff           23.88 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff           23.92 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2          24.18 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2          24.25 kB\napps/web build: dist/assets/index-Pj3tEvjL.css                                     52.40 kB │ gzip:   8.58 kB\napps/web build: dist/assets/index-DFuxZmX9.js                                     588.18 kB │ gzip: 179.89 kB\napps/web build: \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 4.99s\napps/web build: Done\n\n$ pnpm -r build"
+        " 15.00 kB\napps/web build: dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2       15.04 kB\napps/web build: dist/assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2          15.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2      15.98 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-700-normal-aMgXseD4.woff2      16.19 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2      16.45 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2      16.46 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff           22.10 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bth3BMcD.woff           22.28 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2          22.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bxkt5Cjx.woff2          22.83 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff           23.88 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff           23.92 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2          24.18 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2          24.25 kB\napps/web build: dist/assets/index-Pj3tEvjL.css                                     52.40 kB │ gzip:   8.58 kB\napps/web build: dist/assets/index-DFuxZmX9.js                                     588.18 kB │ gzip: 179.89 kB\napps/web build: \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 4.04s\napps/web build: Done\n\n$ pnpm -r build"
       ]
     },
     {

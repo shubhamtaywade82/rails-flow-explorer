@@ -1,8 +1,21 @@
+import { readFileSync } from "node:fs";
 import type { FeatureGraph, GraphEvidence, GraphNode } from "@rails-flow-explorer/graph-core";
 import { CONFIDENCE_LEVELS, EDGE_KINDS, NODE_KINDS } from "@rails-flow-explorer/graph-core";
 
 export const MCP_SCHEMA_VERSION = "1.0" as const;
-export const RFE_MCP_VERSION = "0.1.0";
+const DEFAULT_PACKAGE_JSON = new URL("../package.json", import.meta.url);
+
+/** Read the package version from package.json so server metadata tracks release bumps automatically. */
+export function readPackageVersion(packageJsonUrl: URL = DEFAULT_PACKAGE_JSON): string {
+  const raw = readFileSync(packageJsonUrl, "utf8");
+  const parsed = JSON.parse(raw) as { version?: unknown };
+  if (typeof parsed.version !== "string" || parsed.version.trim() === "") {
+    throw new Error(`Missing version in ${packageJsonUrl.href}`);
+  }
+  return parsed.version;
+}
+
+export const RFE_MCP_VERSION = readPackageVersion();
 
 export const RFE_TOOL_NAMES = [
   "rfe_list_repositories",

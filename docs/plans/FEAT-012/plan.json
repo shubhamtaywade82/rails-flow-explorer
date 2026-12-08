@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-012",
+  "title": "Release Automation, Version Sync, and Multi-Host Install Docs for rfe-mcp",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Read RFE_MCP_VERSION dynamically from package.json and update install docs",
+      "description": "Replace hardcoded RFE_MCP_VERSION with readPackageVersion in toolHelpers.ts, expand version.test.ts, and update docs/INSTALLATION.md for Kit 1.18.0 and Cursor/Claude/AGY setup.",
+      "acceptanceCriteria": ["ACC-001", "ACC-003", "ACC-004"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/mcp-server/src/toolHelpers.ts",
+        "packages/mcp-server/test/version.test.ts",
+        "docs/INSTALLATION.md"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Add release preflight, Release Please config, and OIDC publish workflow",
+      "description": "Add scripts/release-preflight.mjs with unit tests in packages/mcp-server/test/release-preflight.test.ts, release-please-config.json, .release-please-manifest.json, .github/workflows/release-please.yml, and .github/workflows/publish.yml.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003", "ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "scripts/release-preflight.mjs",
+        "packages/mcp-server/test/release-preflight.test.ts",
+        "release-please-config.json",
+        ".release-please-manifest.json",
+        ".github/workflows/release-please.yml",
+        ".github/workflows/publish.yml"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "Release packaging relies on dynamic RFE_MCP_VERSION matching bumped package.json"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

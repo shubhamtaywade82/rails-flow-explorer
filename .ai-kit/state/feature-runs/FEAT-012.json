@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FEAT-012",
+  "createdAt": "2026-12-08T03:28:57.594Z",
+  "updatedAt": "2026-12-08T03:33:12.839Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-08T03:30:05.252Z",
+          "evidence": "exit=1 classification=assertion — inally { 23| rmSync(dir, { recursive: true, force: true }); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-08T03:30:55.394Z",
+          "evidence": "exit=0 classification=none — ails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation 669ms Test Files 6 passed | 1 skipped (7) Tests 23 passed | 5 skipped (28) Start at 09:00:51 Duration 4.15s (transform 569ms, setup 0ms, collect 2.36s, tests 3.71s, environment 1ms, prepare 716ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-08T03:31:00.599Z",
+          "evidence": "exit=0 classification=none — ails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation 712ms Test Files 6 passed | 1 skipped (7) Tests 23 passed | 5 skipped (28) Start at 09:00:56 Duration 4.19s (transform 824ms, setup 0ms, collect 2.79s, tests 3.68s, environment 1ms, prepare 621ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-08T03:32:10.276Z",
+          "evidence": "exit=1 classification=assertion — (false); | ^ 50| 51| const errored = planReleasePreflight({ ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-08T03:33:07.786Z",
+          "evidence": "exit=0 classification=none — ails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation 606ms Test Files 7 passed | 1 skipped (8) Tests 27 passed | 5 skipped (32) Start at 09:03:03 Duration 3.77s (transform 571ms, setup 0ms, collect 2.31s, tests 3.36s, environment 2ms, prepare 691ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-08T03:33:12.839Z",
+          "evidence": "exit=0 classification=none — ails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation 665ms Test Files 7 passed | 1 skipped (8) Tests 27 passed | 5 skipped (32) Start at 09:03:08 Duration 4.03s (transform 855ms, setup 0ms, collect 2.62s, tests 3.47s, environment 6ms, prepare 842ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

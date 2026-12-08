@@ -16,18 +16,18 @@ npm install -g @agentic-sdlc-kit/cli
 kit --version
 ```
 
-Version 1.14.0 or later is needed for `kit code`, the command the pane uses. Version 1.15.0 also fixes `kit rails setup` in a project that has just run `kit init`. Caller verdicts (`confirmed` or `unverified` for each caller) need version 1.16.0 or later. Until that release is published, 1.15.0 shows callers as before, without the verdicts.
+Version 1.14.0 or later is needed for `kit code`, the command the pane uses. Version 1.15.0 fixes `kit rails setup` after `kit init`. Version 1.16.0 or later adds caller verdicts (`confirmed` or `unverified` for each caller), and 1.18.0 adds mixed Rails+Node verification ordering and mandatory `Reuse Decisions` for Rails features.
 
 ## 2. Install Rails Flow Explorer
 
-When `rfe-mcp` is published:
+When `rfe-mcp` is published on npm:
 
 ```bash
 npm install -g rfe-mcp
 rfe-mcp --check
 ```
 
-Until then, build from source in a clone of this repository:
+Or install from a GitHub release tarball (or build from source below):
 
 ```bash
 bash scripts/install-mcp.sh "$HOME/.local/share/rails-flow-explorer/mcp" "$HOME/.local/bin"
@@ -67,17 +67,21 @@ Mods run with your permissions and are not sandboxed. Read what a mod calls with
 
 Live answers come through the kit, so the kit must be on `PATH` where Claude Code runs.
 
-## 6. Use it with Cursor
+## 6. Use it with Cursor, Claude Code MCP, or Antigravity (AGY)
 
-Cursor gets the kit's project instructions and the kit's tools. The Mods pane is a Claude Code plugin, so it is not available in Cursor.
+Non-Claude-Code hosts get the kit's project instructions and tools over MCP. The Mods pane (`rfe-explorer`) is a Claude Code plugin, so it is only available in Claude Code.
+
+### Cursor
 
 In the project root:
 
 ```bash
-kit host install cursor       # writes .cursor/rules/sdlc.mdc
+kit host install cursor       # writes .cursor/rules/sdlc.mdc and .cursor/mcp.json
 ```
 
-Then add the kit as an MCP server in `.cursor/mcp.json`. Use the absolute path of `kit` (`command -v kit`), because a GUI app may not see your shell's `PATH`. The `env` block must give the kit a `PATH` that reaches three things: `rfe-mcp`, `node`, and the `rails-ai-context` command, which is installed by the Ruby gem. Use the directories of those commands:
+`kit host install cursor` resolves the absolute path of `kit` (`command -v kit`) and populates `env.PATH` with the directories of `rfe-mcp`, `node`, and `rails-ai-context` (plus `XDG_CONFIG_HOME` when set), so a GUI app can launch `kit mcp` even when it does not inherit your shell's `PATH`.
+
+If you edit or write `.cursor/mcp.json` manually, use the directories of those three commands:
 
 - `dirname "$(command -v rfe-mcp)"`
 - `dirname "$(command -v node)"`
@@ -100,6 +104,24 @@ If you set `XDG_CONFIG_HOME` in your shell, repeat it in the same `env` block, b
 ```
 
 Restart Cursor, then check that the kit's tools are listed. In the project, `kit rails doctor` reports the same result as in the shell. If `rfe_health` fails with `unknown_server`, the registry was not found, so check `XDG_CONFIG_HOME`. If it fails with `spawn rails-ai-context ENOENT`, the third directory is missing from `PATH`.
+
+### Claude Code MCP tools
+
+To write `.mcp.json` for `kit mcp` in the project root alongside commands and skills:
+
+```bash
+kit host install claude-code --scope project --dir .
+```
+
+### Antigravity (AGY)
+
+Install the kit skill at user scope (`~/.gemini/skills/agentic-sdlc-kit/SKILL.md`):
+
+```bash
+kit host install agy
+```
+
+AGY does not receive an automatic MCP file from `kit host install`; configure `kit mcp` (or `rfe-mcp`) in your AGY MCP settings with the same `PATH` covering `rfe-mcp`, `node`, and `rails-ai-context`.
 
 ## Upgrade and rollback
 
