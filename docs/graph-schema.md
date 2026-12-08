@@ -9,4 +9,4 @@ Every `GraphEdge` carries a `confidence` classification so static guesses are ne
 - **`observed`**: Reserved for actual runtime execution telemetry (future OpenTelemetry / AppMap layer).
 
 ## Evidence Citations
-Each node and edge carries `GraphEvidence[]` entries (`provider`, `kind`, optional `file`/`startLine`/`endLine`, and `description`) so the inspector drawer always shows why a relationship exists.
+Each node and edge carries `GraphEvidence[]` entries (`provider`, `kind`, optional `file`/`startLine`/`endLine`, and `description`) so the inspector drawer always shows why a relationship exists. An edge with an empty `evidence` array fails schema validation.

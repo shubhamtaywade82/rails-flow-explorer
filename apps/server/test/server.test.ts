@@ -160,6 +160,30 @@ describe("apps/server", () => {
     await app.close();
   });
 
+  it("requires an explicit query on graph requests instead of a placeholder default", async () => {
+    let fetchCalls = 0;
+    const app = await buildApp({
+      cache,
+      fetchGraph: async ({ repository, query }) => {
+        fetchCalls += 1;
+        return makeGraph(repository, query);
+      },
+    });
+    const { token } = (await app.inject({ method: "GET", url: "/api/session" })).json() as { token: string };
+    const auth = { "x-rfe-token": token };
+    const repo = (
+      await app.inject({ method: "POST", url: "/api/repos", headers: auth, payload: { path: repoDir } })
+    ).json() as { id: string };
+
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/repos/${repo.id}/graph?mode=feature_flow`,
+      headers: auth,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(fetchCalls).toBe(0);
+  });
+
   it("discovers Rails repositories in a scanned directory and blocks filesystem root", async () => {
     const nestedApp = path.join(tempDir, "apps", "billing_api");
     const ignoredApp = path.join(tempDir, "node_modules", "ignored_rails");

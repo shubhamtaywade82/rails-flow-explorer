@@ -201,6 +201,16 @@ describe("graph-core", () => {
     ).toThrow();
   });
 
+  it("rejects edges that carry no evidence record", () => {
+    const graph = makeSampleGraph();
+    expect(() =>
+      FeatureGraphSchema.parse({
+        ...graph,
+        edges: [{ ...graph.edges[0], evidence: [] }],
+      })
+    ).toThrow(/at least one evidence record/i);
+  });
+
   it("slices graph by explorer mode", () => {
     const graph = makeSampleGraph();
     const dataFlow = sliceByMode(graph, "data_flow");
