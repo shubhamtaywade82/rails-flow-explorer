@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
-import { CacheStore, GRAPH_CACHE_VERSION, RepoService, computeChangedImpact, railsClassAnchors, unionGraphs } from "../src/index.js";
+import { CacheStore, GRAPH_CACHE_VERSION, RepoService, computeChangedImpact, railsClassAnchors } from "../src/index.js";
 
 describe("@rails-flow-explorer/core-services", () => {
   it("reports mixin consumers separately from invocation callers", () => {
@@ -68,7 +68,7 @@ describe("@rails-flow-explorer/core-services", () => {
   });
 
   it("enriches unlinked concerns with Prism includes, callers, outgoing dependencies, and tests", async () => {
-    expect(GRAPH_CACHE_VERSION).toBe(4);
+    expect(GRAPH_CACHE_VERSION).toBe(5);
     const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-enrich-"));
     const repoDir = path.join(tmp, "rails-app");
     const cache = new CacheStore(path.join(tmp, "cache.db"));
@@ -147,16 +147,6 @@ describe("@rails-flow-explorer/core-services", () => {
   it("names Rails classes after the changed file paths", () => {
     expect(railsClassAnchors(["app/services/positions/agent_source.rb", "app/models/user.rb", "docs/a.md", "spec/x_spec.rb"]))
       .toEqual(["Positions::AgentSource", "User"]);
-  });
-
-  it("keeps each node and edge once when graphs are unioned", () => {
-    const node = (id: string) => ({ id, kind: "service" as const, label: id, metadata: {}, evidence: [] });
-    const base = { repository: "/r", revision: "1", query: "q", generatedAt: "t", providers: [] };
-    const a: FeatureGraph = { ...base, nodes: [node("a"), node("b")], edges: [{ id: "a>b", source: "a", target: "b", kind: "calls", confidence: "explicit", evidence: [] }] };
-    const b: FeatureGraph = { ...base, nodes: [node("b"), node("c")], edges: [{ id: "a>b", source: "a", target: "b", kind: "calls", confidence: "explicit", evidence: [] }] };
-    const union = unionGraphs(a, [b]);
-    expect(union.nodes.map((n) => n.id)).toEqual(["a", "b", "c"]);
-    expect(union.edges).toHaveLength(1);
   });
 
   describe("analyzeChangedImpact", () => {

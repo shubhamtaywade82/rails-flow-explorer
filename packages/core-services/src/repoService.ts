@@ -6,12 +6,13 @@ import { promisify } from "node:util";
 import {
   buildSequenceSteps,
   findShortestPath,
+  mergeFeatureGraphs,
   sliceByMode,
   type ExplorerMode,
   type FeatureGraph,
 } from "@rails-flow-explorer/graph-core";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
-import { graphCoversChange, railsClassAnchors, unionGraphs, type ChangedImpactReport } from "./changedImpact.js";
+import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
@@ -41,6 +42,7 @@ async function runGit(repoPath: string, args: string[], fallback: string): Promi
 }
 
 const MAX_ANCHOR_QUERIES = 8;
+const ANCHOR_CONCURRENCY = 3;
 const WIDENED_NOTE = "The query matched none of the changed files; the graph was widened with each changed class as its own query.";
 // A ref must not be read as a git option, and only ref-like characters are accepted.
 const SAFE_GIT_REF = /^[A-Za-z0-9_][A-Za-z0-9_./~^@-]*$/;
@@ -210,7 +212,12 @@ export class RepoService {
     if (changed.length === 0 || graphCoversChange(graph, changed)) return { graph, widened: false };
     const anchors = railsClassAnchors(changed).slice(0, MAX_ANCHOR_QUERIES);
     const extra: FeatureGraph[] = [];
-    for (const anchor of anchors) extra.push((await this.exploreGraph({ repoId, query: anchor, mode: "feature_flow" })).graph);
-    return { graph: unionGraphs(graph, extra), widened: anchors.length > 0 };
+    // Each cold query boots a Rails process; a few at a time cuts the wait without exhausting memory.
+    for (let i = 0; i < anchors.length; i += ANCHOR_CONCURRENCY) {
+      const batch = anchors.slice(i, i + ANCHOR_CONCURRENCY);
+      const explored = await Promise.all(batch.map((anchor) => this.exploreGraph({ repoId, query: anchor, mode: "feature_flow" })));
+      extra.push(...explored.map((e) => e.graph));
+    }
+    return { graph: mergeFeatureGraphs([graph, ...extra]), widened: anchors.length > 0 };
   }
 }

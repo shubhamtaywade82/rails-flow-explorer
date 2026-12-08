@@ -4,6 +4,7 @@ import {
   buildSanitizedEnv,
   classNameFromFile,
   exploreRailsFeature,
+  featureTerm,
   nodeIdentityFromPath,
   parseAnalyzeFeatureOutput,
   parseDependencyGraphOutput,
@@ -195,6 +196,22 @@ describe("rails-ai-context parsers", () => {
     expect(graph.nodes.length).toBeGreaterThan(6);
     expect(graph.edges.length).toBeGreaterThan(5);
     expect(graph.providers).toEqual(["rails-ai-context"]);
+  });
+
+  it("analyzes a namespaced class by its last segment but traces the full name", async () => {
+    const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
+    const recorder: McpCaller = {
+      async callTool(name, args) {
+        calls.push({ name, args });
+        return name === "rails_analyze_feature" ? SAMPLE_ANALYZE_FEATURE : "";
+      },
+      async listTools() { return []; },
+      async close() {},
+    };
+    await exploreRailsFeature({ ...CTX, query: "Live::ExitEngine", caller: recorder });
+    expect(calls.find((c) => c.name === "rails_analyze_feature")?.args).toEqual({ feature: "ExitEngine" });
+    expect(calls.find((c) => c.name === "rails_search_code")?.args).toMatchObject({ pattern: "Live::ExitEngine" });
+    expect(featureTerm("agent trades in filters")).toBe("agent trades in filters");
   });
 
   it("parses callbacks, namespaced has_one associations, and preserves schema integrity", () => {

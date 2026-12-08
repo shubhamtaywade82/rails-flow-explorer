@@ -53,6 +53,7 @@ describe.skipIf(!RUBY_WITH_PRISM)("constant reference scan (requires ruby with p
       "app/models/user.rb:2:association_class_name",
       "app/services/budget_service.rb:3:code",
       "db/migrate/20260101000000_backfill_budgets.rb:3:migration",
+      "lib/tasks/budgets.rake:3:code",
       "test/models/budget_test.rb:5:test",
     ]);
   });

@@ -50,6 +50,7 @@ describe.skipIf(!RUBY_WITH_PRISM)("computeVerifiedChangedImpact (requires ruby w
       "source-reference:app/controllers/api/v1/budgets_controller.rb",
       "source-reference:app/models/user.rb",
       "source-reference:db/migrate/20260101000000_backfill_budgets.rb",
+      "source-reference:lib/tasks/budgets.rake",
       "source-reference:test/models/budget_test.rb",
     ]);
     expect(callers["source-reference:app/models/user.rb"]).toMatchObject({ verification: "confirmed", relation: "association_class_name" });
@@ -64,7 +65,7 @@ describe.skipIf(!RUBY_WITH_PRISM)("computeVerifiedChangedImpact (requires ruby w
   it("keeps non-Ruby matches out of callers and reports the verification summary", async () => {
     const report = await computeVerifiedChangedImpact(FIXTURE, graph, ["app/models/budget.rb", "app/services/budget_service.rb"]);
     expect(report.textualReferences.map((n) => n.file)).toEqual(["README.md"]);
-    expect(report.verification).toMatchObject({ status: "ok", confirmed: 4, unverified: 1, addedFromSource: 4 });
+    expect(report.verification).toMatchObject({ status: "ok", confirmed: 5, unverified: 1, addedFromSource: 5 });
     expect(report.verification.limitations.length).toBeGreaterThan(0);
   });
 

@@ -96,14 +96,3 @@ export function graphCoversChange(graph: FeatureGraph, changedFiles: readonly st
   const changed = new Set(changedFiles.map(normalizeChangedPath));
   return graph.nodes.some((n) => n.file !== undefined && changed.has(normalizeChangedPath(n.file)));
 }
-
-/** Union of graphs for one repository revision; every edge keeps both endpoints because each came from a valid graph. */
-export function unionGraphs(first: FeatureGraph, rest: readonly FeatureGraph[]): FeatureGraph {
-  const nodes = new Map(first.nodes.map((n) => [n.id, n]));
-  const edges = new Map(first.edges.map((e) => [e.id, e]));
-  for (const graph of rest) {
-    for (const n of graph.nodes) if (!nodes.has(n.id)) nodes.set(n.id, n);
-    for (const e of graph.edges) if (!edges.has(e.id)) edges.set(e.id, e);
-  }
-  return { ...first, nodes: [...nodes.values()], edges: [...edges.values()] };
-}

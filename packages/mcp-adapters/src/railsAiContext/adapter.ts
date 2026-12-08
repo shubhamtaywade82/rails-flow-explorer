@@ -26,6 +26,15 @@ function restrictToFeature(graph: FeatureGraph, featureIds: ReadonlySet<string>)
   return { ...graph, nodes: graph.nodes.filter((n) => reached.has(n.id)), edges };
 }
 
+/**
+ * rails_analyze_feature resolves `Live::ExitEngine` to unrelated services and never finds the class itself,
+ * while its last segment `ExitEngine` does. Same-named classes in other namespaces join the graph; their own
+ * ids keep them apart.
+ */
+export function featureTerm(query: string): string {
+  return query.split("::").filter(Boolean).pop() ?? query;
+}
+
 /** Query rails-ai-context over MCP stdio and return a merged normalized FeatureGraph. */
 export async function exploreRailsFeature(options: QueryOptions): Promise<FeatureGraph> {
   const ownCaller = options.caller
@@ -44,7 +53,7 @@ export async function exploreRailsFeature(options: QueryOptions): Promise<Featur
   };
 
   try {
-    const featureMd = await caller.callTool("rails_analyze_feature", { feature: options.query });
+    const featureMd = await caller.callTool("rails_analyze_feature", { feature: featureTerm(options.query) });
     const secondary = await Promise.allSettled([
       caller.callTool("rails_dependency_graph", {}),
       caller.callTool("rails_get_job_pattern", { detail: "full" }),

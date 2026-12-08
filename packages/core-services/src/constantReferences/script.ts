@@ -138,7 +138,7 @@ class ConstantCollector < Prism::Visitor
 end
 
 def ruby_files(root)
-  Dir.glob("**/*.rb", base: root).sort.select do |rel|
+  Dir.glob("**/*.{rb,rake}", base: root).sort.select do |rel|
     full = File.join(root, rel)
     parts = rel.split("/")
     !File.symlink?(full) && parts.none? { |part| part.start_with?(".") || SKIP_DIRS.include?(part) }
