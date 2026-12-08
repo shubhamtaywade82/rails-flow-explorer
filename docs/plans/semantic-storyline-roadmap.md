@@ -38,6 +38,9 @@ Each phase is done when its kit feature passes `kit feature <ID> verify`.
 | S8 | Integration blocks (S3, Redis, external APIs) from capability discovery |
 | S9 | Runtime Storyline from collected traces (`observed_calls`) |
 | S10 | Incremental indexing and large-graph performance |
+| S11 | Source-backed explanations: a symbol card that answers responsibility, reason (only where a source states it), callers, dependencies, side effects and verification. Every sentence cites a node or edge. Missing evidence is shown as "not established". Intent inferred from names is labelled `inferred`. Needs S0–S7. |
+| S12 | Rails clarity rules, each with fixtures and a false-positive budget: `RAILS-HIDDEN-SIDE-EFFECT` (needs S4), `RAILS-BROAD-RESCUE`, `RAILS-DYNAMIC-DISPATCH` (report only, no verdict on correctness). A rule ships only after S13 reports its precision. |
+| S13 | Evaluation harness: adjudicated clarity findings measure precision; comprehension tasks, with and without RFE, measure accuracy and time. Extends the acceptance-report method. |
 
 S0 comes before any Storyline UI. Why: S0 fixes the paths the Storyline would draw.
 
