@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "featureId": "BUG-002",
+  "createdAt": "2026-12-07T19:34:02.780Z",
+  "updatedAt": "2026-12-07T19:40:07.349Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:34:40.899Z",
+          "evidence": "exit=1 classification=assertion — ssNameFromFile(\"app/controllers/concerns/authentication.… ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/mcp-adapters",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-adapters",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:35:21.013Z",
+          "evidence": "exit=0 classification=none — 2.7 /home/nemesis/projects/developer-tools/rails-flow-explorer/packages/mcp-adapters ✓ test/parser.test.ts (13 tests) 25ms Test Files 1 passed (1) Tests 13 passed (13) Start at 01:05:20 Duration 666ms (transform 155ms, setup 0ms, collect 341ms, tests 25ms, environment 0ms, prepare 68ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-adapters",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:35:49.169Z",
+          "evidence": "exit=0 classification=none — .7 /home/nemesis/projects/developer-tools/rails-flow-explorer/packages/mcp-adapters ✓ test/parser.test.ts (13 tests) 17ms Test Files 1 passed (1) Tests 13 passed (13) Start at 01:05:48 Duration 624ms (transform 147ms, setup 0ms, collect 308ms, tests 17ms, environment 0ms, prepare 111ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/mcp-adapters",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:37:03.121Z",
+          "evidence": "exit=1 classification=assertion — ch-\")); 72| const repoDir = path.join(tmp, \"rails-app\"); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/core-services",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:38:04.047Z",
+          "evidence": "exit=1 classification=assertion — ges.some((e) => e.source === \"concern:DhanhqErrorHandle… ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/packages/core-services",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:39:03.745Z",
+          "evidence": "exit=0 classification=none —  tests) 901ms ✓ RepoService.findPath > builds the feature graph on a cold cache instead of returning an empty path 303ms Test Files 6 passed (6) Tests 47 passed (47) Start at 01:09:01 Duration 1.76s (transform 510ms, setup 0ms, collect 2.18s, tests 2.90s, environment 1ms, prepare 599ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:40:07.349Z",
+          "evidence": "exit=0 classification=none —  tests) 888ms ✓ RepoService.findPath > builds the feature graph on a cold cache instead of returning an empty path 320ms Test Files 6 passed (6) Tests 47 passed (47) Start at 01:10:05 Duration 1.80s (transform 612ms, setup 0ms, collect 2.21s, tests 2.98s, environment 1ms, prepare 632ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -2,7 +2,9 @@ import { FeatureGraphSchema } from "@rails-flow-explorer/graph-core";
 import { describe, expect, it } from "vitest";
 import {
   buildSanitizedEnv,
+  classNameFromFile,
   exploreRailsFeature,
+  nodeIdentityFromPath,
   parseAnalyzeFeatureOutput,
   parseDependencyGraphOutput,
   parseJobPatternOutput,
@@ -298,5 +300,39 @@ describe("parser fidelity: no invented symbols, feature-scoped secondary sources
     expect(graph.nodes.some((n) => n.id === "job:WriteVersionSweepJob")).toBe(true);
     expect(graph.nodes.some((n) => n.id === "job:UnrelatedReportJob")).toBe(false);
     expect(graph.nodes.some((n) => n.id === "service:Reporting::Generate")).toBe(false);
+  });
+});
+
+describe("concern path normalization and classification", () => {
+  it("maps app/*/concerns/ and app/concerns/ to concern nodes without a Concerns:: prefix", () => {
+    expect(classNameFromFile("app/services/concerns/dhanhq_error_handler.rb")).toBe("DhanhqErrorHandler");
+    expect(classNameFromFile("app/services/concerns/dhan/error_handler.rb")).toBe("Dhan::ErrorHandler");
+    expect(classNameFromFile("app/controllers/concerns/authentication.rb")).toBe("Authentication");
+    expect(classNameFromFile("app/models/concerns/auditable.rb")).toBe("Auditable");
+    expect(classNameFromFile("app/concerns/retryable.rb")).toBe("Retryable");
+
+    expect(nodeIdentityFromPath("app/services/concerns/dhanhq_error_handler.rb")).toEqual({
+      id: "concern:DhanhqErrorHandler",
+      kind: "concern",
+      label: "DhanhqErrorHandler",
+    });
+
+    const markdown = [
+      "# Feature Analysis: dhanhq",
+      "",
+      "## Services (1)",
+      "- `app/services/concerns/dhanhq_error_handler.rb` (153 lines)",
+      "  Called by: `app/services/dhan/client.rb`",
+    ].join("\n");
+    const graph = parseAnalyzeFeatureOutput(markdown, CTX);
+    const concernNode = graph.nodes.find((n) => n.file === "app/services/concerns/dhanhq_error_handler.rb");
+    expect(concernNode?.id).toBe("concern:DhanhqErrorHandler");
+    expect(concernNode?.kind).toBe("concern");
+    expect(concernNode?.label).toBe("DhanhqErrorHandler");
+    expect(
+      graph.edges.some(
+        (e) => e.source === "service:Dhan::Client" && e.target === "concern:DhanhqErrorHandler" && e.kind === "calls"
+      )
+    ).toBe(true);
   });
 });

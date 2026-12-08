@@ -9,11 +9,25 @@ export interface ConstantReference {
   raw: string;
   resolved: string;
   relation: ReferenceRelation;
+  mixin?: boolean;
+}
+
+export interface ConstantDefinition {
+  name: string;
+  file: string;
+  startLine: number;
+  endLine: number;
 }
 
 /** Outcome of one scan. `unavailable` means Ruby could not run; `failed` means it ran and did not produce a result. */
 export type ConstantScan =
-  | { status: "ok"; scannedFiles: number; parseErrors: string[]; references: ConstantReference[] }
+  | {
+      status: "ok";
+      scannedFiles: number;
+      parseErrors: string[];
+      references: ConstantReference[];
+      definitions?: ConstantDefinition[];
+    }
   | { status: "unavailable" | "failed"; reason: string };
 
 const SCAN_TIMEOUT_MS = 60_000;
@@ -30,19 +44,36 @@ export function parseScanOutput(exitCode: number | null, stdout: string, stderr:
   } catch (error) {
     return { status: "failed", reason: `unreadable scan output: ${(error as Error).message}` };
   }
-  const shape = parsed as { scannedFiles?: unknown; parseErrors?: unknown; references?: unknown };
+  const shape = parsed as { scannedFiles?: unknown; parseErrors?: unknown; references?: unknown; definitions?: unknown };
   if (typeof shape.scannedFiles !== "number" || !Array.isArray(shape.parseErrors) || !Array.isArray(shape.references)) {
     return { status: "failed", reason: "scan output has an unexpected shape" };
   }
   const references = shape.references as ConstantReference[];
   if (!references.every(isReference)) return { status: "failed", reason: "scan output has a malformed reference" };
-  return { status: "ok", scannedFiles: shape.scannedFiles, parseErrors: shape.parseErrors as string[], references };
+  if (shape.definitions !== undefined && (!Array.isArray(shape.definitions) || !shape.definitions.every(isDefinition))) {
+    return { status: "failed", reason: "scan output has a malformed definition" };
+  }
+  const definitions = shape.definitions as ConstantDefinition[] | undefined;
+  return {
+    status: "ok",
+    scannedFiles: shape.scannedFiles,
+    parseErrors: shape.parseErrors as string[],
+    references,
+    ...(definitions ? { definitions } : {}),
+  };
+}
+
+function isDefinition(value: unknown): value is ConstantDefinition {
+  const def = value as Partial<ConstantDefinition>;
+  return typeof def?.name === "string" && typeof def.file === "string"
+    && typeof def.startLine === "number" && typeof def.endLine === "number";
 }
 
 function isReference(value: unknown): value is ConstantReference {
   const ref = value as Partial<ConstantReference>;
   return typeof ref?.file === "string" && typeof ref.line === "number" && typeof ref.raw === "string"
-    && typeof ref.resolved === "string" && typeof ref.relation === "string" && RELATIONS.has(ref.relation);
+    && typeof ref.resolved === "string" && typeof ref.relation === "string" && RELATIONS.has(ref.relation)
+    && (ref.mixin === undefined || typeof ref.mixin === "boolean");
 }
 
 /**

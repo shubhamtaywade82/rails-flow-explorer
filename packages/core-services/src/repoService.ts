@@ -13,6 +13,7 @@ import {
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
 import { type ChangedImpactReport } from "./changedImpact.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
+import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
 
 const execFileAsync = promisify(execFile);
@@ -139,7 +140,8 @@ export class RepoService {
     const hit = refresh ? undefined : this.cache.getGraph(repo.id, query, repo.revision);
     if (hit) return { graph: hit, cached: true };
     const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query });
-    const graph: FeatureGraph = { ...fetched, revision: repo.revision, query };
+    const enriched = await enrichGraphFromRubySource(repo.path, fetched);
+    const graph: FeatureGraph = { ...enriched, revision: repo.revision, query };
     this.cache.saveGraph(repo.id, graph);
     return { graph, cached: false };
   }

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-002",
+  "title": "Rails concerns misnamed as Concerns::* services with missing source links",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Normalize Rails concern paths and kinds in mcp-adapters",
+      "description": "Strip concerns/ autoload folder segment in classNameFromFile, classify concern paths as kind concern in nodeIdentityFromPath and parseServicesSection, and export naming helpers.",
+      "acceptanceCriteria": ["ACC-001", "ACC-004"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/mcp-adapters/src/index.ts",
+        "packages/mcp-adapters/src/railsAiContext/naming.ts",
+        "packages/mcp-adapters/src/railsAiContext/parser.ts",
+        "packages/mcp-adapters/test/parser.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-adapters", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Enrich feature graphs with Prism includes, caller, dependency, and test links",
+      "description": "Extend Prism constant scanner with mixin tagging and definitions, add enrichGraphFromRubySource wired into RepoService.baseGraph, and bump GRAPH_CACHE_VERSION.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003", "ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core-services/src/constantReferences/script.ts",
+        "packages/core-services/src/constantReferences/scan.ts",
+        "packages/core-services/src/graphEnrichment.ts",
+        "packages/core-services/src/repoService.ts",
+        "packages/core-services/src/cacheStore.ts",
+        "packages/core-services/test/core-services.test.ts",
+        "packages/core-services/test/constant-references.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "core-services reuses exported nodeIdentityFromPath from mcp-adapters"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

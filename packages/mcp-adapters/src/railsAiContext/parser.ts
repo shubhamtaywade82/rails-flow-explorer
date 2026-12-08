@@ -5,7 +5,6 @@ import type {
 } from "@rails-flow-explorer/graph-core";
 import { RAILS_AI_CONTEXT_PROVIDER, makeRailsEdge } from "./edgeFactory.js";
 import {
-  classNameFromFile,
   controllerNameFromRoute,
   fileFromClassName,
   nodeIdentityFromPath,
@@ -101,15 +100,12 @@ function parseServicesSection(body: string, nodes: GraphNode[], edges: GraphEdge
     const file = blocks[i]?.trim();
     const detail = blocks[i + 1] ?? "";
     if (!file) continue;
-    const serviceName = classNameFromFile(file);
-    const serviceId = `service:${serviceName}`;
+    const target = nodeIdentityFromPath(file);
     nodes.push({
-      id: serviceId,
-      kind: "service",
-      label: serviceName,
+      ...target,
       file,
       metadata: {},
-      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "static_analysis", file, description: `Service ${serviceName}` }],
+      evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "static_analysis", file, description: `${target.kind} ${target.label}` }],
     });
     const calledByLine = /Called by:\s*(.+)/.exec(detail)?.[1] ?? "";
     for (const callerMatch of calledByLine.matchAll(/`([^`]+)`/g)) {
@@ -121,7 +117,7 @@ function parseServicesSection(body: string, nodes: GraphNode[], edges: GraphEdge
         metadata: {},
         evidence: [{ provider: RAILS_AI_CONTEXT_PROVIDER, kind: "static_analysis", file: callerFile, description: `Caller ${caller.label}` }],
       });
-      edges.push(makeRailsEdge({ source: caller.id, target: serviceId, kind: "calls", confidence: "inferred", description: `${caller.label} calls ${serviceName}` }));
+      edges.push(makeRailsEdge({ source: caller.id, target: target.id, kind: "calls", confidence: "inferred", description: `${caller.label} calls ${target.label}` }));
     }
   }
 }

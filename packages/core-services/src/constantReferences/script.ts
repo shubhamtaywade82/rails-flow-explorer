@@ -9,6 +9,7 @@ require "prism"
 
 SKIP_DIRS = %w[node_modules vendor tmp log coverage public storage].freeze
 ASSOCIATION_MACROS = %w[has_many has_one belongs_to has_and_belongs_to_many].freeze
+MIXIN_MACROS = %w[include prepend extend].freeze
 
 def relation_for(file, association: false)
   return "association_class_name" if association
@@ -24,23 +25,25 @@ end
 
 # Walks one file. Records constant definitions and unresolved references with the lexical scope at each site.
 class ConstantCollector < Prism::Visitor
-  attr_reader :file, :definitions, :references
+  attr_reader :file, :definitions, :definition_locations, :references
 
   def initialize(file)
     super()
     @file = file
     @scope = []
+    @in_mixin = false
     @definitions = []
+    @definition_locations = []
     @references = []
   end
 
   def visit_class_node(node)
     node.superclass&.accept(self)
-    open_scope(node.constant_path) { node.body&.accept(self) }
+    open_scope(node.constant_path, node) { node.body&.accept(self) }
   end
 
   def visit_module_node(node)
-    open_scope(node.constant_path) { node.body&.accept(self) }
+    open_scope(node.constant_path, node) { node.body&.accept(self) }
   end
 
   def visit_constant_write_node(node)
@@ -63,17 +66,32 @@ class ConstantCollector < Prism::Visitor
     if ASSOCIATION_MACROS.include?(node.name.to_s)
       class_name = association_class_name(node)
       record(class_name, node, association: true) if class_name
+    elsif node.receiver.nil? && MIXIN_MACROS.include?(node.name.to_s)
+      prev_mixin = @in_mixin
+      @in_mixin = true
+      begin
+        super
+      ensure
+        @in_mixin = prev_mixin
+      end
+      return
     end
     super
   end
 
   private
 
-  def open_scope(constant_path)
+  def open_scope(constant_path, node)
     raw = path_text(constant_path)
     return yield if raw.nil?
     full = raw.start_with?("::") ? raw.delete_prefix("::") : (@scope.empty? ? raw : "#{@scope.last}::#{raw}")
     @definitions << full
+    @definition_locations << {
+      name: full,
+      file: @file,
+      startLine: node.location.start_line,
+      endLine: node.location.end_line,
+    }
     @scope.push(full)
     begin
       yield
@@ -83,7 +101,13 @@ class ConstantCollector < Prism::Visitor
   end
 
   def record(raw, node, association: false)
-    @references << { raw: raw, line: node.location.start_line, scope: @scope.dup, association: association }
+    @references << {
+      raw: raw,
+      line: node.location.start_line,
+      scope: @scope.dup,
+      association: association,
+      mixin: @in_mixin,
+    }
   end
 
   # Text of a pure constant path such as A::B or ::A. The source slice is used because the accessors differ across
@@ -139,8 +163,10 @@ def resolve_all(collectors)
     collector.references.map do |ref|
       resolved = candidates(ref[:raw], ref[:scope]).find { |name| defined.include?(name) }
       next if resolved.nil?
-      { file: collector.file, line: ref[:line], raw: ref[:raw], resolved: resolved,
-        relation: relation_for(collector.file, association: ref[:association]) }
+      entry = { file: collector.file, line: ref[:line], raw: ref[:raw], resolved: resolved,
+                relation: relation_for(collector.file, association: ref[:association]) }
+      entry[:mixin] = true if ref[:mixin]
+      entry
     end.compact
   end
 end
@@ -151,11 +177,12 @@ if __FILE__ == $0
   collectors, parse_errors = scan(root)
   refs = resolve_all(collectors)
   refs = refs.select { |ref| targets.include?(ref[:resolved]) } unless targets.empty?
-  puts JSON.generate({
+  payload = {
     scannedFiles: collectors.size,
     definitionCount: collectors.sum { |c| c.definitions.size },
     parseErrors: parse_errors,
     references: refs,
-  })
-end
-`;
+  }
+  payload[:definitions] = collectors.flat_map(&:definition_locations) if targets.empty?
+  puts JSON.generate(payload)
+end`;

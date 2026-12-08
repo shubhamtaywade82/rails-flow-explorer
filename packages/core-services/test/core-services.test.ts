@@ -1,9 +1,9 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
-import { CacheStore, computeChangedImpact } from "../src/index.js";
+import { CacheStore, GRAPH_CACHE_VERSION, RepoService, computeChangedImpact } from "../src/index.js";
 
 describe("@rails-flow-explorer/core-services", () => {
   it("reports mixin consumers separately from invocation callers", () => {
@@ -60,6 +60,83 @@ describe("@rails-flow-explorer/core-services", () => {
       const changed = computeChangedImpact(graph, ["app/services/orders/create.rb"]);
       expect(changed.matchedSymbols.map((n) => n.id)).toEqual(["service:Orders::Create"]);
       expect(changed.directCallers.map((n) => n.id)).toEqual(["controller:OrdersController"]);
+    } finally {
+      cache.close();
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("enriches unlinked concerns with Prism includes, callers, outgoing dependencies, and tests", async () => {
+    expect(GRAPH_CACHE_VERSION).toBe(4);
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-enrich-"));
+    const repoDir = path.join(tmp, "rails-app");
+    const cache = new CacheStore(path.join(tmp, "cache.db"));
+    try {
+      await mkdir(path.join(repoDir, "config"), { recursive: true });
+      await mkdir(path.join(repoDir, "app/services/concerns"), { recursive: true });
+      await mkdir(path.join(repoDir, "app/services/dhan"), { recursive: true });
+      await mkdir(path.join(repoDir, "spec/services/concerns"), { recursive: true });
+      await writeFile(path.join(repoDir, "config/routes.rb"), "Rails.application.routes.draw {}\n");
+      await writeFile(
+        path.join(repoDir, "app/services/concerns/dhanhq_error_handler.rb"),
+        [
+          "module DhanhqErrorHandler",
+          "  extend ActiveSupport::Concern",
+          "  def self.handle_dhanhq_error(err)",
+          "    TelegramNotifier.send_message(err.to_s)",
+          "    Dhan::TokenManager.refresh!(force: true)",
+          "  end",
+          "  class_methods do",
+          "    def token_expired?(e)",
+          "      DhanhqErrorHandler.token_expired?(e)",
+          "    end",
+          "  end",
+          "end",
+          "",
+        ].join("\n")
+      );
+      await writeFile(
+        path.join(repoDir, "app/services/dhan/client.rb"),
+        "module Dhan\n  class Client\n    include DhanhqErrorHandler\n  end\nend\n"
+      );
+      await writeFile(
+        path.join(repoDir, "app/services/dhan/market_feed.rb"),
+        "module Dhan\n  class MarketFeed\n    def run\n      DhanhqErrorHandler.handle_dhanhq_error('x')\n    end\n  end\nend\n"
+      );
+      await writeFile(path.join(repoDir, "app/services/telegram_notifier.rb"), "class TelegramNotifier\n  def self.send_message(_msg); end\nend\n");
+      await writeFile(path.join(repoDir, "app/services/dhan/token_manager.rb"), "module Dhan\n  class TokenManager\n    def self.refresh!(**_opts); end\n  end\nend\n");
+      await writeFile(path.join(repoDir, "spec/services/concerns/dhanhq_error_handler_spec.rb"), "RSpec.describe DhanhqErrorHandler do\nend\n");
+
+      const service = new RepoService(cache, async ({ repository, revision, query }) => ({
+        repository,
+        revision,
+        query,
+        generatedAt: "2026-12-08T00:00:00.000Z",
+        providers: ["rails-ai-context"],
+        nodes: [
+          {
+            id: "concern:DhanhqErrorHandler",
+            kind: "concern",
+            label: "DhanhqErrorHandler",
+            file: "app/services/concerns/dhanhq_error_handler.rb",
+            metadata: {},
+            evidence: [{ provider: "rails-ai-context", kind: "static_analysis", file: "app/services/concerns/dhanhq_error_handler.rb", description: "Concern" }],
+          },
+        ],
+        edges: [],
+      }));
+
+      const repo = await service.registerRepo(repoDir);
+      const explored = await service.exploreGraph({ repoId: repo.id, query: "dhanhq", mode: "feature_flow" });
+      const { nodes, edges } = explored.graph;
+
+      expect(nodes.find((n) => n.id === "concern:DhanhqErrorHandler")?.startLine).toBe(1);
+      expect(edges.some((e) => e.source === "service:Dhan::Client" && e.target === "concern:DhanhqErrorHandler" && e.kind === "includes")).toBe(true);
+      expect(edges.some((e) => e.source === "service:Dhan::MarketFeed" && e.target === "concern:DhanhqErrorHandler" && e.kind === "calls")).toBe(true);
+      expect(edges.some((e) => e.source === "concern:DhanhqErrorHandler" && e.target === "service:TelegramNotifier" && e.kind === "calls")).toBe(true);
+      expect(edges.some((e) => e.source === "concern:DhanhqErrorHandler" && e.target === "service:Dhan::TokenManager" && e.kind === "calls")).toBe(true);
+      expect(edges.some((e) => e.source === "concern:DhanhqErrorHandler" && e.target === "test:spec/services/concerns/dhanhq_error_handler_spec.rb" && e.kind === "tested_by")).toBe(true);
+      expect(edges.some((e) => e.source === "concern:DhanhqErrorHandler" && e.target === "concern:DhanhqErrorHandler")).toBe(false);
     } finally {
       cache.close();
       await rm(tmp, { recursive: true, force: true });

@@ -1,4 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
@@ -73,5 +76,29 @@ describe.skipIf(!RUBY_WITH_PRISM)("constant reference scan (requires ruby with p
   it("fails, rather than returning an empty result, when the repository does not exist", async () => {
     const scan = await scanConstantReferences("/nonexistent/rfe-repo", ["Budget"]);
     expect(scan.status).toBe("failed");
+  });
+
+  it("tags include/prepend/extend references as mixin and returns definitions when targets are empty", async () => {
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-prism-mixin-"));
+    try {
+      await mkdir(path.join(tmp, "app/services/concerns"), { recursive: true });
+      await mkdir(path.join(tmp, "app/services/dhan"), { recursive: true });
+      await writeFile(
+        path.join(tmp, "app/services/concerns/dhanhq_error_handler.rb"),
+        "module DhanhqErrorHandler\n  def self.handle\n    :ok\n  end\nend\n"
+      );
+      await writeFile(
+        path.join(tmp, "app/services/dhan/client.rb"),
+        "module Dhan\n  class Client\n    include DhanhqErrorHandler\n  end\nend\n"
+      );
+      const scan = await scanConstantReferences(tmp, []);
+      expect(scan.status).toBe("ok");
+      if (scan.status !== "ok") return;
+      expect(scan.definitions?.some((d) => d.name === "DhanhqErrorHandler" && d.file === "app/services/concerns/dhanhq_error_handler.rb")).toBe(true);
+      const mixinRef = scan.references.find((r) => r.file === "app/services/dhan/client.rb" && r.resolved === "DhanhqErrorHandler");
+      expect(mixinRef?.mixin).toBe(true);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
   });
 });

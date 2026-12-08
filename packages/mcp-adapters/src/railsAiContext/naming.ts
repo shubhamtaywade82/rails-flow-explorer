@@ -8,11 +8,21 @@ function camelizeSegment(segment: string): string {
     .join("");
 }
 
+const CONCERN_PATH_RE = /^app\/(?:(?:controllers|services|models|jobs|mailers|workers)\/)?concerns\//;
+const APP_LAYER_PREFIX_RE = /^app\/(?:(?:controllers|services|models|jobs|mailers|workers)\/(?:concerns\/)?|concerns\/|interactions\/)/;
+
+const LAYER_RULES: ReadonlyArray<{ prefix: RegExp; kind: NodeKind }> = [
+  { prefix: CONCERN_PATH_RE, kind: "concern" },
+  { prefix: /^app\/controllers\//, kind: "controller" },
+  { prefix: /^app\/(?:services|interactions)\//, kind: "service" },
+  { prefix: /^app\/(?:jobs|workers)\//, kind: "job" },
+  { prefix: /^app\/mailers\//, kind: "mailer" },
+  { prefix: /^app\/models\//, kind: "model" },
+];
+
 /** Convert a Rails relative file path like app/services/secrets/write_version.rb to a class name. */
 export function classNameFromFile(filePath: string): string {
-  const stripped = filePath
-    .replace(/^app\/(controllers|services|models|jobs|mailers|workers|concerns)\//, "")
-    .replace(/\.rb$/, "");
+  const stripped = filePath.replace(APP_LAYER_PREFIX_RE, "").replace(/\.rb$/, "");
   return stripped.split("/").map(camelizeSegment).join("::");
 }
 
@@ -44,21 +54,10 @@ export function nodeIdentityFromPath(filePath: string): {
   kind: NodeKind;
   label: string;
 } {
-  if (filePath.startsWith("app/controllers/")) {
+  for (const rule of LAYER_RULES) {
+    if (!rule.prefix.test(filePath)) continue;
     const label = classNameFromFile(filePath);
-    return { id: `controller:${label}`, kind: "controller", label };
-  }
-  if (filePath.startsWith("app/services/") || filePath.startsWith("app/interactions/")) {
-    const label = classNameFromFile(filePath);
-    return { id: `service:${label}`, kind: "service", label };
-  }
-  if (filePath.startsWith("app/jobs/") || filePath.startsWith("app/workers/")) {
-    const label = classNameFromFile(filePath);
-    return { id: `job:${label}`, kind: "job", label };
-  }
-  if (filePath.startsWith("app/models/")) {
-    const label = classNameFromFile(filePath);
-    return { id: `model:${label}`, kind: "model", label };
+    return { id: `${rule.kind}:${label}`, kind: rule.kind, label };
   }
   if (filePath.startsWith("spec/") || filePath.startsWith("test/")) {
     return { id: `test:${filePath}`, kind: "test", label: filePath };
