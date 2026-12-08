@@ -282,4 +282,89 @@ describe("@rails-flow-explorer/mcp-server", () => {
     }
     await close();
   });
+
+  it("RFE-4: reports caller_verification status in rfe_health", async () => {
+    const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
+    const okServer = createRfeMcpServer({
+      repoService,
+      probeRailsAiContext: async () => "rails-ai-context 5.39.1",
+      probePrism: async () => "2.1.0",
+    });
+    const [okClientT, okServerT] = InMemoryTransport.createLinkedPair();
+    const okClient = new Client({ name: "health-ok", version: "0.1.0" });
+    await Promise.all([okServer.connect(okServerT), okClient.connect(okClientT)]);
+    const okHealth = parseJsonResult<Envelope<{ caller_verification: { status: string; version?: string; reason?: string } }>>(
+      (await okClient.callTool({ name: "rfe_health", arguments: {} })) as never,
+    );
+    expect(okHealth.data.caller_verification).toEqual({ status: "available", version: "2.1.0" });
+    await Promise.all([okClient.close(), okServer.close()]);
+
+    const downServer = createRfeMcpServer({
+      repoService,
+      probeRailsAiContext: async () => "rails-ai-context 5.39.1",
+      probePrism: async () => {
+        throw new Error("prism missing");
+      },
+    });
+    const [downClientT, downServerT] = InMemoryTransport.createLinkedPair();
+    const downClient = new Client({ name: "health-down", version: "0.1.0" });
+    await Promise.all([downServer.connect(downServerT), downClient.connect(downClientT)]);
+    const downHealth = parseJsonResult<Envelope<{ status: string; caller_verification: { status: string; reason?: string } }>>(
+      (await downClient.callTool({ name: "rfe_health", arguments: {} })) as never,
+    );
+    expect(downHealth.data.status).toBe("ok");
+    expect(downHealth.data.caller_verification.status).toBe("unavailable");
+    expect(downHealth.data.caller_verification.reason).toContain("prism missing");
+    await Promise.all([downClient.close(), downServer.close()]);
+  });
+
+  it("RFE-1: isolates parallel queries across two registered repositories", async () => {
+    const repoTwo = path.join(tempDir, "billing");
+    await mkdir(path.join(repoTwo, "config"), { recursive: true });
+    await mkdir(path.join(repoTwo, "app/services"), { recursive: true });
+    await writeFile(path.join(repoTwo, "Gemfile"), 'source "https://rubygems.org"\n');
+    await writeFile(path.join(repoTwo, "config/routes.rb"), "Rails.application.routes.draw {}\n");
+    await writeFile(path.join(repoTwo, "app/services/invoice_service.rb"), "class InvoiceService\nend\n");
+    await execFileAsync("git", ["init"], { cwd: repoTwo });
+    await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: repoTwo });
+    await execFileAsync("git", ["config", "user.name", "Test"], { cwd: repoTwo });
+    await execFileAsync("git", ["add", "-A"], { cwd: repoTwo });
+    await execFileAsync("git", ["commit", "-m", "billing init"], { cwd: repoTwo });
+
+    const repoService = new RepoService(cache, async ({ repository, revision, query }) => {
+      const base = makeFixtureGraph(repository, revision, query);
+      if (repository === repoTwo) {
+        return {
+          ...base,
+          nodes: [{ id: "service:InvoiceService", kind: "service", label: "InvoiceService", file: "app/services/invoice_service.rb", metadata: {}, evidence: [] }],
+          edges: [],
+        };
+      }
+      return base;
+    });
+    const first = await repoService.registerRepo(repoDir, "shop");
+    const second = await repoService.registerRepo(repoTwo, "billing");
+    const mcpServer = createRfeMcpServer({
+      repoService,
+      probeRailsAiContext: async () => "rails-ai-context 5.39.1",
+      probePrism: async () => "2.1.0",
+    });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "multi-repo", version: "0.1.0" });
+    await Promise.all([mcpServer.connect(serverTransport), client.connect(clientTransport)]);
+
+    const [resOne, resTwo] = await Promise.all([
+      client.callTool({ name: "rfe_search_feature", arguments: { repoId: first.id, query: "service" } }),
+      client.callTool({ name: "rfe_search_feature", arguments: { repoId: second.id, query: "service" } }),
+    ]);
+    const parsedOne = parseJsonResult<Envelope<{ matches: Array<{ id: string }> }>>(resOne as never);
+    const parsedTwo = parseJsonResult<Envelope<{ matches: Array<{ id: string }> }>>(resTwo as never);
+    expect(parsedOne.repository).toBe(first.id);
+    expect(parsedOne.data.matches.map((m) => m.id)).toContain("service:CheckoutService");
+    expect(parsedOne.data.matches.map((m) => m.id)).not.toContain("service:InvoiceService");
+    expect(parsedTwo.repository).toBe(second.id);
+    expect(parsedTwo.data.matches.map((m) => m.id)).toEqual(["service:InvoiceService"]);
+
+    await Promise.all([client.close(), mcpServer.close()]);
+  });
 });
