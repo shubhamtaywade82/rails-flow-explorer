@@ -160,22 +160,47 @@ function CanvasHud(props: { direction: LayoutDirection; onToggleDirection: () =>
   );
 }
 
-function ConfidenceLegend() {
+function CanvasBottomDock() {
   return (
     <Panel position="bottom-left">
-      <div className="legend-strip" aria-label="Edge confidence legend">
-        <span className="legend-item">
-          <span className="legend-swatch" style={{ background: EDGE_COLORS.explicit }} />
-          <span>Explicit</span>
-        </span>
-        <span className="legend-item">
-          <span className="legend-swatch" style={{ borderTop: `2px dashed ${EDGE_COLORS.inferred}` }} />
-          <span>Inferred</span>
-        </span>
-        <span className="legend-item">
-          <span className="legend-swatch" style={{ background: EDGE_COLORS.observed }} />
-          <span>Observed</span>
-        </span>
+      <div className="canvas-dock">
+        <Controls />
+        <div className="legend-strip" aria-label="Edge confidence legend">
+          <span className="legend-item">
+            <span className="legend-swatch" style={{ background: EDGE_COLORS.explicit }} />
+            <span>Explicit</span>
+          </span>
+          <span className="legend-item">
+            <span className="legend-swatch" style={{ borderTop: `2px dashed ${EDGE_COLORS.inferred}` }} />
+            <span>Inferred</span>
+          </span>
+          <span className="legend-item">
+            <span className="legend-swatch" style={{ background: EDGE_COLORS.observed }} />
+            <span>Observed</span>
+          </span>
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+const STARTER_QUERIES = ["routes", "authentication", "jobs"];
+
+function CanvasOnboarding({ onExploreQuery }: { onExploreQuery?: (q: string) => void }) {
+  return (
+    <Panel position="top-center">
+      <div className="impact-card" style={{ marginTop: 48 }}>
+        <strong>Explore a Rails flow</strong>
+        <p className="muted-path">Open a Rails repository or run a starter query to map routes, services, and models.</p>
+        {onExploreQuery && (
+          <div className="impact-chips" aria-label="Starter queries">
+            {STARTER_QUERIES.map((preset) => (
+              <button key={preset} type="button" className="chip-btn" onClick={() => onExploreQuery(preset)}>
+                {preset}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </Panel>
   );
@@ -217,6 +242,7 @@ interface FlowCanvasProps {
   onClearFocus: () => void;
   onSelectNode: (node: GraphNode) => void;
   onSelectEdge: (edge: GraphEdge) => void;
+  onExploreQuery?: (query: string) => void;
 }
 
 /** Interactive React Flow workbench canvas with kind nodes, layout HUD, and Impact overlay. */
@@ -235,16 +261,19 @@ export function FlowCanvas(props: FlowCanvasProps) {
           if (edge) props.onSelectEdge(edge);
         }}
       >
-        <Background color={props.theme === "dark" ? "#1e293b" : "#cbd5e1"} gap={22} />
-        <CanvasStatsOverlay nodes={props.nodes} edges={props.edges} />
+        <Background color={props.theme === "dark" ? "#262d3a" : "#cfd6e2"} gap={22} />
+        {props.nodes.length > 0 ? (
+          <CanvasStatsOverlay nodes={props.nodes} edges={props.edges} />
+        ) : (
+          <CanvasOnboarding {...(props.onExploreQuery ? { onExploreQuery: props.onExploreQuery } : {})} />
+        )}
         {props.impact && <ImpactPanel impact={props.impact} onSelectNode={props.onSelectNode} onClearFocus={props.onClearFocus} />}
         <CanvasHud direction={props.direction} onToggleDirection={props.onToggleDirection} />
-        <ConfidenceLegend />
-        <Controls position="bottom-left" style={{ marginBottom: 40 }} />
+        <CanvasBottomDock />
         <MiniMap
           pannable
           zoomable
-          nodeColor={(n) => NODE_KIND_META[(n.data as RailsNodeData).node.kind]?.color ?? "#38bdf8"}
+          nodeColor={(n) => NODE_KIND_META[(n.data as RailsNodeData).node.kind]?.color ?? "#2bb8a6"}
         />
       </ReactFlow>
     </div>

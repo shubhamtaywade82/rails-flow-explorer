@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FEAT-011",
+  "createdAt": "2026-12-07T19:03:13.854Z",
+  "updatedAt": "2026-12-07T19:17:23.480Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:04:00.665Z",
+          "evidence": "exit=1 classification=assertion — ORS).toEqual({ | ^ 669| explicit: \"#2bb8a6\", 670| inferred: \"#e09b3d\", ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:05:24.547Z",
+          "evidence": "exit=1 classification=assertion — nvas: #15181e;\"); 696| expect(css).toContain(\"--bg-canvas: #f5f6f8;\"); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:05:59.933Z",
+          "evidence": "exit=0 classification=none — low Explorer UI > supports symbol quick-jump, Only/All component filters, path swap/feedback, and sequence stepper 488ms Test Files 1 passed (1) Tests 9 passed (9) Start at 00:35:55 Duration 4.67s (transform 267ms, setup 70ms, collect 980ms, tests 2.88s, environment 433ms, prepare 62ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:06:29.571Z",
+          "evidence": "exit=0 classification=none — ✓ Rails Flow Explorer UI > renders inspector overview, readable relationships, source copy, and evidence file jump 311ms Test Files 1 passed (1) Tests 9 passed (9) Start at 00:36:25 Duration 4.28s (transform 241ms, setup 61ms, collect 879ms, tests 2.72s, environment 356ms, prepare 69ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:07:21.472Z",
+          "evidence": "exit=1 classification=assertion — ocument(… 738| expect(document.querySelector(\".mode-bar\")).toBeNull(); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:08:21.339Z",
+          "evidence": "exit=0 classification=none — Rails Flow Explorer UI > renders inspector overview, readable relationships, source copy, and evidence file jump 329ms Test Files 1 passed (1) Tests 10 passed (10) Start at 00:38:16 Duration 5.04s (transform 245ms, setup 61ms, collect 1.01s, tests 3.31s, environment 369ms, prepare 69ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:09:22.474Z",
+          "evidence": "exit=0 classification=none — 329ms ✓ Rails Flow Explorer UI > unifies header with sentence-case brand and opens Command Palette on Cmd/Ctrl+K 321ms Test Files 1 passed (1) Tests 10 passed (10) Start at 00:39:17 Duration 5.10s (transform 222ms, setup 65ms, collect 965ms, tests 3.40s, environment 370ms, prepare 71ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-003": {
+      "taskId": "TASK-003",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:09:56.061Z",
+          "evidence": "exit=1 classification=assertion — pect(within(navigator).getByText(\"Services\")).toBeInTheDocument(… 532| ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:10:26.037Z",
+          "evidence": "exit=1 classification=assertion — (); 404| fireEvent.click(screen.getByRole(\"button\", { name: \"All\" })); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:11:01.998Z",
+          "evidence": "exit=1 classification=assertion —  472| fireEvent.click(nodeLabel!); | ^ 473| 474| await waitFor(() => { ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:11:39.150Z",
+          "evidence": "exit=0 classification=none —  Explorer UI > supports symbol quick-jump, Only/All component filters, path swap/feedback, and sequence stepper 508ms Test Files 1 passed (1) Tests 10 passed (10) Start at 00:41:34 Duration 4.81s (transform 229ms, setup 62ms, collect 1000ms, tests 3.04s, environment 407ms, prepare 82ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:12:02.003Z",
+          "evidence": "exit=0 classification=none — 327ms ✓ Rails Flow Explorer UI > unifies header with sentence-case brand and opens Command Palette on Cmd/Ctrl+K 302ms Test Files 1 passed (1) Tests 10 passed (10) Start at 00:41:56 Duration 5.28s (transform 276ms, setup 71ms, collect 1.21s, tests 3.30s, environment 395ms, prepare 82ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-004": {
+      "taskId": "TASK-004",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:13:18.833Z",
+          "evidence": "exit=1 classification=assertion — ll(… 817| expect(dock?.querySelector(\".legend-strip\")).not.toBeNull(); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-07T19:14:32.052Z",
+          "evidence": "exit=1 classification=assertion — l!); 831| expect(screen.getByText(\"Edge: calls\")).toBeInTheDocument(); ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/developer-tools/ │ rails-flow-explorer/apps/web",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:15:36.678Z",
+          "evidence": "exit=0 classification=none — ers unified canvas dock, source line-range highlights, Edge colon label, sequence actors, and onboarding presets 341ms Test Files 1 passed (1) Tests 11 passed (11) Start at 00:45:29 Duration 4.98s (transform 251ms, setup 70ms, collect 929ms, tests 3.33s, environment 343ms, prepare 75ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-07T19:17:23.479Z",
+          "evidence": "exit=0 classification=none — ers unified canvas dock, source line-range highlights, Edge colon label, sequence actors, and onboarding presets 365ms Test Files 1 passed (1) Tests 11 passed (11) Start at 00:47:18 Duration 5.27s (transform 266ms, setup 82ms, collect 1.08s, tests 3.43s, environment 379ms, prepare 69ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/web",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -47,26 +47,36 @@ function ActorButton({ nodeId, label, node, onClick }: { nodeId: string; label: 
   );
 }
 
+function ActorSummaryBar({ steps, nodeMap, onFocusNode }: {
+  steps: SequenceStep[];
+  nodeMap: Map<string, GraphNode>;
+  onFocusNode: (id: string) => void;
+}) {
+  const seen = new Map<string, string>();
+  for (const s of steps) {
+    if (!seen.has(s.fromNodeId)) seen.set(s.fromNodeId, s.fromLabel);
+    if (!seen.has(s.toNodeId)) seen.set(s.toNodeId, s.toLabel);
+  }
+  return (
+    <div className="sequence-actors-bar" aria-label="Sequence actors">
+      {[...seen.entries()].map(([id, label]) => (
+        <ActorButton key={id} nodeId={id} label={label} {...(nodeMap.get(id) ? { node: nodeMap.get(id)! } : {})} onClick={onFocusNode} />
+      ))}
+    </div>
+  );
+}
+
 /** Interactive timeline of ordered execution interactions across Rails layers. */
 export function SequencePanel({ steps, nodes = [], onFocusNode }: SequencePanelProps) {
   const [activeIdx, setActiveIdx] = useState(-1);
   useEffect(() => { setActiveIdx(-1); }, [steps]);
-
-  if (steps.length === 0) {
-    return <div className="empty-state">No sequence steps found for the current query.</div>;
-  }
-
+  if (steps.length === 0) return <div className="empty-state">No sequence steps found for the current query.</div>;
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-  function goToStep(idx: number): void {
-    const step = steps[idx];
-    if (!step) return;
-    setActiveIdx(idx);
-    onFocusNode(step.toNodeId);
-  }
-
+  const goToStep = (idx: number) => { const step = steps[idx]; if (!step) return; setActiveIdx(idx); onFocusNode(step.toNodeId); };
   return (
     <div className="sequence-shell">
       <SequenceToolbar total={steps.length} activeIdx={activeIdx} onPrev={() => goToStep(activeIdx - 1)} onNext={() => goToStep(activeIdx + 1)} />
+      <ActorSummaryBar steps={steps} nodeMap={nodeMap} onFocusNode={onFocusNode} />
       <ol className="sequence-list">
         {steps.map((step, idx) => (
           <li key={`${step.order}-${step.edgeId}`} className={activeIdx === idx ? "sequence-step is-active" : "sequence-step"}>

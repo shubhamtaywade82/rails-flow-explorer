@@ -5,23 +5,23 @@ import {
   findReachableSources,
   findReachableTargets,
   type ConfidenceLevel,
-  type ExplorerMode,
   type GraphEdge,
   type GraphNode,
   type NodeKind,
 } from "@rails-flow-explorer/graph-core";
 import { Activity, Database, GitFork, ListOrdered, Network, X } from "lucide-react";
 import { findShortestPathApi } from "./api/client.js";
+import { CommandPalette } from "./components/CommandPalette.js";
 import { FilterSidebar } from "./components/FilterSidebar.js";
 import { FlowCanvas } from "./components/FlowCanvas.js";
 import { InspectorDrawer } from "./components/InspectorDrawer.js";
 import { McpTraceConsole } from "./components/McpTraceConsole.js";
 import { SequencePanel } from "./components/SequencePanel.js";
-import { TopBar } from "./components/TopBar.js";
+import { TopBar, type HeaderModeItem } from "./components/TopBar.js";
 import { useWorkbenchData } from "./hooks/useWorkbenchData.js";
 import { buildFlowLayout, type LayoutDirection } from "./layout/dagreLayout.js";
 
-const MODES: Array<{ id: ExplorerMode; label: string; icon: typeof Network }> = [
+const MODES: HeaderModeItem[] = [
   { id: "feature_flow", label: "Feature Flow", icon: Network },
   { id: "call_graph", label: "Call Graph", icon: GitFork },
   { id: "sequence_view", label: "Sequence View", icon: ListOrdered },
@@ -57,50 +57,28 @@ function useDrawerState() {
   return { filtersOpen, setFiltersOpen, inspectorOpen, setInspectorOpen };
 }
 
-function useKeyboardFocus(searchRef: React.RefObject<HTMLInputElement | null>): void {
+function useKeyboardShortcuts(
+  searchRef: React.RefObject<HTMLInputElement | null>,
+  onTogglePalette: () => void,
+  onClosePalette: () => void
+): void {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       const tag = (event.target as HTMLElement | null)?.tagName;
       const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-      if ((event.key === "/" && !inInput) || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        onTogglePalette();
+      } else if (event.key === "/" && !inInput) {
         event.preventDefault();
         searchRef.current?.focus();
+      } else if (event.key === "Escape") {
+        onClosePalette();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchRef]);
-}
-
-function ModeBar(props: {
-  mode: ExplorerMode;
-  sequenceCount: number;
-  focusLabel?: string;
-  onModeChange: (m: ExplorerMode) => void;
-  onClearFocus: () => void;
-}) {
-  return (
-    <nav className="mode-bar" aria-label="Explorer modes">
-      <div className="mode-tabs">
-        {MODES.map((m) => {
-          const Icon = m.icon;
-          return (
-            <button key={m.id} type="button" aria-label={m.label} className={props.mode === m.id ? "mode-btn is-active" : "mode-btn"} onClick={() => props.onModeChange(m.id)}>
-              <Icon size={13} aria-hidden="true" />
-              <span>{m.label}</span>
-              {m.id === "sequence_view" && props.sequenceCount > 0 && <span className="mode-count" aria-hidden="true">{props.sequenceCount}</span>}
-            </button>
-          );
-        })}
-      </div>
-      {props.focusLabel && (
-        <div className="focus-pill">
-          <span>Focused: {props.focusLabel}</span>
-          <button type="button" className="btn-ghost btn-icon" aria-label="Clear focus" onClick={props.onClearFocus}><X size={12} /></button>
-        </div>
-      )}
-    </nav>
-  );
+  }, [searchRef, onTogglePalette, onClosePalette]);
 }
 
 function usePathSelection(graph: ReturnType<typeof useWorkbenchData>["payload"]) {
@@ -158,7 +136,7 @@ function MainViewport(props: {
   onSelectEdge: (edge: GraphEdge | null) => void;
 }) {
   const { wb, filters } = props;
-  if (wb.loading) return <div className="empty-state">Analyzing Rails codebase…</div>;
+  if (wb.loading) return <div className="empty-state">Mapping repository call flow…</div>;
   if (wb.mode === "sequence_view") {
     return (
       <SequencePanel
@@ -173,6 +151,7 @@ function MainViewport(props: {
       nodes={filters.layout.nodes} edges={filters.layout.edges} theme={props.theme} direction={filters.direction}
       impact={wb.payload?.impact ?? null} onToggleDirection={filters.toggleDirection}
       onClearFocus={() => wb.setFocusNodeId(undefined)} onSelectNode={props.onSelectNode} onSelectEdge={props.onSelectEdge}
+      onExploreQuery={(q) => { wb.setQuery(q); void wb.loadGraph(false, q); }}
     />
   );
 }
@@ -246,34 +225,59 @@ function useAppHandlers(
   return { selectedNode, selectedEdge, selectNode, selectEdge, resetRepo, findPath };
 }
 
+function WorkbenchHeader(props: {
+  wb: ReturnType<typeof useWorkbenchData>;
+  drawers: ReturnType<typeof useDrawerState>;
+  theme: "dark" | "light";
+  searchInputRef: React.RefObject<HTMLInputElement | null>;
+  onToggleTheme: () => void;
+  onSelectRepo: (id: string) => void;
+  onOpenPalette: () => void;
+}) {
+  const { wb, drawers } = props;
+  const focusLabel = wb.focusNodeId ? (wb.payload?.graph.nodes.find((n) => n.id === wb.focusNodeId)?.label ?? wb.focusNodeId) : undefined;
+  return (
+    <TopBar
+      repos={wb.repos} selectedRepoId={wb.selectedRepoId} query={wb.query} newRepoPath={wb.newRepoPath}
+      scanRoot={wb.scanRoot} discoveredRepos={wb.discoveredRepos} scanning={wb.scanning}
+      loading={wb.loading} reindexing={wb.reindexing} theme={props.theme} filtersOpen={drawers.filtersOpen}
+      inspectorOpen={drawers.inspectorOpen} mode={wb.mode} modes={MODES}
+      sequenceCount={wb.payload?.sequenceSteps.length ?? 0} searchInputRef={props.searchInputRef}
+      {...(wb.payload ? { cached: wb.payload.cached } : {})} {...(focusLabel ? { focusLabel } : {})}
+      onSelectRepo={props.onSelectRepo} onQueryChange={wb.setQuery} onNewRepoPathChange={wb.setNewRepoPath}
+      onScanRootChange={wb.setScanRoot} onScanRepos={() => void wb.handleScanRepos()}
+      onExplore={(q) => void wb.loadGraph(false, q)} onAddRepo={wb.handleAddRepo} onReindex={() => void wb.handleReindex()}
+      onToggleTheme={props.onToggleTheme} onToggleFilters={() => drawers.setFiltersOpen((v) => !v)}
+      onToggleInspector={() => drawers.setInspectorOpen((v) => !v)} onModeChange={wb.setMode}
+      onClearFocus={() => wb.setFocusNodeId(undefined)} onOpenPalette={props.onOpenPalette}
+    />
+  );
+}
+
 /** Main interactive Rails Flow Explorer workbench application. */
 export function App() {
   const [selectedNode, setSelectedNodeRef] = useState<GraphNode | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const wb = useWorkbenchData(selectedNode);
   const filters = useFilterControls(wb, selectedNode);
   const { theme, toggleTheme } = useThemeState();
   const drawers = useDrawerState();
   const searchInputRef = useRef<HTMLInputElement>(null);
-  useKeyboardFocus(searchInputRef);
+  useKeyboardShortcuts(searchInputRef, () => setPaletteOpen((v) => !v), () => setPaletteOpen(false));
   const handlers = useAppHandlers(wb, filters, drawers);
   useEffect(() => { setSelectedNodeRef(handlers.selectedNode); }, [handlers.selectedNode]);
-  const focusLabel = wb.focusNodeId ? (wb.payload?.graph.nodes.find((n) => n.id === wb.focusNodeId)?.label ?? wb.focusNodeId) : undefined;
   return (
     <div className="workbench" data-theme={theme}>
-      <TopBar
-        repos={wb.repos} selectedRepoId={wb.selectedRepoId} query={wb.query} newRepoPath={wb.newRepoPath}
-        scanRoot={wb.scanRoot} discoveredRepos={wb.discoveredRepos} scanning={wb.scanning}
-        loading={wb.loading} reindexing={wb.reindexing} theme={theme} filtersOpen={drawers.filtersOpen}
-        inspectorOpen={drawers.inspectorOpen} searchInputRef={searchInputRef} {...(wb.payload ? { cached: wb.payload.cached } : {})}
-        onSelectRepo={handlers.resetRepo} onQueryChange={wb.setQuery} onNewRepoPathChange={wb.setNewRepoPath}
-        onScanRootChange={wb.setScanRoot} onScanRepos={() => void wb.handleScanRepos()}
-        onExplore={(q) => void wb.loadGraph(false, q)} onAddRepo={wb.handleAddRepo} onReindex={() => void wb.handleReindex()}
-        onToggleTheme={toggleTheme} onToggleFilters={() => drawers.setFiltersOpen((v) => !v)} onToggleInspector={() => drawers.setInspectorOpen((v) => !v)}
-      />
-      <ModeBar mode={wb.mode} sequenceCount={wb.payload?.sequenceSteps.length ?? 0} {...(focusLabel ? { focusLabel } : {})} onModeChange={wb.setMode} onClearFocus={() => wb.setFocusNodeId(undefined)} />
+      <WorkbenchHeader wb={wb} drawers={drawers} theme={theme} searchInputRef={searchInputRef} onToggleTheme={toggleTheme} onSelectRepo={handlers.resetRepo} onOpenPalette={() => setPaletteOpen(true)} />
       {wb.error && <div className="error-box" role="alert"><span>{wb.error}</span><button type="button" className="btn-ghost btn-icon" aria-label="Dismiss error" onClick={() => wb.setError(null)}><X size={13} /></button></div>}
       <WorkspaceBody wb={wb} filters={filters} drawers={drawers} theme={theme} selectedNode={handlers.selectedNode} selectedEdge={handlers.selectedEdge} onSelectNode={handlers.selectNode} onSelectEdge={handlers.selectEdge} onFindPath={() => void handlers.findPath()} />
       <McpTraceConsole entries={wb.traces} onClear={wb.clearTraces} />
+      <CommandPalette
+        open={paletteOpen} nodes={wb.payload?.graph.nodes ?? []} repos={wb.repos}
+        modes={MODES.map(({ id, label }) => ({ id, label }))} onClose={() => setPaletteOpen(false)}
+        onSelectNode={handlers.selectNode} onSelectMode={wb.setMode} onSelectRepo={handlers.resetRepo}
+        onRunQuery={(q) => { wb.setQuery(q); void wb.loadGraph(false, q); }}
+      />
     </div>
   );
 }

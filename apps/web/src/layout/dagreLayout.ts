@@ -37,9 +37,9 @@ export const NODE_KIND_META: Record<NodeKind, { label: string; color: string }> 
 };
 
 export const EDGE_COLORS: Record<ConfidenceLevel, string> = {
-  explicit: "#60a5fa",
-  inferred: "#f59e0b",
-  observed: "#34d399",
+  explicit: "#2bb8a6",
+  inferred: "#e09b3d",
+  observed: "#38bdf8",
 };
 
 const NODE_WIDTH = 248;
@@ -115,7 +115,7 @@ function toFlowEdge(
   const inPath = highlighted.has(edge.source) && highlighted.has(edge.target);
   const isConnected = Boolean(selectedNodeId && (edge.source === selectedNodeId || edge.target === selectedNodeId));
   const dimmed = Boolean(focusSet && (!focusSet.has(edge.source) || !focusSet.has(edge.target)));
-  const activeStroke = inPath ? "#f43f5e" : isConnected ? "#22d3ee" : stroke;
+  const activeStroke = inPath ? "#a91d3a" : isConnected ? "#2bb8a6" : stroke;
   return {
     id: edge.id,
     source: edge.source,
@@ -125,8 +125,8 @@ function toFlowEdge(
     markerEnd: { type: MarkerType.ArrowClosed, color: activeStroke },
     style: {
       stroke: activeStroke,
-      strokeWidth: inPath ? 2.8 : isConnected ? 2.4 : 1.7,
-      opacity: dimmed && !inPath && !isConnected ? 0.2 : 1,
+      strokeWidth: inPath ? 2.6 : isConnected ? 2.3 : 1.7,
+      opacity: dimmed && !inPath && !isConnected ? 0.25 : 1,
       strokeDasharray: edge.confidence === "inferred" ? "6 4" : undefined,
     },
     data: { edge },

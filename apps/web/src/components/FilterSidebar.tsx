@@ -8,7 +8,7 @@ import {
   type GraphNode,
   type NodeKind,
 } from "@rails-flow-explorer/graph-core";
-import { ArrowUpDown, Search, X } from "lucide-react";
+import { ArrowUpDown, Compass, Route, Search, SlidersHorizontal, X } from "lucide-react";
 import { EDGE_COLORS, NODE_KIND_META } from "../layout/dagreLayout.js";
 
 export interface FilterSidebarProps {
@@ -31,27 +31,27 @@ export interface FilterSidebarProps {
   onSelectNodeId: (id: string) => void;
 }
 
-const CONFIDENCE_LABELS: Array<{ key: ConfidenceLevel; label: string }> = [
-  { key: "explicit", label: "Explicit (Rails/Source)" },
-  { key: "inferred", label: "Inferred (Static)" },
-  { key: "observed", label: "Observed (Runtime)" },
+type RailTab = "symbols" | "filters" | "path";
+
+const RAIL_TABS: Array<{ id: RailTab; label: string; icon: typeof Compass }> = [
+  { id: "symbols", label: "Symbols", icon: Compass },
+  { id: "filters", label: "Filters", icon: SlidersHorizontal },
+  { id: "path", label: "Path", icon: Route },
 ];
 
-function MetricsCard({ nodes, edges }: { nodes: GraphNode[]; edges: GraphEdge[] }) {
-  const uniqueFiles = new Set(nodes.map((n) => n.file).filter(Boolean)).size;
-  const dataEntities = nodes.filter((n) => n.kind === "model" || n.kind === "database_table").length;
-  return (
-    <section className="panel-card">
-      <h3>Graph Telemetry</h3>
-      <div className="metrics-grid">
-        <div className="metric-cell"><strong>{uniqueFiles}</strong><span>Files</span></div>
-        <div className="metric-cell"><strong>{nodes.length}</strong><span>Symbols</span></div>
-        <div className="metric-cell"><strong>{edges.length}</strong><span>Edges</span></div>
-        <div className="metric-cell"><strong>{dataEntities}</strong><span>Data</span></div>
-      </div>
-    </section>
-  );
-}
+const CONFIDENCE_LABELS: Array<{ key: ConfidenceLevel; label: string }> = [
+  { key: "explicit", label: "Explicit (Rails / source)" },
+  { key: "inferred", label: "Inferred (static)" },
+  { key: "observed", label: "Observed (runtime)" },
+];
+
+const NAV_GROUPS: Array<{ label: string; kinds: NodeKind[] }> = [
+  { label: "Entry points", kinds: ["route", "middleware", "event"] },
+  { label: "Controllers", kinds: ["controller", "callback", "concern"] },
+  { label: "Services", kinds: ["service", "method"] },
+  { label: "Models and data", kinds: ["model", "database_table"] },
+  { label: "Background and tests", kinds: ["job", "mailer", "external_api", "test", "file"] },
+];
 
 function SymbolMatchList({ matches, onSelectNodeId }: { matches: GraphNode[]; onSelectNodeId: (id: string) => void }) {
   if (matches.length === 0) return <p className="muted-path">No matching symbols</p>;
@@ -79,7 +79,7 @@ function SymbolJumpCard({ nodes, onSelectNodeId }: { nodes: GraphNode[]; onSelec
     : [];
   return (
     <section className="panel-card">
-      <h3>Symbol Quick-Jump</h3>
+      <h3>Symbol quick-jump</h3>
       <div className="search-input-wrap">
         <Search size={13} className="search-leading-icon" />
         <input aria-label="Filter symbols in graph" className="input-field" value={filterText} onChange={(e) => setFilterText(e.target.value)} placeholder="Jump to symbol…" />
@@ -98,15 +98,14 @@ function ComponentsCard(props: {
 }) {
   const counts = new Map<NodeKind, number>();
   for (const node of props.nodes) counts.set(node.kind, (counts.get(node.kind) ?? 0) + 1);
-  const entries = [...counts.entries()];
   return (
     <section className="panel-card">
       <div className="panel-card-header">
-        <h3>Components</h3>
+        <h3>Layers</h3>
         <button type="button" className="solo-btn" aria-label="All" onClick={props.onShowAllKinds}>All</button>
       </div>
       <div className="filter-list">
-        {entries.map(([kind, count]) => {
+        {[...counts.entries()].map(([kind, count]) => {
           const meta = NODE_KIND_META[kind];
           return (
             <div key={kind} className="filter-row">
@@ -132,7 +131,7 @@ function ConfidenceCard(props: {
 }) {
   return (
     <section className="panel-card">
-      <h3>Edge Confidence</h3>
+      <h3>Edge confidence</h3>
       <div className="filter-list">
         {CONFIDENCE_LABELS.map((item) => {
           const count = props.edges.filter((e) => e.confidence === item.key).length;
@@ -180,14 +179,10 @@ function PathSelects(props: {
   onStartChange: (id: string) => void;
   onEndChange: (id: string) => void;
 }) {
-  const hasOutgoing = new Set(props.edges.map((e) => e.source));
-  const hasIncoming = new Set(props.edges.map((e) => e.target));
-  const validStarts = props.pathEnd ? findReachableSources({ edges: props.edges }, props.pathEnd) : hasOutgoing;
-  const validTargets = props.pathStart ? findReachableTargets({ edges: props.edges }, props.pathStart) : hasIncoming;
-
+  const validStarts = props.pathEnd ? findReachableSources({ edges: props.edges }, props.pathEnd) : new Set(props.edges.map((e) => e.source));
+  const validTargets = props.pathStart ? findReachableTargets({ edges: props.edges }, props.pathStart) : new Set(props.edges.map((e) => e.target));
   const startOptions = props.nodes.filter((n) => validStarts.has(n.id));
   const targetOptions = props.nodes.filter((n) => validTargets.has(n.id));
-
   return (
     <>
       <select aria-label="Path start symbol" className="select-field" value={props.pathStart} onChange={(e) => props.onStartChange(e.target.value)}>
@@ -202,36 +197,20 @@ function PathSelects(props: {
   );
 }
 
-interface PathFinderCardProps {
-  nodes: GraphNode[];
-  edges: GraphEdge[];
-  pathStart: string;
-  pathEnd: string;
-  pathIds: string[];
-  pathSearched: boolean;
-  onStartChange: (id: string) => void;
-  onEndChange: (id: string) => void;
-  onSwap: () => void;
-  onFindPath: () => void;
-  onClear: () => void;
-  onSelectNodeId: (id: string) => void;
-}
-
-function PathFinderCard(props: PathFinderCardProps) {
+function PathFinderCard(props: {
+  nodes: GraphNode[]; edges: GraphEdge[]; pathStart: string; pathEnd: string; pathIds: string[]; pathSearched: boolean;
+  onStartChange: (id: string) => void; onEndChange: (id: string) => void;
+  onSwap: () => void; onFindPath: () => void; onClear: () => void; onSelectNodeId: (id: string) => void;
+}) {
   const hasPathInput = Boolean(props.pathStart || props.pathEnd || props.pathIds.length > 0);
-  const canSwap = Boolean(
-    props.pathStart && props.pathEnd && findReachableTargets({ edges: props.edges }, props.pathEnd).has(props.pathStart)
-  );
+  const canSwap = Boolean(props.pathStart && props.pathEnd && findReachableTargets({ edges: props.edges }, props.pathEnd).has(props.pathStart));
   return (
     <section className="panel-card">
       <div className="panel-card-header">
-        <h3>Call Path Finder</h3>
+        <h3>Path finder</h3>
         {hasPathInput && <button type="button" className="solo-btn" aria-label="Clear path" onClick={props.onClear}><X size={12} /></button>}
       </div>
-      <PathSelects
-        nodes={props.nodes} edges={props.edges} pathStart={props.pathStart} pathEnd={props.pathEnd}
-        onStartChange={props.onStartChange} onEndChange={props.onEndChange}
-      />
+      <PathSelects nodes={props.nodes} edges={props.edges} pathStart={props.pathStart} pathEnd={props.pathEnd} onStartChange={props.onStartChange} onEndChange={props.onEndChange} />
       <div className="popover-row">
         <button type="button" className="btn-secondary btn-icon" aria-label="Swap path symbols" title="Swap start and target" disabled={!canSwap} onClick={props.onSwap}><ArrowUpDown size={13} /></button>
         <button type="button" className="btn-secondary" style={{ flex: 1 }} disabled={!props.pathStart || !props.pathEnd} onClick={props.onFindPath}>Highlight Path</button>
@@ -241,20 +220,12 @@ function PathFinderCard(props: PathFinderCardProps) {
   );
 }
 
-const NAV_GROUPS: { label: string; kinds: NodeKind[] }[] = [
-  { label: "Entry Points", kinds: ["route", "middleware", "event"] },
-  { label: "Controllers", kinds: ["controller", "callback", "concern"] },
-  { label: "Services", kinds: ["service", "method"] },
-  { label: "Models / Data", kinds: ["model", "database_table"] },
-  { label: "Background / Tests", kinds: ["job", "mailer", "external_api", "test", "file"] },
-];
-
 function ComponentNavigatorCard({ nodes, onSelectNodeId }: { nodes: GraphNode[]; onSelectNodeId: (id: string) => void }) {
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: nodes.filter((n) => g.kinds.includes(n.kind)).slice(0, 6) })).filter((g) => g.items.length > 0);
   return (
     <section className="panel-card" aria-label="Component navigator">
       <h3>Navigator</h3>
-      {groups.length === 0 ? <p className="muted-path">No components loaded.</p> : groups.map((group) => (
+      {groups.length === 0 ? <p className="muted-path">Open a repository and explore a feature to populate layers.</p> : groups.map((group) => (
         <div key={group.label} className="nav-group">
           <div className="nav-group-title">{group.label}</div>
           {group.items.map((n) => (
@@ -270,25 +241,58 @@ function ComponentNavigatorCard({ nodes, onSelectNodeId }: { nodes: GraphNode[];
   );
 }
 
-/** Left workbench sidebar for telemetry, symbol jump, layer filters, and path finding. */
+function ActivityRail({ activeTab, onChange }: { activeTab: RailTab; onChange: (t: RailTab) => void }) {
+  return (
+    <div className="activity-rail" role="tablist" aria-label="Sidebar panels">
+      {RAIL_TABS.map((tab) => {
+        const Icon = tab.icon;
+        return (
+          <button
+            key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id}
+            aria-label={tab.label} title={tab.label}
+            className={activeTab === tab.id ? "rail-btn is-active" : "rail-btn"}
+            onClick={() => onChange(tab.id)}
+          >
+            <Icon size={15} aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Left workbench 44px activity rail and hairline-divided Symbols, Filters, and Path drawer. */
 export function FilterSidebar(props: FilterSidebarProps) {
+  const [activeTab, setActiveTab] = useState<RailTab>("symbols");
   const nodes = props.graph?.nodes ?? [];
   const edges = props.graph?.edges ?? [];
   return (
-    <aside className="sidebar" aria-label="Graph filters">
-      <MetricsCard nodes={nodes} edges={edges} />
-      <SymbolJumpCard nodes={nodes} onSelectNodeId={props.onSelectNodeId} />
-      <ComponentNavigatorCard nodes={nodes} onSelectNodeId={props.onSelectNodeId} />
-      <ComponentsCard
-        nodes={nodes} visibleKinds={props.visibleKinds}
-        onToggleKind={props.onToggleKind} onSoloKind={props.onSoloKind} onShowAllKinds={props.onShowAllKinds}
-      />
-      <ConfidenceCard edges={edges} visibleConfidence={props.visibleConfidence} onToggleConfidence={props.onToggleConfidence} />
-      <PathFinderCard
-        nodes={nodes} edges={edges} pathStart={props.pathStart} pathEnd={props.pathEnd} pathIds={props.pathIds}
-        pathSearched={props.pathSearched} onStartChange={props.onPathStartChange} onEndChange={props.onPathEndChange}
-        onSwap={props.onSwapPath} onFindPath={props.onFindPath} onClear={props.onClearPath} onSelectNodeId={props.onSelectNodeId}
-      />
-    </aside>
+    <div className="sidebar-shell">
+      <ActivityRail activeTab={activeTab} onChange={setActiveTab} />
+      <aside className="sidebar" aria-label="Graph filters">
+        {activeTab === "symbols" && (
+          <>
+            <SymbolJumpCard nodes={nodes} onSelectNodeId={props.onSelectNodeId} />
+            <ComponentNavigatorCard nodes={nodes} onSelectNodeId={props.onSelectNodeId} />
+          </>
+        )}
+        {activeTab === "filters" && (
+          <>
+            <ComponentsCard
+              nodes={nodes} visibleKinds={props.visibleKinds}
+              onToggleKind={props.onToggleKind} onSoloKind={props.onSoloKind} onShowAllKinds={props.onShowAllKinds}
+            />
+            <ConfidenceCard edges={edges} visibleConfidence={props.visibleConfidence} onToggleConfidence={props.onToggleConfidence} />
+          </>
+        )}
+        {activeTab === "path" && (
+          <PathFinderCard
+            nodes={nodes} edges={edges} pathStart={props.pathStart} pathEnd={props.pathEnd} pathIds={props.pathIds}
+            pathSearched={props.pathSearched} onStartChange={props.onPathStartChange} onEndChange={props.onPathEndChange}
+            onSwap={props.onSwapPath} onFindPath={props.onFindPath} onClear={props.onClearPath} onSelectNodeId={props.onSelectNodeId}
+          />
+        )}
+      </aside>
+    </div>
   );
 }

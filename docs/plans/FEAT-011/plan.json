@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-011",
+  "title": "Unified Architectural Workbench UI/UX",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Apply dual-theme design tokens, bundled fonts, and signal-locked layout styling",
+      "description": "Bundle IBM Plex Sans and IBM Plex Mono, replace styles.css with Signal Box dark and Ruby Vellum light tokens, fix .discover-item CSS variables, strip ALL-CAPS text-transform, and update dagreLayout confidence colors and 0.25 dimming.",
+      "acceptanceCriteria": ["ACC-001", "ACC-006"],
+      "dependencies": [],
+      "likelyFiles": [
+        "apps/web/package.json",
+        "apps/web/index.html",
+        "apps/web/src/main.tsx",
+        "apps/web/src/styles.css",
+        "apps/web/src/layout/dagreLayout.ts",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Consolidate single-row header and add Command Palette",
+      "description": "Unify TopBar and ModeBar into a clean single-row workbench header with sentence-case copy and add CommandPalette.tsx triggered by Cmd/Ctrl+K for symbol jump, mode switching, repo switching, and starter query presets.",
+      "acceptanceCriteria": ["ACC-002", "ACC-006"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/TopBar.tsx",
+        "apps/web/src/components/CommandPalette.tsx",
+        "apps/web/src/styles.css",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Refactor FilterSidebar into 44px activity rail with Symbols, Filters, and Path tabs",
+      "description": "Replace the 6 stacked sidebar cards and duplicate telemetry card with a compact activity rail toggling flat hairline-divided Symbols, Filters, and Path drawers.",
+      "acceptanceCriteria": ["ACC-003", "ACC-006"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "apps/web/src/components/FilterSidebar.tsx",
+        "apps/web/src/styles.css",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "Upgrade FlowCanvas dock, wide line-highlighted InspectorDrawer, SequencePanel, and collapsed footer",
+      "description": "Unify canvas bottom-left dock and onboarding empty states, widen desktop inspector with startLine-endLine Ruby line highlighting and caller/test jump chips, add actor summary to SequencePanel, and default McpTraceConsole to a compact collapsed footer.",
+      "acceptanceCriteria": ["ACC-004", "ACC-005", "ACC-006"],
+      "dependencies": ["TASK-002", "TASK-003"],
+      "likelyFiles": [
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/FlowCanvas.tsx",
+        "apps/web/src/components/InspectorDrawer.tsx",
+        "apps/web/src/components/SequencePanel.tsx",
+        "apps/web/src/components/McpTraceConsole.tsx",
+        "apps/web/src/styles.css",
+        "apps/web/test/App.test.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/web", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Header and CommandPalette use the unified dual-theme tokens and fonts" },
+    { "from": "TASK-001", "to": "TASK-003", "reason": "Activity rail uses the hairline panel tokens without boxed cards" },
+    { "from": "TASK-002", "to": "TASK-004", "reason": "Onboarding and canvas dock integrate with single-row App chrome" },
+    { "from": "TASK-003", "to": "TASK-004", "reason": "Workspace grid coordinates rail width with widened InspectorDrawer" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003", "TASK-004"]]
+}
