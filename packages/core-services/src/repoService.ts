@@ -11,7 +11,7 @@ import {
   type FeatureGraph,
 } from "@rails-flow-explorer/graph-core";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
-import { type ChangedImpactReport } from "./changedImpact.js";
+import { graphCoversChange, railsClassAnchors, unionGraphs, type ChangedImpactReport } from "./changedImpact.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
@@ -38,6 +38,18 @@ async function runGit(repoPath: string, args: string[], fallback: string): Promi
   } catch {
     return fallback;
   }
+}
+
+const MAX_ANCHOR_QUERIES = 8;
+const WIDENED_NOTE = "The query matched none of the changed files; the graph was widened with each changed class as its own query.";
+// A ref must not be read as a git option, and only ref-like characters are accepted.
+const SAFE_GIT_REF = /^[A-Za-z0-9_][A-Za-z0-9_./~^@-]*$/;
+
+async function changedFilesAgainst(repoPath: string, base = "HEAD"): Promise<string[]> {
+  if (!SAFE_GIT_REF.test(base)) throw new RepoValidationError(`Not a usable git ref: ${base}`);
+  const diffOut = await runGit(repoPath, ["diff", "--name-only", base], "");
+  const untracked = await runGit(repoPath, ["ls-files", "--others", "--exclude-standard"], "");
+  return [...new Set([...diffOut.split("\n"), ...untracked.split("\n")].map((s) => s.trim()).filter(Boolean))];
 }
 
 async function readGitSnapshot(repoPath: string): Promise<{ branch: string; revision: string }> {
@@ -180,15 +192,25 @@ export class RepoService {
     return updated;
   }
 
-  async analyzeChangedImpact(repoId: string, query: string, files?: string[]): Promise<ChangedImpactReport> {
+  /**
+   * Blast radius of +files+, or of the git changes against +base+ (default HEAD) when none are given.
+   * The query scopes the graph, so a query that matches none of the changed files would silently report
+   * nothing; the changed files' own classes are then explored as well and the answer says so.
+   */
+  async analyzeChangedImpact(repoId: string, query: string, files?: string[], base?: string): Promise<ChangedImpactReport> {
     const explored = await this.exploreGraph({ repoId, query, mode: "feature_flow" });
     const repo = this.cache.getRepo(repoId)!;
-    let changed = files;
-    if (!changed || changed.length === 0) {
-      const diffOut = await runGit(repo.path, ["diff", "--name-only", "HEAD"], "");
-      const untracked = await runGit(repo.path, ["ls-files", "--others", "--exclude-standard"], "");
-      changed = [...new Set([...diffOut.split("\n"), ...untracked.split("\n")].map((s) => s.trim()).filter(Boolean))];
-    }
-    return computeVerifiedChangedImpact(repo.path, explored.graph, changed);
+    const changed = files?.length ? files : await changedFilesAgainst(repo.path, base);
+    const { graph, widened } = await this.graphCoveringChange(repoId, explored.graph, changed);
+    const report = await computeVerifiedChangedImpact(repo.path, graph, changed);
+    return widened ? { ...report, unverifiedNotes: [...report.unverifiedNotes, WIDENED_NOTE] } : report;
+  }
+
+  private async graphCoveringChange(repoId: string, graph: FeatureGraph, changed: string[]): Promise<{ graph: FeatureGraph; widened: boolean }> {
+    if (changed.length === 0 || graphCoversChange(graph, changed)) return { graph, widened: false };
+    const anchors = railsClassAnchors(changed).slice(0, MAX_ANCHOR_QUERIES);
+    const extra: FeatureGraph[] = [];
+    for (const anchor of anchors) extra.push((await this.exploreGraph({ repoId, query: anchor, mode: "feature_flow" })).graph);
+    return { graph: unionGraphs(graph, extra), widened: anchors.length > 0 };
   }
 }

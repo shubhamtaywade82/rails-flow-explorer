@@ -1,9 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
-import { CacheStore, GRAPH_CACHE_VERSION, RepoService, computeChangedImpact } from "../src/index.js";
+import { CacheStore, GRAPH_CACHE_VERSION, RepoService, computeChangedImpact, railsClassAnchors, unionGraphs } from "../src/index.js";
 
 describe("@rails-flow-explorer/core-services", () => {
   it("reports mixin consumers separately from invocation callers", () => {
@@ -141,5 +142,80 @@ describe("@rails-flow-explorer/core-services", () => {
       cache.close();
       await rm(tmp, { recursive: true, force: true });
     }
+  });
+
+  it("names Rails classes after the changed file paths", () => {
+    expect(railsClassAnchors(["app/services/positions/agent_source.rb", "app/models/user.rb", "docs/a.md", "spec/x_spec.rb"]))
+      .toEqual(["Positions::AgentSource", "User"]);
+  });
+
+  it("keeps each node and edge once when graphs are unioned", () => {
+    const node = (id: string) => ({ id, kind: "service" as const, label: id, metadata: {}, evidence: [] });
+    const base = { repository: "/r", revision: "1", query: "q", generatedAt: "t", providers: [] };
+    const a: FeatureGraph = { ...base, nodes: [node("a"), node("b")], edges: [{ id: "a>b", source: "a", target: "b", kind: "calls", confidence: "explicit", evidence: [] }] };
+    const b: FeatureGraph = { ...base, nodes: [node("b"), node("c")], edges: [{ id: "a>b", source: "a", target: "b", kind: "calls", confidence: "explicit", evidence: [] }] };
+    const union = unionGraphs(a, [b]);
+    expect(union.nodes.map((n) => n.id)).toEqual(["a", "b", "c"]);
+    expect(union.edges).toHaveLength(1);
+  });
+
+  describe("analyzeChangedImpact", () => {
+    const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, "-c", "user.email=t@t", "-c", "user.name=t", ...args], { stdio: "pipe" });
+
+    async function setup() {
+      const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-changed-"));
+      const repoDir = path.join(tmp, "app");
+      await mkdir(path.join(repoDir, "config"), { recursive: true });
+      await mkdir(path.join(repoDir, "app/services/positions"), { recursive: true });
+      await writeFile(path.join(repoDir, "config/routes.rb"), "Rails.application.routes.draw do\nend\n");
+      await writeFile(path.join(repoDir, "app/services/positions/agent_source.rb"), "module Positions\n  module AgentSource\n  end\nend\n");
+      git(repoDir, "init", "-q");
+      git(repoDir, "add", "-A");
+      git(repoDir, "commit", "-q", "-m", "init");
+      const cache = new CacheStore(path.join(tmp, "cache.db"));
+      const queries: string[] = [];
+      const service = new RepoService(cache, async ({ repository, revision, query }) => {
+        queries.push(query);
+        const nodes = query === "Positions::AgentSource"
+          ? [{ id: "service:Positions::AgentSource", kind: "service" as const, label: "Positions::AgentSource", file: "app/services/positions/agent_source.rb", metadata: {}, evidence: [] }]
+          : [];
+        return { repository, revision, query, generatedAt: "t", providers: [], nodes, edges: [] };
+      });
+      const repo = await service.registerRepo(repoDir);
+      const cleanup = async () => { cache.close(); await rm(tmp, { recursive: true, force: true }); };
+      return { service, repo, repoDir, queries, cleanup };
+    }
+
+    it("widens the graph with the changed classes when the query matches none of them", async () => {
+      const { service, repo, queries, cleanup } = await setup();
+      try {
+        const report = await service.analyzeChangedImpact(repo.id, "agent trades in filters", ["app/services/positions/agent_source.rb"]);
+        expect(report.matchedSymbols.map((n) => n.label)).toEqual(["Positions::AgentSource"]);
+        expect(queries).toEqual(["agent trades in filters", "Positions::AgentSource"]);
+        expect(report.unverifiedNotes.join(" ")).toMatch(/widened/);
+      } finally { await cleanup(); }
+    });
+
+    it("does not widen when the query already covers the change", async () => {
+      const { service, repo, queries, cleanup } = await setup();
+      try {
+        const report = await service.analyzeChangedImpact(repo.id, "Positions::AgentSource", ["app/services/positions/agent_source.rb"]);
+        expect(report.matchedSymbols).toHaveLength(1);
+        expect(queries).toEqual(["Positions::AgentSource"]);
+        expect(report.unverifiedNotes.join(" ")).not.toMatch(/widened/);
+      } finally { await cleanup(); }
+    });
+
+    it("diffs against a base ref so committed work is covered, and rejects option-like refs", async () => {
+      const { service, repo, repoDir, cleanup } = await setup();
+      try {
+        await writeFile(path.join(repoDir, "app/services/positions/agent_source.rb"), "module Positions\n  module AgentSource\n    X = 1\n  end\nend\n");
+        git(repoDir, "commit", "-q", "-am", "change");
+        expect((await service.analyzeChangedImpact(repo.id, "Positions::AgentSource")).changedFiles).toEqual([]);
+        expect((await service.analyzeChangedImpact(repo.id, "Positions::AgentSource", undefined, "HEAD~1")).changedFiles)
+          .toEqual(["app/services/positions/agent_source.rb"]);
+        await expect(service.analyzeChangedImpact(repo.id, "q", undefined, "--output=/tmp/x")).rejects.toThrow(/git ref/);
+      } finally { await cleanup(); }
+    });
   });
 });

@@ -75,3 +75,35 @@ export function assembleChangedImpact(changed: ChangedFocusImpacts): ChangedImpa
 export function computeChangedImpact(graph: FeatureGraph, changedFiles: string[]): ChangedImpactReport {
   return assembleChangedImpact(changedFocusImpacts(graph, changedFiles));
 }
+
+const RAILS_CLASS_FILE = /^app\/(models|services|controllers|jobs|policies|mailers)\/(.+)\.rb$/;
+
+function camelSegment(segment: string): string {
+  return segment.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("");
+}
+
+/** Rails names a file's class after its path: app/services/billing/invoice_service.rb is Billing::InvoiceService. */
+export function railsClassAnchors(files: readonly string[]): string[] {
+  const names = files.flatMap((file) => {
+    const match = RAILS_CLASS_FILE.exec(normalizeChangedPath(file));
+    return match?.[2] ? [match[2].split("/").map(camelSegment).join("::")] : [];
+  });
+  return [...new Set(names)];
+}
+
+/** True when the graph holds at least one symbol defined in a changed file. */
+export function graphCoversChange(graph: FeatureGraph, changedFiles: readonly string[]): boolean {
+  const changed = new Set(changedFiles.map(normalizeChangedPath));
+  return graph.nodes.some((n) => n.file !== undefined && changed.has(normalizeChangedPath(n.file)));
+}
+
+/** Union of graphs for one repository revision; every edge keeps both endpoints because each came from a valid graph. */
+export function unionGraphs(first: FeatureGraph, rest: readonly FeatureGraph[]): FeatureGraph {
+  const nodes = new Map(first.nodes.map((n) => [n.id, n]));
+  const edges = new Map(first.edges.map((e) => [e.id, e]));
+  for (const graph of rest) {
+    for (const n of graph.nodes) if (!nodes.has(n.id)) nodes.set(n.id, n);
+    for (const e of graph.edges) if (!edges.has(e.id)) edges.set(e.id, e);
+  }
+  return { ...first, nodes: [...nodes.values()], edges: [...edges.values()] };
+}

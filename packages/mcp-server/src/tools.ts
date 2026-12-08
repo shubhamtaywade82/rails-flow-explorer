@@ -266,14 +266,16 @@ function registerExplainTool(server: McpServer, repoService: RepoService): void 
   });
 }
 
+const BASE_REF = z.string().min(1).optional().describe("Git ref to diff against when files is empty (default HEAD); origin/main covers committed work");
+
 function registerChangedImpactTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_get_changed_impact", {
     description: "Compute blast radius for git-diffed or explicitly provided changed files.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), files: z.array(z.string()).optional(), limit: LIMIT },
+    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), files: z.array(z.string()).optional(), base: BASE_REF, limit: LIMIT },
     annotations: RO,
-  }, async ({ repoId, query, files, limit }) => {
+  }, async ({ repoId, query, files, base, limit }) => {
     try {
-      const report = await repoService.analyzeChangedImpact(repoId, query, files);
+      const report = await repoService.analyzeChangedImpact(repoId, query, files, base);
       const capped = capLists(report, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
       return envelopeResult(capped.data, {
         repository: repoId,
