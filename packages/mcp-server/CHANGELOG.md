@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.2.0...v0.3.0) (2026-12-08)
+
+
+### Features
+
+* **core-services:** enhance changed impact analysis with Rails class resolution and graph unioning ([95d50c8](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/95d50c8ea3221864a602d11e842f5670eada1d64))
+
 ## [0.2.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.1.0...v0.2.0) (2026-12-08)
 
 
