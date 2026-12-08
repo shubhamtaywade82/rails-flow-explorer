@@ -12,7 +12,7 @@ const RegisterBodySchema = z.object({
 });
 
 const GraphQuerySchema = z.object({
-  q: z.string().default("secret"),
+  q: z.string().min(1),
   mode: ExplorerModeSchema.default("feature_flow"),
   focus: z.string().optional(),
   refresh: z.string().optional(),

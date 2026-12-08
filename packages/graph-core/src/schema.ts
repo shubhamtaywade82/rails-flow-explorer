@@ -93,7 +93,7 @@ export const GraphEdgeSchema = z.object({
   target: z.string().min(1),
   kind: EdgeKindSchema,
   confidence: ConfidenceLevelSchema,
-  evidence: z.array(GraphEvidenceSchema),
+  evidence: z.array(GraphEvidenceSchema).min(1, "Every edge needs at least one evidence record"),
 });
 
 export type GraphEdge = z.infer<typeof GraphEdgeSchema>;
