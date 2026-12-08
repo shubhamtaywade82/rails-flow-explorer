@@ -35,8 +35,8 @@ jobs:
       contents: write
       pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs.releases_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      release_created: ${{ steps.release.outputs['packages/mcp-server--release_created'] || steps.release.outputs.releases_created }}
+      tag_name: ${{ steps.release.outputs['packages/mcp-server--tag_name'] }}
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
         id: release
@@ -48,7 +48,8 @@ jobs:
     needs: release-please
     if: >-
       always() && !cancelled() && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' || needs.release-please.outputs.release_created == 'true')
+      (github.event_name == 'workflow_dispatch' ||
+      (needs.release-please.result == 'success' && needs.release-please.outputs.release_created == 'true'))
     uses: ./.github/workflows/publish.yml
     with:
       tag: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
