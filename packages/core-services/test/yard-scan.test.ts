@@ -69,7 +69,9 @@ describe("scanYardDocs when yard cannot start", () => {
   });
 });
 
-describe.skipIf(!YARD_INSTALLED)("scanYardDocs with yard installed (requires yard gem)", () => {
+// CI installs the yard gem (see .github/workflows/ci.yml). There a missing gem fails this suite instead of skipping it.
+const YARD_REQUIRED = process.env.CI === "true";
+describe.skipIf(!YARD_INSTALLED && !YARD_REQUIRED)("scanYardDocs with yard installed (requires yard gem)", () => {
   it("returns docstring summaries for documented classes and an empty summary for undocumented ones", async () => {
     const objects = objectsOf(await scanYardDocs(FIXTURE, await scratchDir("rfe-yard-state-")));
     const byPath = new Map(objects.map((obj) => [obj.path, obj]));

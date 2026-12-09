@@ -12,6 +12,11 @@ export interface YardOptions {
   stateRoot: string;
 }
 
+/** Cache variant for graphs enriched under these options; a graph is served only for the variant it was built with. */
+export function yardVariant(options: YardOptions): string {
+  return `yard=${options.mode}`;
+}
+
 function coverageRecord(status: "available" | "unavailable", reason?: string): CapabilityCoverage {
   return {
     provider: YARD_PROVIDER,

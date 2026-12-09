@@ -119,12 +119,12 @@ describe("graph cache versioning", () => {
       const graph: FeatureGraph = { repository: "/r", revision: "abc", query: "q", generatedAt: "2026-12-06T00:00:00.000Z", providers: [], nodes: [], edges: [] };
       const first = new CacheStore(dbPath);
       first.upsertRepo({ id: "r1", name: "r", path: "/r", branch: "main", revision: "abc", updatedAt: "2026-12-06T00:00:00.000Z" });
-      first.saveGraph("r1", graph);
-      expect(first.getGraph("r1", "q", "abc")).toBeDefined();
+      first.saveGraph("r1", graph, "yard=auto");
+      expect(first.getGraph("r1", "q", "abc", "yard=auto")).toBeDefined();
       first.close();
 
       const reopened = new CacheStore(dbPath);
-      expect(reopened.getGraph("r1", "q", "abc")).toBeDefined();
+      expect(reopened.getGraph("r1", "q", "abc", "yard=auto")).toBeDefined();
       reopened.close();
 
       const stale = new DatabaseSync(dbPath);
@@ -132,10 +132,27 @@ describe("graph cache versioning", () => {
       stale.close();
 
       const migrated = new CacheStore(dbPath);
-      expect(migrated.getGraph("r1", "q", "abc")).toBeUndefined();
+      expect(migrated.getGraph("r1", "q", "abc", "yard=auto")).toBeUndefined();
+      migrated.saveGraph("r1", graph, "yard=auto");
+      expect(migrated.getGraph("r1", "q", "abc", "yard=auto")).toBeDefined();
       expect(migrated.getRepo("r1")?.name).toBe("r");
       migrated.close();
     } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("never serves a graph built under one enrichment variant for another", async () => {
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-cache-variant-"));
+    const cache = new CacheStore(path.join(tmp, "cache.db"));
+    try {
+      const graph: FeatureGraph = { repository: "/r", revision: "abc", query: "q", generatedAt: "2026-12-09T00:00:00.000Z", providers: [], nodes: [], edges: [] };
+      cache.upsertRepo({ id: "r1", name: "r", path: "/r", branch: "main", revision: "abc", updatedAt: "2026-12-09T00:00:00.000Z" });
+      cache.saveGraph("r1", graph, "yard=auto");
+      expect(cache.getGraph("r1", "q", "abc", "yard=off")).toBeUndefined();
+      expect(cache.getGraph("r1", "q", "abc", "yard=auto")).toBeDefined();
+    } finally {
+      cache.close();
       await rm(tmp, { recursive: true, force: true });
     }
   });

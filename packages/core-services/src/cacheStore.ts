@@ -3,8 +3,8 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 
-/** Version of the normalized FeatureGraph output stored in the cache. */
-export const GRAPH_CACHE_VERSION = 7;
+/** Version of the normalized FeatureGraph output and of the graphs table layout. */
+export const GRAPH_CACHE_VERSION = 8;
 
 export interface RepoRecord {
   id: string;
@@ -15,7 +15,7 @@ export interface RepoRecord {
   updatedAt: string;
 }
 
-const SCHEMA_SQL = `
+const REPOSITORIES_SQL = `
   CREATE TABLE IF NOT EXISTS repositories (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -24,13 +24,21 @@ const SCHEMA_SQL = `
     revision TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+`;
+
+/**
+ * `variant` names the enrichment configuration a graph was built under (for example `yard=auto`). It is part
+ * of the key, so a graph built with one configuration is never served for another.
+ */
+const GRAPHS_SQL = `
   CREATE TABLE IF NOT EXISTS graphs (
     repo_id TEXT NOT NULL,
     query TEXT NOT NULL,
     revision TEXT NOT NULL,
+    variant TEXT NOT NULL,
     payload_json TEXT NOT NULL,
     created_at TEXT NOT NULL,
-    PRIMARY KEY (repo_id, query, revision)
+    PRIMARY KEY (repo_id, query, revision, variant)
   );
 `;
 
@@ -41,18 +49,20 @@ export class CacheStore {
   constructor(dbPath: string) {
     mkdirSync(path.dirname(dbPath), { recursive: true });
     this.db = new DatabaseSync(dbPath);
-    this.db.exec(SCHEMA_SQL);
+    this.db.exec(REPOSITORIES_SQL);
     this.migrateGraphVersion();
+    this.db.exec(GRAPHS_SQL);
   }
 
   /**
-   * Graphs are derived from the parser, so a cache written by an older parser is discarded. The
-   * repository registry is kept. Bump GRAPH_CACHE_VERSION whenever the normalized graph output changes.
+   * Graphs are derived from the parser, so a cache written by an older parser or table layout is discarded.
+   * The repository registry is kept. Bump GRAPH_CACHE_VERSION whenever the normalized graph output or the
+   * graphs table changes.
    */
   private migrateGraphVersion(): void {
     const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
     if (row.user_version === GRAPH_CACHE_VERSION) return;
-    this.db.exec("DELETE FROM graphs");
+    this.db.exec("DROP TABLE IF EXISTS graphs");
     this.db.exec(`PRAGMA user_version = ${GRAPH_CACHE_VERSION}`);
   }
 
@@ -99,23 +109,23 @@ export class CacheStore {
       .run(repo.id, repo.name, repo.path, repo.branch, repo.revision, repo.updatedAt);
   }
 
-  getGraph(repoId: string, query: string, revision: string): FeatureGraph | undefined {
+  getGraph(repoId: string, query: string, revision: string, variant: string): FeatureGraph | undefined {
     const row = this.db
-      .prepare("SELECT payload_json FROM graphs WHERE repo_id = ? AND query = ? AND revision = ?")
-      .get(repoId, query, revision) as { payload_json: string } | undefined;
+      .prepare("SELECT payload_json FROM graphs WHERE repo_id = ? AND query = ? AND revision = ? AND variant = ?")
+      .get(repoId, query, revision, variant) as { payload_json: string } | undefined;
     return row ? (JSON.parse(row.payload_json) as FeatureGraph) : undefined;
   }
 
-  saveGraph(repoId: string, graph: FeatureGraph): void {
+  saveGraph(repoId: string, graph: FeatureGraph, variant: string): void {
     this.db
       .prepare(
-        `INSERT INTO graphs (repo_id, query, revision, payload_json, created_at)
-         VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT(repo_id, query, revision) DO UPDATE SET
+        `INSERT INTO graphs (repo_id, query, revision, variant, payload_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(repo_id, query, revision, variant) DO UPDATE SET
            payload_json = excluded.payload_json,
            created_at = excluded.created_at`
       )
-      .run(repoId, graph.query, graph.revision, JSON.stringify(graph), new Date().toISOString());
+      .run(repoId, graph.query, graph.revision, variant, JSON.stringify(graph), new Date().toISOString());
   }
 
   invalidateRepo(repoId: string): void {

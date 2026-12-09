@@ -16,7 +16,7 @@ import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
-import { enrichGraphWithYard, type YardOptions } from "./yardDocs/enrich.js";
+import { enrichGraphWithYard, yardVariant, type YardOptions } from "./yardDocs/enrich.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
 
 const execFileAsync = promisify(execFile);
@@ -154,13 +154,14 @@ export class RepoService {
     refresh: boolean
   ): Promise<{ graph: FeatureGraph; cached: boolean }> {
     const query = rawQuery.trim() || "routes";
-    const hit = refresh ? undefined : this.cache.getGraph(repo.id, query, repo.revision);
+    const variant = yardVariant(this.yard);
+    const hit = refresh ? undefined : this.cache.getGraph(repo.id, query, repo.revision, variant);
     if (hit) return { graph: hit, cached: true };
     const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query });
     const enriched = await enrichGraphFromRubySource(repo.path, fetched);
     const documented = await enrichGraphWithYard(repo.path, enriched, this.yard);
     const graph: FeatureGraph = { ...documented, revision: repo.revision, query };
-    this.cache.saveGraph(repo.id, graph);
+    this.cache.saveGraph(repo.id, graph, variant);
     return { graph, cached: false };
   }
 
