@@ -21,4 +21,4 @@ jobs:
       node-versions: '["24"]'
       package-manager: pnpm
       pnpm-version: '12.21.0'
-      verify-command: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+      verify-command: gem install --user-install --no-document yard && export PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH" && yard --version && pnpm lint && pnpm typecheck && pnpm test && pnpm build
