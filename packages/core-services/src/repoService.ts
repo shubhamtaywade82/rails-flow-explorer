@@ -15,6 +15,8 @@ import type { CacheStore, RepoRecord } from "./cacheStore.js";
 import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
+import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
+import { enrichGraphWithYard, type YardOptions } from "./yardDocs/enrich.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
 
 const execFileAsync = promisify(execFile);
@@ -78,7 +80,8 @@ async function assertRailsRepo(repoPath: string): Promise<string> {
 export class RepoService {
   constructor(
     private readonly cache: CacheStore,
-    private readonly fetchGraph: GraphFetcher
+    private readonly fetchGraph: GraphFetcher,
+    private readonly yard: YardOptions = { mode: parseYardMode(process.env.RFE_YARD), stateRoot: defaultYardStateRoot() }
   ) {}
 
   async registerRepo(inputPath: string, customName?: string): Promise<RepoRecord> {
@@ -155,7 +158,8 @@ export class RepoService {
     if (hit) return { graph: hit, cached: true };
     const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query });
     const enriched = await enrichGraphFromRubySource(repo.path, fetched);
-    const graph: FeatureGraph = { ...enriched, revision: repo.revision, query };
+    const documented = await enrichGraphWithYard(repo.path, enriched, this.yard);
+    const graph: FeatureGraph = { ...documented, revision: repo.revision, query };
     this.cache.saveGraph(repo.id, graph);
     return { graph, cached: false };
   }
