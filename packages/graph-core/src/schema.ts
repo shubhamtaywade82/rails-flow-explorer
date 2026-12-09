@@ -134,6 +134,19 @@ function validateGraphIntegrity(graph: { nodes: GraphNode[]; edges: GraphEdge[] 
   }
 }
 
+/** Whether one provider capability answered for this query, and how many edges it withdrew from the feature. */
+export const CapabilityCoverageSchema = z.object({
+  provider: z.string().min(1),
+  capability: z.string().min(1),
+  status: z.enum(["available", "unavailable"]),
+  edges: z.number().int().nonnegative(),
+  withdrawnEdges: z.number().int().nonnegative(),
+  /** Fixed, coarse reason for an unavailable capability. Never raw tool output. */
+  reason: z.string().min(1).optional(),
+});
+
+export type CapabilityCoverage = z.infer<typeof CapabilityCoverageSchema>;
+
 export const FeatureGraphSchema = z.object({
   repository: z.string().min(1),
   revision: z.string().min(1),
@@ -144,6 +157,8 @@ export const FeatureGraphSchema = z.object({
   providers: z.array(z.string()),
   /** Provenance notices, such as "static analysis only" when the application could not boot. */
   notes: z.array(z.string()).optional(),
+  /** Per-capability availability for this query. Absent on graphs built without coverage reporting. */
+  coverage: z.array(CapabilityCoverageSchema).optional(),
 }).superRefine(validateGraphIntegrity);
 
 export type FeatureGraph = z.infer<typeof FeatureGraphSchema>;

@@ -211,6 +211,27 @@ describe("graph-core", () => {
     ).toThrow(/at least one evidence record/i);
   });
 
+  it("validates capability coverage and merges it across provider graphs", () => {
+    const base = makeSampleGraph();
+    const record = {
+      provider: "rails-ai-context",
+      capability: "rails_dependency_graph",
+      status: "available" as const,
+      edges: 2,
+      withdrawnEdges: 1,
+    };
+    expect(() => FeatureGraphSchema.parse({ ...base, coverage: [record] })).not.toThrow();
+    expect(() =>
+      FeatureGraphSchema.parse({ ...base, coverage: [{ ...record, status: "partial" }] })
+    ).toThrow();
+
+    const merged = mergeFeatureGraphs([
+      { ...base, coverage: [record] },
+      { ...base, coverage: [{ ...record, capability: "rails_get_job_pattern" }] },
+    ]);
+    expect(merged.coverage?.map((c) => c.capability)).toEqual(["rails_dependency_graph", "rails_get_job_pattern"]);
+  });
+
   it("slices graph by explorer mode", () => {
     const graph = makeSampleGraph();
     const dataFlow = sliceByMode(graph, "data_flow");
