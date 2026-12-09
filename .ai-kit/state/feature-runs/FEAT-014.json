@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FEAT-014",
+  "createdAt": "2026-12-09T06:00:02.916Z",
+  "updatedAt": "2026-12-09T06:06:54.034Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-09T06:00:59.492Z",
+          "evidence": "exit=1 classification=assertion — rec.id, dirty: false, sta… 160| ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/nemesis-workspace/ │ developer-integrations/rails-flow-explorer/packages/core-services",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-09T06:01:42.048Z",
+          "evidence": "exit=1 classification=assertion — nfig/routes.rb\"), \"# dirty edi… ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/nemesis-workspace/ │ developer-integrations/rails-flow-explorer/packages/core-services",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-09T06:02:41.226Z",
+          "evidence": "exit=0 classification=none — vices > analyzeChangedImpact > diffs against a base ref so committed work is covered, and rejects option-like refs 392ms Test Files 6 passed (6) Tests 52 passed (52) Start at 11:32:38 Duration 2.15s (transform 406ms, setup 0ms, collect 1.68s, tests 3.79s, environment 1ms, prepare 447ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-09T06:02:44.315Z",
+          "evidence": "exit=0 classification=none — vices > analyzeChangedImpact > diffs against a base ref so committed work is covered, and rejects option-like refs 377ms Test Files 6 passed (6) Tests 52 passed (52) Start at 11:32:41 Duration 2.19s (transform 477ms, setup 0ms, collect 1.65s, tests 3.79s, environment 1ms, prepare 479ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-09T06:03:45.953Z",
+          "evidence": "exit=1 classification=assertion — sitories[0]).toMatchObject({ id: … ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/nemesis-workspace/ │ developer-integrations/rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-09T06:05:29.291Z",
+          "evidence": "exit=1 classification=assertion — text\", status: \"reachable\", versi… ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/nemesis-workspace/ │ developer-integrations/rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-09T06:06:49.214Z",
+          "evidence": "exit=0 classification=none — -explorer/mcp-server > RFE-1: isolates parallel queries across two registered repositories 320ms Test Files 7 passed | 1 skipped (8) Tests 32 passed | 5 skipped (37) Start at 11:36:45 Duration 3.95s (transform 428ms, setup 0ms, collect 1.86s, tests 3.78s, environment 1ms, prepare 628ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-09T06:06:54.034Z",
+          "evidence": "exit=0 classification=none — -explorer/mcp-server > RFE-1: isolates parallel queries across two registered repositories 301ms Test Files 7 passed | 1 skipped (8) Tests 32 passed | 5 skipped (37) Start at 11:36:49 Duration 3.94s (transform 550ms, setup 0ms, collect 2.07s, tests 3.76s, environment 3ms, prepare 616ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

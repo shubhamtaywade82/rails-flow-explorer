@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { RepoService } from "@rails-flow-explorer/core-services";
-import { readRepositorySource } from "@rails-flow-explorer/core-services";
+import { isDirtyRevision, readRepositorySource } from "@rails-flow-explorer/core-services";
 import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
 import { z } from "zod";
 import { errorText } from "./doctor.js";
@@ -74,12 +74,33 @@ async function callerVerificationStatus(
   }
 }
 
+function revisionNotes(revision: string, notes: readonly string[] = []): string[] {
+  const out = [...notes];
+  if (isDirtyRevision(revision)) {
+    out.unshift(`Working tree has uncommitted changes (revision ${revision}); static analysis reflects current disk state.`);
+  }
+  return out;
+}
+
 /** Ready only when the cache answers and rails-ai-context actually runs, not merely when it is configured. */
 async function healthPayload(repoService: RepoService, health: HealthOptions) {
   let repositoryCount = 0;
   let cacheStatus: "ok" | "error" = "ok";
+  let repositories: Awaited<ReturnType<RepoService["inspectFreshness"]>> = [];
   try {
-    repositoryCount = repoService.listRepos().length;
+    const listed = repoService.listRepos();
+    repositoryCount = listed.length;
+    repositories = typeof repoService.inspectFreshness === "function"
+      ? await repoService.inspectFreshness()
+      : listed.map((r) => ({
+          id: r.id,
+          name: r.name,
+          branch: r.branch,
+          recordedRevision: r.revision,
+          currentRevision: r.revision,
+          dirty: isDirtyRevision(r.revision),
+          stale: false,
+        }));
   } catch {
     cacheStatus = "error";
   }
@@ -94,6 +115,11 @@ async function healthPayload(repoService: RepoService, health: HealthOptions) {
     cache: { status: cacheStatus, repositoryCount },
     provider: { name: "rails-ai-context", ...provider },
     caller_verification,
+    freshness: {
+      dirtyCount: repositories.filter((r) => r.dirty).length,
+      staleCount: repositories.filter((r) => r.stale).length,
+      repositories,
+    },
   };
 }
 
@@ -116,7 +142,17 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
     description: "List registered Rails repositories and their Git branch/revision state.",
     inputSchema: {},
     annotations: RO,
-  }, async () => envelopeResult({ repos: repoService.listRepos() }));
+  }, async () => {
+    const freshnessList = typeof repoService.inspectFreshness === "function"
+      ? await repoService.inspectFreshness()
+      : [];
+    const freshById = new Map(freshnessList.map((r) => [r.id, r]));
+    const repos = repoService.listRepos().map((r) => {
+      const f = freshById.get(r.id);
+      return { ...r, revision: f?.currentRevision ?? r.revision, dirty: f?.dirty ?? isDirtyRevision(r.revision), stale: f?.stale ?? false };
+    });
+    return envelopeResult({ repos });
+  });
 
   server.registerTool("rfe_search_feature", {
     description: "Find relevant Rails entrypoints and matching symbols for a feature query.",
@@ -132,7 +168,7 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
         revision: explored.graph.revision,
         providers: explored.graph.providers,
         truncated: scored.length > matches.length,
-        unverifiedNotes: explored.graph.notes ?? [],
+        unverifiedNotes: revisionNotes(explored.graph.revision, explored.graph.notes),
       });
     } catch (err) {
       return errorResult(err);
@@ -163,7 +199,7 @@ function registerFeatureGraphTool(server: McpServer, repoService: RepoService, u
         revision: res.graph.revision,
         providers: res.graph.providers,
         truncated: bounded.truncated,
-        unverifiedNotes: res.graph.notes ?? [],
+        unverifiedNotes: revisionNotes(res.graph.revision, res.graph.notes),
       });
     } catch (err) {
       return errorResult(err);
@@ -189,6 +225,7 @@ function registerSymbolTool(server: McpServer, repoService: RepoService): void {
         revision: graph.revision,
         providers: graph.providers,
         truncated: capped.truncated,
+        unverifiedNotes: revisionNotes(graph.revision, graph.notes),
       });
     } catch (err) {
       return errorResult(err);
@@ -256,6 +293,7 @@ function registerImpactTool(server: McpServer, repoService: RepoService): void {
         revision: res.graph.revision,
         providers: res.graph.providers,
         truncated: capped.truncated,
+        unverifiedNotes: revisionNotes(res.graph.revision, res.graph.notes),
       });
     } catch (err) {
       return errorResult(err);

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-014",
+  "title": "Repository freshness and dirty-checkout provenance contract (RFE-001, RFE-002)",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Add inspectFreshness to RepoService and test stale/dirty detection",
+      "description": "Implement inspectFreshness() on RepoService comparing stored repo revisions with live git HEAD/dirty snapshots and verify with unit tests.",
+      "acceptanceCriteria": ["ACC-001", "ACC-004"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core-services/src/repoService.ts",
+        "packages/core-services/test/runtime.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Surface freshness in rfe_health and dirty-tree notes across MCP tools",
+      "description": "Expose freshness summary in healthPayload, dirty flag in rfe_list_repositories, and shared dirty-checkout unverifiedNotes helper in tools.ts with MCP tests.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003", "ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "MCP server consumes RepoService.inspectFreshness()"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

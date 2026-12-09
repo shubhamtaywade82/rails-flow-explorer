@@ -367,4 +367,39 @@ describe("@rails-flow-explorer/mcp-server", () => {
 
     await Promise.all([client.close(), mcpServer.close()]);
   });
+
+  it("RFE-001/002: surfaces repository freshness in rfe_health, dirty flag in list, and dirty unverifiedNotes", async () => {
+    const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
+    const reg = await repoService.registerRepo(repoDir, "shop");
+    await writeFile(path.join(repoDir, "config/routes.rb"), "# dirty modification\n");
+
+    const mcpServer = createRfeMcpServer({
+      repoService,
+      probeRailsAiContext: async () => "rails-ai-context 5.39.1",
+      probePrism: async () => "2.1.0",
+    });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "freshness-client", version: "0.1.0" });
+    await Promise.all([mcpServer.connect(serverTransport), client.connect(clientTransport)]);
+
+    const health = parseJsonResult<
+      Envelope<{ freshness: { dirtyCount: number; staleCount: number; repositories: Array<{ id: string; dirty: boolean; stale: boolean }> } }>
+    >((await client.callTool({ name: "rfe_health", arguments: {} })) as never);
+    expect(health.data.freshness.dirtyCount).toBe(1);
+    expect(health.data.freshness.staleCount).toBe(1);
+    expect(health.data.freshness.repositories[0]).toMatchObject({ id: reg.id, dirty: true, stale: true });
+
+    const search = parseJsonResult<Envelope<Record<string, unknown>>>(
+      (await client.callTool({ name: "rfe_search_feature", arguments: { repoId: reg.id, query: "service" } })) as never,
+    );
+    expect(search.revision).toContain("+dirty.");
+    expect(search.unverifiedNotes.join("\n")).toContain("dirty");
+
+    const listed = parseJsonResult<Envelope<{ repos: Array<{ dirty?: boolean }> }>>(
+      (await client.callTool({ name: "rfe_list_repositories", arguments: {} })) as never,
+    );
+    expect(listed.data.repos[0]!.dirty).toBe(true);
+
+    await Promise.all([client.close(), mcpServer.close()]);
+  });
 });
