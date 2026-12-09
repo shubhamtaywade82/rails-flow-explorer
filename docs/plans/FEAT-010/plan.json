@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-010",
+  "title": "S0 Correctness: Complete Source Locations",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Resolve route evidence lines in config/routes.rb",
+      "description": "Set startLine on route evidence when exactly one line in config/routes.rb declares the route's verb and path. Leave it unset on zero or multiple matches.",
+      "acceptanceCriteria": ["ACC-002"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/mcp-adapters/src/railsAiContext/parser.ts",
+        "packages/mcp-adapters/src/railsAiContext/sourceLines.ts",
+        "packages/mcp-adapters/test/parser.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-adapters", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Resolve owner, controller, model and job evidence lines",
+      "description": "Set startLine on rails_metadata evidence whose owning symbol is declared in its file. Use the same single-match rule as TASK-001.",
+      "acceptanceCriteria": ["ACC-003"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-adapters/src/railsAiContext/parser.ts",
+        "packages/mcp-adapters/src/railsAiContext/traceParser.ts",
+        "packages/mcp-adapters/src/railsAiContext/sourceLines.ts",
+        "packages/mcp-adapters/test/parser.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-adapters", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Report unlocated evidence and bump the graph cache version",
+      "description": "Record how many evidence records carry a line and how many are unlocated. Choose the location (coverage record or graph metadata) and document it in docs/graph-schema.md. Bump GRAPH_CACHE_VERSION because the graph output changes.",
+      "acceptanceCriteria": ["ACC-003", "ACC-005"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/graph-core/src/schema.ts",
+        "packages/graph-core/src/traversal.ts",
+        "packages/core-services/src/cacheStore.ts",
+        "packages/core-services/test/core-services.test.ts",
+        "docs/graph-schema.md"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "Split traversal.ts under the 300-line limit",
+      "description": "Split packages/graph-core/src/traversal.ts into modules of at most 300 lines with no behaviour change. The two S0 tests must pass unchanged.",
+      "acceptanceCriteria": ["ACC-001", "ACC-004"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/graph-core/src/traversal.ts",
+        "packages/graph-core/src/index.ts",
+        "packages/graph-core/test/graph-core.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/graph-core", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ]
+}
