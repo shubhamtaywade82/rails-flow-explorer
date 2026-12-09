@@ -10,3 +10,6 @@ Every `GraphEdge` carries a `confidence` classification so static guesses are ne
 
 ## Evidence Citations
 Each node and edge carries `GraphEvidence[]` entries (`provider`, `kind`, optional `file`/`startLine`/`endLine`, and `description`) so the inspector drawer always shows why a relationship exists. An edge with an empty `evidence` array fails schema validation.
+
+## Capability Coverage
+`coverage` lists, for each provider capability queried, whether it answered (`available` or `unavailable`), how many edges it contributed, and how many it withdrew because they fell outside the feature (`withdrawnEdges`). An `unavailable` entry carries a fixed reason, never raw tool output.

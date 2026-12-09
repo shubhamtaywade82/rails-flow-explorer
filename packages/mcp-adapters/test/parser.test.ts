@@ -231,6 +231,26 @@ describe("rails-ai-context parsers", () => {
     ).toBe(true);
   });
 
+  it("counts dependency edges withdrawn because they fall outside the feature", async () => {
+    const withUnrelatedEdge = SAMPLE_DEPENDENCY_GRAPH.replace(
+      "graph LR\n",
+      "graph LR\n  Audit::Log -->|belongs_to| Audit::Actor\n"
+    );
+    const caller: McpCaller = {
+      async callTool(name) {
+        if (name === "rails_analyze_feature") return SAMPLE_ANALYZE_FEATURE;
+        if (name === "rails_dependency_graph") return withUnrelatedEdge;
+        throw new Error(`${name} unavailable`);
+      },
+      async listTools() { return []; },
+      async close() {},
+    };
+    const graph = await exploreRailsFeature({ ...CTX, caller });
+    const deps = graph.coverage?.find((c) => c.capability === "rails_dependency_graph");
+    expect(deps).toMatchObject({ provider: "rails-ai-context", status: "available", withdrawnEdges: 1 });
+    expect(graph.edges.some((e) => e.source.includes("Audit::Log") || e.target.includes("Audit::Log"))).toBe(false);
+  });
+
   it("tolerates optional secondary MCP tool failure while rejecting failed required feature analysis", async () => {
     const partialCaller: McpCaller = {
       async callTool(name) {
@@ -243,6 +263,14 @@ describe("rails-ai-context parsers", () => {
     const partial = await exploreRailsFeature({ ...CTX, caller: partialCaller });
     expect(() => FeatureGraphSchema.parse(partial)).not.toThrow();
     expect(partial.nodes.length).toBeGreaterThan(0);
+    expect(partial.coverage?.map((c) => [c.capability, c.status])).toEqual([
+      ["rails_analyze_feature", "available"],
+      ["rails_dependency_graph", "unavailable"],
+      ["rails_get_job_pattern", "unavailable"],
+      ["rails_search_code", "unavailable"],
+    ]);
+    expect(partial.coverage?.every((c) => c.reason === undefined || c.reason === "tool call failed")).toBe(true);
+    expect(JSON.stringify(partial)).not.toContain("Secondary tool");
 
     const brokenPrimary: McpCaller = {
       async callTool() { throw new Error("Primary tool error"); },

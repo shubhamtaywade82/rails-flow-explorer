@@ -1,5 +1,6 @@
 import {
   mergeFeatureGraphs,
+  type CapabilityCoverage,
   type EdgeKind,
   type FeatureGraph,
   type GraphEdge,
@@ -141,11 +142,24 @@ function enrichNodeSpans(graph: FeatureGraph, idx: ScanIndexes): GraphNode[] {
   return updated;
 }
 
+const PRISM_CAPABILITY = "constant_references";
+const SCAN_DID_NOT_COMPLETE = "constant scan did not complete";
+
+/** Record one Prism capability outcome on the graph. Nodes and edges are left as they are. */
+function withCoverage(graph: FeatureGraph, record: CapabilityCoverage): FeatureGraph {
+  return { ...graph, coverage: [...(graph.coverage ?? []), record] };
+}
+
 /** Enrich a FeatureGraph with Prism-verified Ruby includes, callers, dependencies, tests, and line spans. */
 export async function enrichGraphFromRubySource(repoPath: string, graph: FeatureGraph): Promise<FeatureGraph> {
   if (graph.nodes.length === 0) return graph;
   const scan = await scanConstantReferences(repoPath, []);
-  if (scan.status !== "ok" || !scan.definitions) return graph;
+  if (scan.status !== "ok" || !scan.definitions) {
+    return withCoverage(graph, {
+      provider: PRISM_PROVIDER, capability: PRISM_CAPABILITY, status: "unavailable",
+      edges: 0, withdrawnEdges: 0, reason: SCAN_DID_NOT_COMPLETE,
+    });
+  }
   const idx = buildIndexes(graph, scan.definitions);
   const addedNodes = new Map<string, GraphNode>();
   const edges: GraphEdge[] = [];
@@ -154,12 +168,16 @@ export async function enrichGraphFromRubySource(repoPath: string, graph: Feature
     collectOutgoing(ref, idx, addedNodes, edges);
   }
   const spanNodes = enrichNodeSpans(graph, idx);
-  if (edges.length === 0 && addedNodes.size === 0 && spanNodes.length === 0) return graph;
+  const record: CapabilityCoverage = {
+    provider: PRISM_PROVIDER, capability: PRISM_CAPABILITY, status: "available", edges: edges.length, withdrawnEdges: 0,
+  };
+  if (edges.length === 0 && addedNodes.size === 0 && spanNodes.length === 0) return withCoverage(graph, record);
   const patch: FeatureGraph = {
     ...graph,
     providers: [PRISM_PROVIDER],
     nodes: [...spanNodes, ...addedNodes.values()],
     edges,
+    coverage: [record],
   };
   return mergeFeatureGraphs([graph, patch]);
 }

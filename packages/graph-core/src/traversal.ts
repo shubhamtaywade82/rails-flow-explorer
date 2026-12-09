@@ -298,6 +298,7 @@ export function mergeFeatureGraphs(graphs: FeatureGraph[]): FeatureGraph {
     providers,
     nodes: mergeNodes(graphs),
     edges: mergeEdges(graphs),
+    coverage: graphs.flatMap((g) => g.coverage ?? []),
   };
 }
 
