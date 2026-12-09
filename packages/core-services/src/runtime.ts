@@ -26,3 +26,21 @@ export function parseTimeoutMs(raw: string | undefined): number {
   }
   return value;
 }
+
+export type YardMode = "auto" | "off";
+
+/** Parse RFE_YARD: `auto` (the default) runs YARD when it is installed; `off` skips it. */
+export function parseYardMode(raw: string | undefined): YardMode {
+  const value = raw?.trim().toLowerCase() ?? "";
+  if (value === "" || value === "auto") return "auto";
+  if (value === "off") return "off";
+  throw new Error(`RFE_YARD must be "auto" or "off", got "${raw}"`);
+}
+
+/**
+ * Scratch root for YARD registries. Each scan creates its own directory under it and removes it afterwards,
+ * so no registry outlives its scan and no `.yardoc` is written into the analysed repository.
+ */
+export function defaultYardStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
+  return path.join(path.dirname(defaultDbPath(env, home)), "yard");
+}

@@ -4,7 +4,16 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
-import { CacheStore, DEFAULT_MCP_TIMEOUT_MS, RepoService, RepoValidationError, defaultDbPath, parseTimeoutMs } from "../src/index.js";
+import {
+  CacheStore,
+  DEFAULT_MCP_TIMEOUT_MS,
+  RepoService,
+  RepoValidationError,
+  defaultDbPath,
+  defaultYardStateRoot,
+  parseTimeoutMs,
+  parseYardMode,
+} from "../src/index.js";
 
 describe("runtime defaults", () => {
   it("places the cache under XDG_CACHE_HOME, or under the home cache directory", () => {
@@ -20,6 +29,21 @@ describe("runtime defaults", () => {
     for (const bad of ["abc", "1.5", "999", "600001", "-1"]) {
       expect(() => parseTimeoutMs(bad), bad).toThrow(/RFE_MCP_TIMEOUT_MS must be an integer/);
     }
+  });
+
+  it("parses RFE_YARD as auto by default, off on request, and rejects any other value", () => {
+    expect(parseYardMode(undefined)).toBe("auto");
+    expect(parseYardMode("  ")).toBe("auto");
+    expect(parseYardMode("auto")).toBe("auto");
+    expect(parseYardMode(" OFF ")).toBe("off");
+    for (const bad of ["on", "0", "true", "docs"]) {
+      expect(() => parseYardMode(bad), bad).toThrow(/RFE_YARD must be "auto" or "off"/);
+    }
+  });
+
+  it("keeps YARD scratch registries under the cache directory, never under the working directory", () => {
+    expect(defaultYardStateRoot({ XDG_CACHE_HOME: "/xdg" }, "/home/u")).toBe(path.join("/xdg", "rails-flow-explorer", "yard"));
+    expect(defaultYardStateRoot({}, "/home/u")).toBe(path.join("/home/u", ".cache", "rails-flow-explorer", "yard"));
   });
 });
 

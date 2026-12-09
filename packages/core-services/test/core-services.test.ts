@@ -68,7 +68,7 @@ describe("@rails-flow-explorer/core-services", () => {
   });
 
   it("enriches unlinked concerns with Prism includes, callers, outgoing dependencies, and tests", async () => {
-    expect(GRAPH_CACHE_VERSION).toBe(6);
+    expect(GRAPH_CACHE_VERSION).toBe(7);
     const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-enrich-"));
     const repoDir = path.join(tmp, "rails-app");
     const cache = new CacheStore(path.join(tmp, "cache.db"));

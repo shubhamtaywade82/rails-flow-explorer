@@ -38,6 +38,7 @@ export const EVIDENCE_KINDS = [
   "source_reference",
   "rails_metadata",
   "static_analysis",
+  "yard_doc",
   "runtime_observation",
 ] as const;
 
