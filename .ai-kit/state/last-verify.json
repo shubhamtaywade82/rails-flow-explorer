@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "runId": "run-1796748891760",
+  "runId": "run-1796749377581",
   "status": "passed",
   "checks": [
     {
@@ -10,9 +10,9 @@
         "pnpm",
         "test"
       ],
-      "durationMs": 17037,
+      "durationMs": 17239,
       "evidence": [
-        " apps/server > refreshes Git revision and dirty working-tree fingerprint on reindex and new commits  522ms\napps/server test:    ✓ apps/server > computes changed-file impact and exports shared core-services cleanly  353ms\npackages/mcp-server test:  ✓ test/mcp-server.test.ts (8 tests) 3554ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds  1185ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > returns compact JSON without duplicating per-item evidence at the top level  641ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation  574ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > RFE-1: isolates parallel queries across two registered repositories  320ms\npackages/mcp-server test: \npackages/mcp-server test:  Test Files  7 passed | 1 skipped (8)\npackages/mcp-server test:       Tests  31 passed | 5 skipped (36)\npackages/mcp-server test:    Start at  22:24:22\npackages/mcp-server test:    Duration  4.55s (transform 731ms, setup 0ms, collect 2.81s, tests 4.33s, environment 2ms, prepare 910ms)\npackages/mcp-server test: \npackages/mcp-server test: Done\napps/server test:  ✓ test/e2e-sentinel-vault.test.ts (1 test) 5387ms\napps/server test:    ✓ E2E: sentinel-vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices  5386ms\napps/server test: \napps/server test:  Test Files  2 passed (2)\napps/server test:       Tests  8 passed (8)\napps/server test:    Start at  22:24:22\napps/server test:    Duration  6.48s (transform 352ms, setup 0ms, collect 1.31s, tests 7.13s, environment 0ms, prepare 375ms)\napps/server test: \napps/server test: Done\n\n$ pnpm build:packages && pnpm -r test\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
+        "test:    ✓ apps/server > computes changed-file impact and exports shared core-services cleanly  422ms\npackages/mcp-server test:  ✓ test/mcp-server.test.ts (8 tests) 3587ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds  1132ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > returns compact JSON without duplicating per-item evidence at the top level  661ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > finds a path without a prior graph exploration  309ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation  539ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > RFE-1: isolates parallel queries across two registered repositories  331ms\npackages/mcp-server test: \npackages/mcp-server test:  Test Files  7 passed | 1 skipped (8)\npackages/mcp-server test:       Tests  31 passed | 5 skipped (36)\npackages/mcp-server test:    Start at  22:32:27\npackages/mcp-server test:    Duration  4.59s (transform 575ms, setup 0ms, collect 2.68s, tests 4.33s, environment 1ms, prepare 962ms)\npackages/mcp-server test: \npackages/mcp-server test: Done\napps/server test:  ✓ test/e2e-sentinel-vault.test.ts (1 test) 5512ms\napps/server test:    ✓ E2E: sentinel-vault via live rails-ai-context MCP > indexes secret feature from sentinel-vault and serves verified source slices  5510ms\napps/server test: \napps/server test:  Test Files  2 passed (2)\napps/server test:       Tests  9 passed (9)\napps/server test:    Start at  22:32:27\napps/server test:    Duration  6.71s (transform 379ms, setup 0ms, collect 1.55s, tests 7.30s, environment 0ms, prepare 256ms)\napps/server test: \napps/server test: Done\n\n$ pnpm build:packages && pnpm -r test\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
       ]
     },
     {
@@ -22,7 +22,7 @@
         "pnpm",
         "lint"
       ],
-      "durationMs": 1994,
+      "durationMs": 1990,
       "evidence": [
         "/home/nemesis/projects/nemesis-workspace/developer-integrations/rails-flow-explorer/packages/mcp-server/src/tools.ts\n  325:1  warning  File has too many lines (316). Maximum allowed is 300  max-lines\n\n✖ 1 problem (0 errors, 1 warning)\n\n\n$ eslint ."
       ]
@@ -34,7 +34,7 @@
         "pnpm",
         "typecheck"
       ],
-      "durationMs": 12837,
+      "durationMs": 10825,
       "evidence": [
         "packages/graph-core typecheck$ tsc --noEmit -p tsconfig.json\npackages/graph-core typecheck: Done\napps/web typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck: Done\npackages/core-services typecheck$ tsc --noEmit -p tsconfig.json\napps/web typecheck: Done\npackages/core-services typecheck: Done\napps/server typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-server typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-server typecheck: Done\napps/server typecheck: Done\n\n$ pnpm build:packages && pnpm -r typecheck\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
       ]
@@ -46,9 +46,9 @@
         "pnpm",
         "build"
       ],
-      "durationMs": 7962,
+      "durationMs": 10844,
       "evidence": [
-        " 15.00 kB\napps/web build: dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2       15.04 kB\napps/web build: dist/assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2          15.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2      15.98 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-700-normal-aMgXseD4.woff2      16.19 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2      16.45 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2      16.46 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff           22.10 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bth3BMcD.woff           22.28 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2          22.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bxkt5Cjx.woff2          22.83 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff           23.88 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff           23.92 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2          24.18 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2          24.25 kB\napps/web build: dist/assets/index-Pj3tEvjL.css                                     52.40 kB │ gzip:   8.58 kB\napps/web build: dist/assets/index-DFuxZmX9.js                                     588.18 kB │ gzip: 179.89 kB\napps/web build: \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 3.67s\napps/web build: Done\n\n$ pnpm -r build"
+        " 15.00 kB\napps/web build: dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2       15.04 kB\napps/web build: dist/assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2          15.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2      15.98 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-700-normal-aMgXseD4.woff2      16.19 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2      16.45 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2      16.46 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff           22.10 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bth3BMcD.woff           22.28 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2          22.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bxkt5Cjx.woff2          22.83 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff           23.88 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff           23.92 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2          24.18 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2          24.25 kB\napps/web build: dist/assets/index-Pj3tEvjL.css                                     52.40 kB │ gzip:   8.58 kB\napps/web build: dist/assets/index-DCbPjP26.js                                     588.23 kB │ gzip: 179.92 kB\napps/web build: \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 3.59s\napps/web build: Done\n\n$ pnpm -r build"
       ]
     },
     {
