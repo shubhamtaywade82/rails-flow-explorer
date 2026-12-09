@@ -136,10 +136,10 @@ describe("graph cache versioning", () => {
       const timeoutRow = writerA.pragma("busy_timeout") as { timeout?: number } | undefined;
       expect(timeoutRow?.timeout).toBe(5000);
       await Promise.all([
-        Promise.resolve().then(() => writerA.saveGraph("r1", { ...graph, query: "q-a" })),
-        Promise.resolve().then(() => writerB.saveGraph("r1", { ...graph, query: "q-b" })),
+        Promise.resolve().then(() => writerA.saveGraph("r1", { ...graph, query: "q-a" }, "yard=auto")),
+        Promise.resolve().then(() => writerB.saveGraph("r1", { ...graph, query: "q-b" }, "yard=auto")),
       ]);
-      expect(writerA.getGraph("r1", "q-b", "abc")).toBeDefined();
+      expect(writerA.getGraph("r1", "q-b", "abc", "yard=auto")).toBeDefined();
       writerA.close();
       writerB.close();
 
