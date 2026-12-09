@@ -27,6 +27,20 @@ export type GraphFetcher = (params: {
   query: string;
 }) => Promise<FeatureGraph>;
 
+export function isDirtyRevision(revision: string): boolean {
+  return revision.includes("+dirty.");
+}
+
+export interface RepoFreshnessReport {
+  id: string;
+  name: string;
+  branch: string;
+  recordedRevision: string;
+  currentRevision: string;
+  dirty: boolean;
+  stale: boolean;
+}
+
 export class RepoValidationError extends Error {
   constructor(message: string) {
     super(message);
@@ -120,6 +134,25 @@ export class RepoService {
 
   getRepo(repoId: string): RepoRecord | undefined {
     return this.cache.getRepo(repoId);
+  }
+
+  async inspectFreshness(): Promise<RepoFreshnessReport[]> {
+    const repos = this.cache.listRepos();
+    return Promise.all(
+      repos.map(async (repo) => {
+        const snapshot = await readGitSnapshot(repo.path);
+        const currentRevision = snapshot.revision;
+        return {
+          id: repo.id,
+          name: repo.name,
+          branch: snapshot.branch,
+          recordedRevision: repo.revision,
+          currentRevision,
+          dirty: isDirtyRevision(currentRevision),
+          stale: repo.revision !== currentRevision,
+        };
+      }),
+    );
   }
 
   async exploreGraph(options: {
