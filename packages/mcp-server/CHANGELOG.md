@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.3.0...v0.4.0) (2026-12-09)
+
+
+### Features
+
+* **core-services:** add optional YARD docstring evidence (RFE_YARD) ([#23](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/23)) ([f018781](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/f0187816b2d9068bf0bae89405d88bb6d701c3ab))
+* **core,mcp:** expose repository freshness in rfe_health and dirty-tree provenance notes (FEAT-014) ([#27](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/27)) ([07efe2c](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/07efe2c36736e08c53adf450e046276240dcee9b))
+
+
+### Bug Fixes
+
+* **release,core,mcp:** repair release-please/publish workflows, enable SQLite WAL, and add caller_verification health ([#26](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/26)) ([ce46367](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/ce46367df37e4af47f5e0ed90cc2aa2084c67c28))
+
 ## [0.3.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.2.0...v0.3.0) (2026-12-08)
 
 
