@@ -127,6 +127,22 @@ describe("graph cache versioning", () => {
       expect(reopened.getGraph("r1", "q", "abc", "yard=auto")).toBeDefined();
       reopened.close();
 
+      const pragmaCheck = new DatabaseSync(dbPath);
+      expect((pragmaCheck.prepare("PRAGMA journal_mode").get() as { journal_mode: string }).journal_mode).toBe("wal");
+      pragmaCheck.close();
+
+      const writerA = new CacheStore(dbPath);
+      const writerB = new CacheStore(dbPath);
+      const timeoutRow = writerA.pragma("busy_timeout") as { timeout?: number } | undefined;
+      expect(timeoutRow?.timeout).toBe(5000);
+      await Promise.all([
+        Promise.resolve().then(() => writerA.saveGraph("r1", { ...graph, query: "q-a" }, "yard=auto")),
+        Promise.resolve().then(() => writerB.saveGraph("r1", { ...graph, query: "q-b" }, "yard=auto")),
+      ]);
+      expect(writerA.getGraph("r1", "q-b", "abc", "yard=auto")).toBeDefined();
+      writerA.close();
+      writerB.close();
+
       const stale = new DatabaseSync(dbPath);
       stale.exec("PRAGMA user_version = 1");
       stale.close();

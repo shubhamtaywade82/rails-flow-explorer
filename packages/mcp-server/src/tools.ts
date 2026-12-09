@@ -47,6 +47,8 @@ function capabilityManifest() {
 export interface HealthOptions {
   /** Runs `rails-ai-context version`; rejects when the executable cannot run. */
   readonly probeRailsAiContext: () => Promise<string>;
+  /** Runs `ruby -rprism`; rejects when Prism is unavailable for caller verification. */
+  readonly probePrism?: () => Promise<string>;
 }
 
 async function railsAiContextStatus(
@@ -59,6 +61,19 @@ async function railsAiContextStatus(
   }
 }
 
+async function callerVerificationStatus(
+  health: HealthOptions,
+): Promise<{ status: "available"; version: string } | { status: "unavailable"; reason: string }> {
+  if (!health.probePrism) {
+    return { status: "unavailable", reason: "Prism probe not configured" };
+  }
+  try {
+    return { status: "available", version: (await health.probePrism()).trim() };
+  } catch (err) {
+    return { status: "unavailable", reason: errorText(err) };
+  }
+}
+
 /** Ready only when the cache answers and rails-ai-context actually runs, not merely when it is configured. */
 async function healthPayload(repoService: RepoService, health: HealthOptions) {
   let repositoryCount = 0;
@@ -68,13 +83,17 @@ async function healthPayload(repoService: RepoService, health: HealthOptions) {
   } catch {
     cacheStatus = "error";
   }
-  const provider = await railsAiContextStatus(health);
+  const [provider, caller_verification] = await Promise.all([
+    railsAiContextStatus(health),
+    callerVerificationStatus(health),
+  ]);
   const ready = cacheStatus === "ok" && provider.status === "reachable";
   return {
     status: ready ? "ok" : "degraded",
     server: { name: "rails-flow-explorer", version: RFE_MCP_VERSION },
     cache: { status: cacheStatus, repositoryCount },
     provider: { name: "rails-ai-context", ...provider },
+    caller_verification,
   };
 }
 
