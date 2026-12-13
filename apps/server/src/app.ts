@@ -53,8 +53,8 @@ function registerSecurityGuard(app: FastifyInstance, allowed: Set<string>, token
 
 // Parsed once at import, so an invalid RFE_MCP_TIMEOUT_MS stops the server at startup.
 const mcpTimeoutMs = parseTimeoutMs(process.env.RFE_MCP_TIMEOUT_MS);
-const defaultFetcher: GraphFetcher = ({ repository, revision, query }): Promise<FeatureGraph> =>
-  exploreRailsFeature({ repository, revision, query, timeoutMs: mcpTimeoutMs });
+const defaultFetcher: GraphFetcher = ({ repository, revision, query, readSource }): Promise<FeatureGraph> =>
+  exploreRailsFeature({ repository, revision, query, readSource, timeoutMs: mcpTimeoutMs });
 
 /** Build the Fastify application instance with strict local CORS and session token checks. */
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {

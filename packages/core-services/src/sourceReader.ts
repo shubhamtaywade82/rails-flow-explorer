@@ -72,13 +72,13 @@ async function readValidatedText(fileReal: string, safeRelative: string): Promis
   return buffer.toString("utf8");
 }
 
-/** Read a repository-contained source file slice while blocking secret files, binaries, and oversized files. */
-export async function readRepositorySource(
-  repoRoot: string,
-  relativePath: string,
-  startLine?: number,
-  endLine?: number
-): Promise<SourceSlice> {
+interface ResolvedRepositoryFile {
+  fileReal: string;
+  safeRelative: string;
+}
+
+/** Resolve a Rails-relative path to a real file inside the repository, refusing escapes and blocked files. */
+async function resolveRepositoryFile(repoRoot: string, relativePath: string): Promise<ResolvedRepositoryFile> {
   const safeRelative = assertSafeRelativePath(relativePath);
   const rootReal = await realpath(repoRoot);
   let fileReal: string;
@@ -96,7 +96,33 @@ export async function readRepositorySource(
   if (isSensitive(resolvedRelative)) {
     throw new SourceAccessError(`Blocked sensitive file: ${safeRelative}`, 403);
   }
+  return { fileReal, safeRelative };
+}
 
+/** Read a whole repository-contained text file. Refuses secret files, binaries, and files over 512KB. */
+export async function readRepositoryText(repoRoot: string, relativePath: string): Promise<string> {
+  const { fileReal, safeRelative } = await resolveRepositoryFile(repoRoot, relativePath);
+  return readValidatedText(fileReal, safeRelative);
+}
+
+/** As readRepositoryText, but null when the file is missing or refused. Any other error still propagates. */
+export async function tryReadRepositoryText(repoRoot: string, relativePath: string): Promise<string | null> {
+  try {
+    return await readRepositoryText(repoRoot, relativePath);
+  } catch (err) {
+    if (err instanceof SourceAccessError) return null;
+    throw err;
+  }
+}
+
+/** Read a repository-contained source file slice while blocking secret files, binaries, and oversized files. */
+export async function readRepositorySource(
+  repoRoot: string,
+  relativePath: string,
+  startLine?: number,
+  endLine?: number
+): Promise<SourceSlice> {
+  const { fileReal, safeRelative } = await resolveRepositoryFile(repoRoot, relativePath);
   const raw = await readValidatedText(fileReal, safeRelative);
   const allLines = raw.split(/\r?\n/);
   const from = Math.max(1, startLine ?? 1);

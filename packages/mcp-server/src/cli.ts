@@ -28,8 +28,8 @@ async function main(): Promise<void> {
     console.error(`rfe-mcp: registering the working directory as a Rails repository: ${config.repo}`);
   }
   const cache = new CacheStore(config.dbPath);
-  const repoService = new RepoService(cache, ({ repository, revision, query }) =>
-    exploreRailsFeature({ repository, revision, query, timeoutMs: config.mcpTimeoutMs })
+  const repoService = new RepoService(cache, ({ repository, revision, query, readSource }) =>
+    exploreRailsFeature({ repository, revision, query, readSource, timeoutMs: config.mcpTimeoutMs })
   );
   if (config.repo) await repoService.registerRepo(config.repo);
   const server = createRfeMcpServer({ repoService, uiBaseUrl: config.uiBaseUrl });
