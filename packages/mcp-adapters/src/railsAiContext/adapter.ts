@@ -10,6 +10,7 @@ import {
   parseJobPatternOutput,
   parseTraceOutput,
 } from "./parser.js";
+import { locateSourceLines, type SourceReader } from "./sourceLines.js";
 
 export interface QueryOptions {
   repository: string;
@@ -18,6 +19,8 @@ export interface QueryOptions {
   caller?: McpCaller;
   /** Per connect and per tool call timeout in milliseconds; the adapter default when omitted. */
   timeoutMs?: number;
+  /** Reads repository files so evidence can carry a line. Without it, no evidence gets a line. */
+  readSource?: SourceReader;
 }
 
 interface QueryContext {
@@ -133,7 +136,8 @@ export async function exploreRailsFeature(options: QueryOptions): Promise<Featur
       caller.callTool("rails_get_job_pattern", { detail: "full" }),
       caller.callTool("rails_search_code", { pattern: options.query, match_type: "trace" }),
     ]);
-    return assembleFeature(featureMd, secondary, ctx);
+    const graph = assembleFeature(featureMd, secondary, ctx);
+    return options.readSource ? locateSourceLines(graph, options.readSource) : graph;
   } finally {
     if (ownCaller) await ownCaller.close();
   }

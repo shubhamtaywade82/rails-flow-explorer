@@ -8,14 +8,17 @@ import {
   findShortestPath,
   mergeFeatureGraphs,
   sliceByMode,
+  summarizeSourceLocations,
   type ExplorerMode,
   type FeatureGraph,
 } from "@rails-flow-explorer/graph-core";
+import type { SourceReader } from "@rails-flow-explorer/mcp-adapters";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
 import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
+import { tryReadRepositoryText } from "./sourceReader.js";
 import { enrichGraphWithYard, yardVariant, type YardOptions } from "./yardDocs/enrich.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
 
@@ -25,6 +28,8 @@ export type GraphFetcher = (params: {
   repository: string;
   revision: string;
   query: string;
+  /** Reads repository files for evidence line resolution; refused or missing files resolve to null. */
+  readSource: SourceReader;
 }) => Promise<FeatureGraph>;
 
 export function isDirtyRevision(revision: string): boolean {
@@ -190,10 +195,17 @@ export class RepoService {
     const variant = yardVariant(this.yard);
     const hit = refresh ? undefined : this.cache.getGraph(repo.id, query, repo.revision, variant);
     if (hit) return { graph: hit, cached: true };
-    const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query });
+    const readSource: SourceReader = (file) => tryReadRepositoryText(repo.path, file);
+    const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query, readSource });
     const enriched = await enrichGraphFromRubySource(repo.path, fetched);
     const documented = await enrichGraphWithYard(repo.path, enriched, this.yard);
-    const graph: FeatureGraph = { ...documented, revision: repo.revision, query };
+    // Summarised from the final graph, after every enrichment, so the counts describe what is cached and served.
+    const graph: FeatureGraph = {
+      ...documented,
+      revision: repo.revision,
+      query,
+      sourceLocations: summarizeSourceLocations(documented),
+    };
     this.cache.saveGraph(repo.id, graph, variant);
     return { graph, cached: false };
   }
