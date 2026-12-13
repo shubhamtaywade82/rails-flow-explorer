@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { GraphNode, SequenceStep } from "@rails-flow-explorer/graph-core";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { NODE_KIND_META } from "../layout/dagreLayout.js";
@@ -68,8 +68,11 @@ function ActorSummaryBar({ steps, nodeMap, onFocusNode }: {
 
 /** Interactive timeline of ordered execution interactions across Rails layers. */
 export function SequencePanel({ steps, nodes = [], onFocusNode }: SequencePanelProps) {
-  const [activeIdx, setActiveIdx] = useState(-1);
-  useEffect(() => { setActiveIdx(-1); }, [steps]);
+  // The cursor remembers which steps array it was set against: a new array (new graph payload)
+  // reads as -1 during render. No effect is involved, so a mount-time reset can never run after a click.
+  const [cursor, setCursor] = useState<{ steps: SequenceStep[]; idx: number }>({ steps, idx: -1 });
+  const activeIdx = cursor.steps === steps ? cursor.idx : -1;
+  const setActiveIdx = (idx: number) => setCursor({ steps, idx });
   if (steps.length === 0) return <div className="empty-state">No sequence steps found for the current query.</div>;
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const goToStep = (idx: number) => { const step = steps[idx]; if (!step) return; setActiveIdx(idx); onFocusNode(step.toNodeId); };
