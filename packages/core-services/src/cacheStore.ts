@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 
 /** Version of the normalized FeatureGraph output and of the graphs table layout. */
-export const GRAPH_CACHE_VERSION = 8;
+export const GRAPH_CACHE_VERSION = 9;
 
 export interface RepoRecord {
   id: string;

@@ -49,5 +49,5 @@ These two tests are acceptance evidence for this feature: they must pass unchang
 - Text matching can pick the wrong line when a route is declared twice. REQ-002 refuses ambiguous matches, so the cost is an unlocated record, not a wrong line.
 - Reporting unlocated counts changes the graph output shape, so the cache version must be bumped (`GRAPH_CACHE_VERSION`).
 
-## Open Decisions
-- Where the unlocated count lives: a coverage record, or graph metadata. Decide in TASK-003.
+## Decisions
+- **Unlocated count location (TASK-003, decided):** a graph-level `sourceLocations: { located, unlocated }` field on `FeatureGraph`, not a coverage record. Coverage describes whether a capability answered; the count spans every capability's evidence. The count covers `rails_metadata` records that cite a file and is taken from the final graph. Recorded in `docs/graph-schema.md`. `GRAPH_CACHE_VERSION` moved to 9.

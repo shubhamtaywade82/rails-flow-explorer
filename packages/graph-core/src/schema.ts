@@ -148,6 +148,17 @@ export const CapabilityCoverageSchema = z.object({
 
 export type CapabilityCoverage = z.infer<typeof CapabilityCoverageSchema>;
 
+/**
+ * How many rails_metadata evidence records that cite a file carry a line (`located`) and how many do not
+ * (`unlocated`). Records that cite no file are outside the count: they cannot be located by definition.
+ */
+export const SourceLocationSummarySchema = z.object({
+  located: z.number().int().nonnegative(),
+  unlocated: z.number().int().nonnegative(),
+});
+
+export type SourceLocationSummary = z.infer<typeof SourceLocationSummarySchema>;
+
 export const FeatureGraphSchema = z.object({
   repository: z.string().min(1),
   revision: z.string().min(1),
@@ -160,6 +171,8 @@ export const FeatureGraphSchema = z.object({
   notes: z.array(z.string()).optional(),
   /** Per-capability availability for this query. Absent on graphs built without coverage reporting. */
   coverage: z.array(CapabilityCoverageSchema).optional(),
+  /** Line coverage of this graph's rails_metadata evidence. Absent on graphs built without the summary. */
+  sourceLocations: SourceLocationSummarySchema.optional(),
 }).superRefine(validateGraphIntegrity);
 
 export type FeatureGraph = z.infer<typeof FeatureGraphSchema>;
