@@ -68,6 +68,13 @@
       "dependencies": [],
       "likelyFiles": [
         "packages/graph-core/src/traversal.ts",
+        "packages/graph-core/src/slicing.ts",
+        "packages/graph-core/src/impact.ts",
+        "packages/graph-core/src/sequence.ts",
+        "packages/graph-core/src/merge.ts",
+        "packages/graph-core/src/reachability.ts",
+        "packages/graph-core/src/subgraph.ts",
+        "packages/graph-core/src/edgeKinds.ts",
         "packages/graph-core/src/index.ts",
         "packages/graph-core/test/graph-core.test.ts"
       ],
