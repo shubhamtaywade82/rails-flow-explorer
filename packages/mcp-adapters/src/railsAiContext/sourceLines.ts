@@ -33,12 +33,36 @@ export function findRouteLine(source: string, verb: string, path: string): numbe
   return singleLine(sourceLines(source).filter(({ text }) => declares.test(text) && quoted.some((q) => text.includes(q))));
 }
 
+const CONSTANT_PATH = /^[A-Z]\w*(?:::[A-Z]\w*)*$/;
+
+/**
+ * The line of the only `class` or `module` declaration of className in source. The last segment of a
+ * namespaced name is what is matched, so `class SecretsController` inside `module Api::V1` is found.
+ * A name declared twice, a name that only appears in a comment, or a file without it returns undefined.
+ */
+export function findDeclarationLine(source: string, className: string): number | undefined {
+  if (!CONSTANT_PATH.test(className)) return undefined;
+  const last = className.split("::").pop()!;
+  // `last` is a constant segment (letters, digits, underscores), so it is safe to place in the pattern.
+  const declares = new RegExp(`^\\s*(?:class|module)\\s+(?:[A-Z]\\w*::)*${last}(?![\\w:])`);
+  return singleLine(sourceLines(source).filter(({ text }) => declares.test(text)));
+}
+
+/** The class that owns a node's evidence: the node itself, or the owner half of an `Owner#hook` callback. */
+function ownerName(node: GraphNode): string {
+  return node.kind === "callback" ? (node.label.split("#")[0] ?? node.label) : node.label;
+}
+
+function routeLineFor(node: GraphNode, file: string, source: string): number | undefined {
+  const { verb, path } = node.metadata;
+  if (file !== ROUTES_FILE || typeof verb !== "string" || typeof path !== "string") return undefined;
+  return findRouteLine(source, verb, path);
+}
+
+/** A route is located by its declaration; every other node by the declaration of its owning class. */
 function lineFor(node: GraphNode, file: string, source: string): number | undefined {
-  if (node.kind === "route" && file === ROUTES_FILE) {
-    const { verb, path } = node.metadata;
-    if (typeof verb === "string" && typeof path === "string") return findRouteLine(source, verb, path);
-  }
-  return undefined;
+  if (node.kind === "route") return routeLineFor(node, file, source);
+  return findDeclarationLine(source, ownerName(node));
 }
 
 async function locateNodeEvidence(
