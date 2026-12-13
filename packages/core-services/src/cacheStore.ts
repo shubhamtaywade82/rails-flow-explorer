@@ -49,6 +49,8 @@ export class CacheStore {
   constructor(dbPath: string) {
     mkdirSync(path.dirname(dbPath), { recursive: true });
     this.db = new DatabaseSync(dbPath);
+    this.db.exec("PRAGMA busy_timeout = 5000");
+    this.db.exec("PRAGMA journal_mode = WAL");
     this.db.exec(REPOSITORIES_SQL);
     this.migrateGraphVersion();
     this.db.exec(GRAPHS_SQL);
@@ -130,6 +132,10 @@ export class CacheStore {
 
   invalidateRepo(repoId: string): void {
     this.db.prepare("DELETE FROM graphs WHERE repo_id = ?").run(repoId);
+  }
+
+  pragma(name: "journal_mode" | "busy_timeout"): Record<string, unknown> {
+    return (this.db.prepare(`PRAGMA ${name}`).get() as Record<string, unknown> | undefined) ?? {};
   }
 
   close(): void {

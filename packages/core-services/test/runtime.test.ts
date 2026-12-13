@@ -1,7 +1,9 @@
+import { execFile } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 import {
@@ -127,6 +129,22 @@ describe("graph cache versioning", () => {
       expect(reopened.getGraph("r1", "q", "abc", "yard=auto")).toBeDefined();
       reopened.close();
 
+      const pragmaCheck = new DatabaseSync(dbPath);
+      expect((pragmaCheck.prepare("PRAGMA journal_mode").get() as { journal_mode: string }).journal_mode).toBe("wal");
+      pragmaCheck.close();
+
+      const writerA = new CacheStore(dbPath);
+      const writerB = new CacheStore(dbPath);
+      const timeoutRow = writerA.pragma("busy_timeout") as { timeout?: number } | undefined;
+      expect(timeoutRow?.timeout).toBe(5000);
+      await Promise.all([
+        Promise.resolve().then(() => writerA.saveGraph("r1", { ...graph, query: "q-a" }, "yard=auto")),
+        Promise.resolve().then(() => writerB.saveGraph("r1", { ...graph, query: "q-b" }, "yard=auto")),
+      ]);
+      expect(writerA.getGraph("r1", "q-b", "abc", "yard=auto")).toBeDefined();
+      writerA.close();
+      writerB.close();
+
       const stale = new DatabaseSync(dbPath);
       stale.exec("PRAGMA user_version = 1");
       stale.close();
@@ -154,6 +172,42 @@ describe("graph cache versioning", () => {
     } finally {
       cache.close();
       await rm(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("RepoService.inspectFreshness", () => {
+  it("reports dirty working trees and moved HEAD revisions as stale", async () => {
+    const run = promisify(execFile);
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-fresh-"));
+    const dbDir = await mkdtemp(path.join(os.tmpdir(), "rfe-fresh-db-"));
+    try {
+      await mkdir(path.join(tmp, "config"), { recursive: true });
+      await writeFile(path.join(tmp, "config/routes.rb"), "Rails.application.routes.draw {}\n");
+      await run("git", ["-C", tmp, "init", "-b", "main"]);
+      await run("git", ["-C", tmp, "config", "user.email", "test@example.com"]);
+      await run("git", ["-C", tmp, "config", "user.name", "Test"]);
+      await run("git", ["-C", tmp, "add", "."]);
+      await run("git", ["-C", tmp, "commit", "-m", "init"]);
+
+      const cache = new CacheStore(path.join(dbDir, "cache.db"));
+      const svc = new RepoService(cache, async () => {
+        throw new Error("unused");
+      });
+      const rec = await svc.registerRepo(tmp, "app");
+
+      let reports = await svc.inspectFreshness();
+      expect(reports).toHaveLength(1);
+      expect(reports[0]).toMatchObject({ id: rec.id, dirty: false, stale: false });
+
+      await writeFile(path.join(tmp, "config/routes.rb"), "# dirty edit\n");
+      reports = await svc.inspectFreshness();
+      expect(reports[0]).toMatchObject({ id: rec.id, dirty: true, stale: true });
+      expect(reports[0]!.currentRevision).toContain("+dirty.");
+      cache.close();
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+      await rm(dbDir, { recursive: true, force: true });
     }
   });
 });

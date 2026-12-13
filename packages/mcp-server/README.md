@@ -73,4 +73,4 @@ Roll back by installing the previous version the same way. Published versions ar
 
 ## License
 
-`UNLICENSED`. Internal use until the owner chooses a license.
+MIT. See [LICENSE](./LICENSE).

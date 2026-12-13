@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-003",
+  "title": "Fix Release Please tag forwarding and npm publish readiness for rfe-mcp",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Harden release-preflight and rfe-mcp manifest/README metadata",
+      "description": "Update scripts/release-preflight.mjs to validate publishConfig.access, repository.url, and non-empty string tags; add publishConfig to packages/mcp-server/package.json; fix MIT license in packages/mcp-server/README.md; add regression tests.",
+      "acceptanceCriteria": ["ACC-001", "ACC-003", "ACC-004"],
+      "dependencies": [],
+      "likelyFiles": [
+        "scripts/release-preflight.mjs",
+        "packages/mcp-server/package.json",
+        "packages/mcp-server/README.md",
+        "packages/mcp-server/test/release-preflight.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Fix release-please tag output mapping and publish workflow guards",
+      "description": "Update .github/workflows/release-please.yml to forward packages/mcp-server--tag_name and packages/mcp-server--release_created, and update .github/workflows/publish.yml to fail closed on empty tag, run smoke, and pin npm@^11.21.0, verified by workflow regression assertions.",
+      "acceptanceCriteria": ["ACC-002", "ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        ".github/workflows/release-please.yml",
+        ".github/workflows/publish.yml",
+        "packages/mcp-server/test/release-preflight.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "Workflow preflight relies on updated release-preflight and package metadata checks"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

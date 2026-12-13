@@ -14,6 +14,12 @@ function manifestErrors(manifest) {
   if (!manifest?.license || manifest.license === "UNLICENSED") {
     errors.push(`packages/mcp-server/package.json requires a public license (got ${JSON.stringify(manifest?.license)})`);
   }
+  if (manifest?.publishConfig?.access !== "public") {
+    errors.push('packages/mcp-server/package.json must set publishConfig.access: "public"');
+  }
+  if (typeof manifest?.repository?.url !== "string" || manifest.repository.url.length === 0) {
+    errors.push("packages/mcp-server/package.json must declare repository.url");
+  }
   if (!manifest?.bin || typeof manifest.bin["rfe-mcp"] !== "string") {
     errors.push("packages/mcp-server/package.json must declare bin['rfe-mcp']");
   }
@@ -70,7 +76,7 @@ function main() {
   const manifest = JSON.parse(readFileSync(pkgPath, "utf8"));
   const registry = queryRegistry(`${manifest.name}@${manifest.version}`);
   const result = planReleasePreflight({
-    tag: process.env.RELEASE_TAG || undefined,
+    tag: process.env.RELEASE_TAG,
     manifest,
     registry,
     resume: process.env.RELEASE_RESUME === "true",

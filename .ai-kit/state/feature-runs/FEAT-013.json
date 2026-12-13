@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FEAT-013",
+  "createdAt": "2026-12-08T16:49:04.490Z",
+  "updatedAt": "2026-12-08T16:52:49.107Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-08T16:49:54.220Z",
+          "evidence": "exit=1 classification=assertion —  108| pragmaCheck.close(); 109| ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/nemesis-workspace/ │ developer-integrations/rails-flow-explorer/packages/core-services",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-08T16:50:17.514Z",
+          "evidence": "exit=0 classification=none — vices > analyzeChangedImpact > diffs against a base ref so committed work is covered, and rejects option-like refs 431ms Test Files 6 passed (6) Tests 51 passed (51) Start at 22:20:15 Duration 2.20s (transform 469ms, setup 0ms, collect 1.70s, tests 3.69s, environment 1ms, prepare 477ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-08T16:50:20.764Z",
+          "evidence": "exit=0 classification=none — vices > analyzeChangedImpact > diffs against a base ref so committed work is covered, and rejects option-like refs 437ms Test Files 6 passed (6) Tests 51 passed (51) Start at 22:20:18 Duration 2.33s (transform 466ms, setup 0ms, collect 1.70s, tests 3.93s, environment 2ms, prepare 494ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "pnpm",
+              "--filter",
+              "@rails-flow-explorer/core-services",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-08T16:51:34.754Z",
+          "evidence": "exit=1 classification=assertion — ((m) => m.id)).toEqual([\"service:… ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/nemesis-workspace/ │ developer-integrations/rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-08T16:52:03.439Z",
+          "evidence": "exit=1 classification=assertion — ((m) => m.id)).toEqual([\"service:… ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ [ELIFECYCLE] Test failed. See above for more details. Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL × \"pnpm recursive run\" failed in /home/nemesis/projects/nemesis-workspace/ │ developer-integrations/rails-flow-explorer/packages/mcp-server",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-08T16:52:44.512Z",
+          "evidence": "exit=0 classification=none — -explorer/mcp-server > RFE-1: isolates parallel queries across two registered repositories 310ms Test Files 7 passed | 1 skipped (8) Tests 31 passed | 5 skipped (36) Start at 22:22:40 Duration 3.37s (transform 381ms, setup 0ms, collect 1.69s, tests 3.29s, environment 1ms, prepare 566ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-08T16:52:49.107Z",
+          "evidence": "exit=0 classification=none — ails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation 539ms Test Files 7 passed | 1 skipped (8) Tests 31 passed | 5 skipped (36) Start at 22:22:45 Duration 3.71s (transform 538ms, setup 0ms, collect 1.92s, tests 3.55s, environment 1ms, prepare 582ms) $ vitest run",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "pnpm",
+              "--filter",
+              "rfe-mcp",
+              "test"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,11 +1,24 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { planReleasePreflight } from "../../../scripts/release-preflight.mjs";
+
+const MCP_SERVER_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const VALID_MANIFEST = {
   name: "rfe-mcp",
   version: "0.1.0",
   license: "MIT",
   private: false,
+  repository: {
+    type: "git",
+    url: "git+https://github.com/shubhamtaywade82/rails-flow-explorer.git",
+  },
+  publishConfig: {
+    access: "public",
+    provenance: true,
+  },
   bin: { "rfe-mcp": "./dist/rfe-mcp.mjs" },
 };
 
@@ -19,7 +32,7 @@ describe("planReleasePreflight", () => {
     expect(res).toEqual({ ok: true, plan: ["rfe-mcp@0.1.0"] });
   });
 
-  it("refuses private, unlicensed, or bin-less manifests", () => {
+  it("refuses private, unlicensed, bin-less, or missing-publishConfig manifests", () => {
     const res = planReleasePreflight({
       tag: "v0.1.0",
       manifest: { name: "rfe-mcp", version: "0.1.0", license: "UNLICENSED", private: true, bin: {} },
@@ -27,11 +40,18 @@ describe("planReleasePreflight", () => {
     });
     expect(res.ok).toBe(false);
     if (!res.ok) {
-      expect(res.errors.length).toBeGreaterThanOrEqual(3);
+      expect(res.errors.length).toBeGreaterThanOrEqual(5);
     }
   });
 
-  it("refuses tag mismatches and invalid tag formats", () => {
+  it("refuses empty-string tags, tag mismatches, and invalid tag formats", () => {
+    const emptyTag = planReleasePreflight({
+      tag: "",
+      manifest: VALID_MANIFEST,
+      registry: { kind: "absent" },
+    });
+    expect(emptyTag.ok).toBe(false);
+
     const mismatch = planReleasePreflight({
       tag: "v0.2.0",
       manifest: VALID_MANIFEST,
@@ -54,5 +74,37 @@ describe("planReleasePreflight", () => {
       registry: { kind: "error", message: "network timeout" },
     });
     expect(errored.ok).toBe(false);
+  });
+
+  it("ships rfe-mcp package metadata and README ready for public MIT publication", () => {
+    const pkg = JSON.parse(readFileSync(path.join(MCP_SERVER_DIR, "package.json"), "utf8")) as {
+      license?: string;
+      private?: boolean;
+      publishConfig?: { access?: string; provenance?: boolean };
+      repository?: { url?: string };
+    };
+    const readme = readFileSync(path.join(MCP_SERVER_DIR, "README.md"), "utf8");
+
+    expect(pkg.license).toBe("MIT");
+    expect(pkg.private).toBe(false);
+    expect(pkg.publishConfig).toEqual({ access: "public", provenance: true });
+    expect(pkg.repository?.url).toBe("git+https://github.com/shubhamtaywade82/rails-flow-explorer.git");
+    expect(readme).not.toMatch(/UNLICENSED/i);
+    expect(readme).toMatch(/\bMIT\b/);
+  });
+
+  it("wires release-please tag output for packages/mcp-server and enforces publish guards", () => {
+    const repoRoot = path.resolve(MCP_SERVER_DIR, "../..");
+    const releasePlease = readFileSync(path.join(repoRoot, ".github/workflows/release-please.yml"), "utf8");
+    const publishWorkflow = readFileSync(path.join(repoRoot, ".github/workflows/publish.yml"), "utf8");
+
+    expect(releasePlease).toContain("steps.release.outputs['packages/mcp-server--tag_name']");
+    expect(releasePlease).toContain("steps.release.outputs['packages/mcp-server--release_created']");
+    expect(releasePlease).not.toMatch(/steps\.release\.outputs\.tag_name/);
+
+    expect(publishWorkflow).toMatch(/npm install -g npm@\^11\.21\.0/);
+    expect(publishWorkflow).toMatch(/pnpm --filter rfe-mcp smoke/);
+    expect(publishWorkflow).toMatch(/RELEASE_TAG/);
+    expect(publishWorkflow).toMatch(/-z "\$RELEASE_TAG"|-z "\$\{RELEASE_TAG:-\}"/);
   });
 });

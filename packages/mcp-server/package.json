@@ -4,6 +4,10 @@
   "description": "Rails Flow Explorer MCP server: read-only Rails code intelligence over stdio.",
   "license": "MIT",
   "private": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "type": "module",
   "bin": {
     "rfe-mcp": "./dist/rfe-mcp.mjs"

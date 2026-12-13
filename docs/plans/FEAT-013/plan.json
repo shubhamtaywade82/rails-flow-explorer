@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-013",
+  "title": "Enable SQLite WAL mode, busy timeout, and Prism status in rfe_health",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Enable WAL mode and busy_timeout in CacheStore",
+      "description": "Configure PRAGMA journal_mode = WAL and PRAGMA busy_timeout = 5000 in CacheStore and add concurrent-writer tests in runtime.test.ts.",
+      "acceptanceCriteria": ["ACC-001", "ACC-004"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core-services/src/cacheStore.ts",
+        "packages/core-services/test/runtime.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Report caller_verification in rfe_health and test parallel repo isolation",
+      "description": "Wire probePrism into HealthOptions and healthPayload for rfe_health, and test both caller_verification verdicts and parallel multi-repository queries in mcp-server.test.ts.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003", "ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-server/src/server.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "MCP server uses core-services CacheStore"
+    }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}
