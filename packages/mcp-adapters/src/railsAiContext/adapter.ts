@@ -9,6 +9,7 @@ import {
   parseDependencyGraphOutput,
   parseJobPatternOutput,
   parseTraceOutput,
+  reconcileControllerAcronyms,
 } from "./parser.js";
 import { locateSourceLines, type SourceReader } from "./sourceLines.js";
 
@@ -109,7 +110,10 @@ function assembleFeature(featureMd: string, secondary: SecondaryAnswers, ctx: Qu
   ];
   const graphs = [feature, ...slices.flatMap((s) => (s.graph ? [s.graph] : []))];
   const featureCoverage = coverageRecord("rails_analyze_feature", { edges: feature.edges.length, withdrawnEdges: 0 });
-  return { ...mergeFeatureGraphs(graphs), coverage: [featureCoverage, ...slices.map((s) => s.coverage)] };
+  return reconcileControllerAcronyms({
+    ...mergeFeatureGraphs(graphs),
+    coverage: [featureCoverage, ...slices.map((s) => s.coverage)],
+  });
 }
 
 /** Query rails-ai-context over MCP stdio and return a merged normalized FeatureGraph. */

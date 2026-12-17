@@ -198,6 +198,72 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
   return [...map.values()];
 }
 
+function controllerRank(node: GraphNode): number {
+  const hasActions = Boolean(node.metadata && typeof node.metadata.actions === "string");
+  const acronyms = node.label.match(/[A-Z]{2,}/g)?.length ?? 0;
+  return (hasActions ? 1000 : 0) + acronyms * 10 + node.evidence.length;
+}
+
+function selectCanonicalControllers(nodes: GraphNode[]): {
+  aliasToCanonical: Map<string, string>;
+  mergedById: Map<string, GraphNode>;
+} {
+  const bestByFile = new Map<string, GraphNode>();
+  for (const node of nodes) {
+    if (node.kind !== "controller" || !node.file) continue;
+    const key = node.file.toLowerCase();
+    const prior = bestByFile.get(key);
+    if (!prior || controllerRank(node) > controllerRank(prior)) bestByFile.set(key, node);
+  }
+  const aliasToCanonical = new Map<string, string>();
+  const mergedById = new Map<string, GraphNode>([...bestByFile.values()].map((n) => [n.id, { ...n }]));
+  for (const node of nodes) {
+    if (node.kind !== "controller" || !node.file) continue;
+    const canonical = bestByFile.get(node.file.toLowerCase());
+    if (!canonical || canonical.id === node.id) continue;
+    aliasToCanonical.set(node.id, canonical.id);
+    const cur = mergedById.get(canonical.id)!;
+    mergedById.set(canonical.id, {
+      ...cur,
+      metadata: { ...node.metadata, ...cur.metadata },
+      startLine: cur.startLine ?? node.startLine,
+      endLine: cur.endLine ?? node.endLine,
+      evidence: [...cur.evidence, ...node.evidence],
+    });
+  }
+  return { aliasToCanonical, mergedById };
+}
+
+function mergeMappedEdges(edges: GraphEdge[], aliasToCanonical: Map<string, string>): GraphEdge[] {
+  const rank = { inferred: 1, explicit: 2, observed: 3 } as const;
+  const byId = new Map<string, GraphEdge>();
+  for (const edge of edges) {
+    const source = aliasToCanonical.get(edge.source) ?? edge.source;
+    const target = aliasToCanonical.get(edge.target) ?? edge.target;
+    const mapped = source === edge.source && target === edge.target
+      ? edge
+      : { ...edge, id: `${source}->${edge.kind}->${target}`, source, target };
+    const prior = byId.get(mapped.id);
+    if (!prior) {
+      byId.set(mapped.id, mapped);
+      continue;
+    }
+    const confidence = rank[mapped.confidence] > rank[prior.confidence] ? mapped.confidence : prior.confidence;
+    byId.set(mapped.id, { ...prior, confidence, evidence: [...prior.evidence, ...mapped.evidence] });
+  }
+  return [...byId.values()];
+}
+
+/** Merge controller nodes that share the same source file (e.g. Api::MCP vs route-inflected Api::Mcp). */
+export function reconcileControllerAcronyms(graph: FeatureGraph): FeatureGraph {
+  const { aliasToCanonical, mergedById } = selectCanonicalControllers(graph.nodes);
+  if (aliasToCanonical.size === 0) return graph;
+  const nodes = dedupeById(
+    graph.nodes.filter((n) => !aliasToCanonical.has(n.id)).map((n) => mergedById.get(n.id) ?? n)
+  );
+  return { ...graph, nodes, edges: mergeMappedEdges(graph.edges, aliasToCanonical) };
+}
+
 /** rails-ai-context states, in its own output, when it could not boot the app and served static analysis. */
 function analysisNotes(markdown: string): string[] {
   const line = /App boot failed[^\n]*/.exec(markdown)?.[0];
@@ -220,7 +286,7 @@ export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): 
   parseTestsSection(sections.get("Tests") ?? "", nodes, edges);
   const notes = analysisNotes(markdown);
 
-  return {
+  return reconcileControllerAcronyms({
     repository: ctx.repository,
     revision: ctx.revision,
     query: ctx.query,
@@ -229,7 +295,7 @@ export function parseAnalyzeFeatureOutput(markdown: string, ctx: ParseContext): 
     generatedAt: new Date().toISOString(),
     providers: [RAILS_AI_CONTEXT_PROVIDER],
     ...(notes.length > 0 ? { notes } : {}),
-  };
+  });
 }
 
 export {

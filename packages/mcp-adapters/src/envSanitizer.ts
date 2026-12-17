@@ -1,3 +1,5 @@
+import path from "node:path";
+
 const ALLOWED_ENV_KEYS = new Set([
   "PATH",
   "HOME",
@@ -23,6 +25,22 @@ const ALLOWED_ENV_KEYS = new Set([
 ]);
 
 const SECRET_PATTERN = /(KEY|SECRET|TOKEN|PASSWORD|PASSWD|AUTH|CREDENTIAL|DATABASE_URL)/i;
+const RVM_GEM_BIN_RE = /^(.+\/\.rvm\/gems\/([^/]+))\/bin$/;
+
+function applyRvmGemFallback(sanitized: Record<string, string>): void {
+  if (sanitized.GEM_HOME || sanitized.GEM_PATH || !sanitized.PATH) return;
+  for (const entry of sanitized.PATH.split(path.delimiter)) {
+    const match = RVM_GEM_BIN_RE.exec(entry);
+    if (!match) continue;
+    const [, gemHome, gemset] = match;
+    if (!gemHome || !gemset) continue;
+    const gemsRoot = gemHome.slice(0, gemHome.lastIndexOf("/"));
+    const baseRuby = gemset.split("@")[0] ?? gemset;
+    sanitized.GEM_HOME = gemHome;
+    sanitized.GEM_PATH = `${gemHome}${path.delimiter}${gemsRoot}/${baseRuby}@global`;
+    return;
+  }
+}
 
 /** Build a sanitized environment for spawning local MCP child processes. */
 export function buildSanitizedEnv(
@@ -37,5 +55,6 @@ export function buildSanitizedEnv(
     }
     sanitized[key] = value;
   }
+  applyRvmGemFallback(sanitized);
   return sanitized;
 }

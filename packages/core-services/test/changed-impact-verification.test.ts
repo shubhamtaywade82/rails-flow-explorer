@@ -60,6 +60,7 @@ describe.skipIf(!RUBY_WITH_PRISM)("computeVerifiedChangedImpact (requires ruby w
       relation: "code",
     });
     expect(callers["source-reference:test/models/budget_test.rb"]).toMatchObject({ verification: "confirmed", relation: "test" });
+    expect(report.relatedTests.map((t) => t.file)).toContain("test/models/budget_test.rb");
   });
 
   it("keeps non-Ruby matches out of callers and reports the verification summary", async () => {
