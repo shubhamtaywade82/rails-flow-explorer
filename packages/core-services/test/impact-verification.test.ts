@@ -68,7 +68,18 @@ describe("applyReferenceVerification", () => {
       ["test/models/budget_test.rb", "test"],
     ]);
     expect(verified.directCallers.some((c) => c.file === "app/models/budget.rb")).toBe(false);
+    expect(verified.relatedTests.map((t) => t.file)).toContain("test/models/budget_test.rb");
     expect(verified.verification).toMatchObject({ status: "ok", confirmed: 3, unverified: 1, addedFromSource: 2 });
+  });
+
+  it("deduplicates Prism test references against existing graph relatedTests", () => {
+    const withGraphTest: FeatureGraph = {
+      ...graph,
+      nodes: [...graph.nodes, node("test:test/models/budget_test.rb", "test", "test/models/budget_test.rb", "test/models/budget_test.rb")],
+      edges: [...graph.edges, { id: "t1", source: "model:Budget", target: "test:test/models/budget_test.rb", kind: "tested_by", confidence: "inferred", evidence: [] }],
+    };
+    const verified = applyReferenceVerification(computeImpact(withGraphTest, "model:Budget"), { status: "ok", scannedFiles: 4, parseErrors: [], references: refs }, focus);
+    expect(verified.relatedTests.filter((t) => t.file === "test/models/budget_test.rb")).toHaveLength(1);
   });
 
   it("always states what static verification does not establish", () => {

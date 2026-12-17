@@ -76,6 +76,16 @@ function verifiedCaller(node: GraphNode, refsByFile: Map<string, ConstantReferen
   return { ...node, verification: "confirmed", relation: pickRelation(refs), lines: linesOf(refs) };
 }
 
+function sourceReferenceEvidence(file: string, lines: number[]) {
+  return [{
+    provider: "rfe-constant-scan",
+    kind: "source_reference" as const,
+    file,
+    startLine: lines[0],
+    description: `Resolves the focus constant at line(s) ${lines.join(", ")}`,
+  }];
+}
+
 function sourceCaller(file: string, refs: ConstantReference[]): VerifiedCaller {
   const lines = linesOf(refs);
   return {
@@ -85,17 +95,39 @@ function sourceCaller(file: string, refs: ConstantReference[]): VerifiedCaller {
     file,
     startLine: lines[0],
     metadata: {},
-    evidence: [{
-      provider: "rfe-constant-scan",
-      kind: "source_reference",
-      file,
-      startLine: lines[0],
-      description: `Resolves the focus constant at line(s) ${lines.join(", ")}`,
-    }],
+    evidence: sourceReferenceEvidence(file, lines),
     verification: "confirmed",
     relation: pickRelation(refs),
     lines,
   };
+}
+
+function testNodeFromSource(file: string, refs: ConstantReference[]): GraphNode {
+  const lines = linesOf(refs);
+  return {
+    id: `test:${file}`,
+    kind: "test",
+    label: file,
+    file,
+    startLine: lines[0],
+    metadata: {},
+    evidence: sourceReferenceEvidence(file, lines),
+  };
+}
+
+function mergeRelatedTests(existing: GraphNode[], refsByFile: Map<string, ConstantReference[]>): GraphNode[] {
+  const merged = [...existing];
+  const seenFiles = new Set(existing.map((node) => node.file).filter((f): f is string => Boolean(f)));
+  const seenIds = new Set(existing.map((node) => node.id));
+  for (const [file, refs] of refsByFile) {
+    if (pickRelation(refs) !== "test") continue;
+    const id = `test:${file}`;
+    if (seenFiles.has(file) || seenIds.has(id)) continue;
+    seenFiles.add(file);
+    seenIds.add(id);
+    merged.push(testNodeFromSource(file, refs));
+  }
+  return merged;
 }
 
 export function summarize(outcome: ScanOutcome, callers: VerifiedCaller[], addedFromSource: number): ImpactVerification {
@@ -136,6 +168,7 @@ export function applyReferenceVerification(
   return {
     ...impact,
     directCallers: ordered,
+    relatedTests: mergeRelatedTests(impact.relatedTests, refsByFile),
     textualReferences,
     verification: summarize(outcome, ordered, addedFromSource),
   };

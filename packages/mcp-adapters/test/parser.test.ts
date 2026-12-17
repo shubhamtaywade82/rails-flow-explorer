@@ -115,6 +115,16 @@ describe("envSanitizer", () => {
     expect(env.DATABASE_URL).toBeUndefined();
     expect(env.AWS_SECRET_ACCESS_KEY).toBeUndefined();
   });
+
+  it("infers RVM GEM_HOME and GEM_PATH from PATH when stripped by an MCP stdio transport", () => {
+    const env = buildSanitizedEnv({
+      PATH: "/home/dev/.rvm/gems/ruby-4.0.6/bin:/usr/bin",
+      HOME: "/home/dev",
+    });
+
+    expect(env.GEM_HOME).toBe("/home/dev/.rvm/gems/ruby-4.0.6");
+    expect(env.GEM_PATH).toBe("/home/dev/.rvm/gems/ruby-4.0.6:/home/dev/.rvm/gems/ruby-4.0.6@global");
+  });
 });
 
 describe("rails-ai-context parsers", () => {
@@ -278,6 +288,44 @@ describe("rails-ai-context parsers", () => {
       async close() {},
     };
     await expect(exploreRailsFeature({ ...CTX, caller: brokenPrimary })).rejects.toThrow(/Primary tool error/);
+  });
+
+  it("reconciles acronym controller case differences across controllers, routes, and trace slices", async () => {
+    const featureMd = [
+      "# Feature Analysis: mcp",
+      "",
+      "## Controllers (1)",
+      "### Api::MCP::QuestionsController",
+      "- **Actions:** create",
+      "",
+      "## Routes (1)",
+      "- `POST` `/api/mcp/questions` → api/mcp/questions#create `api_mcp_questions_path`",
+      "",
+    ].join("\n");
+    const traceMd = [
+      "# Trace: `mcp`",
+      "",
+      "## Called from (1 sites)",
+      "### app/controllers/api/mcp/questions_controller.rb (Controller) → `POST /api/mcp/questions`",
+      "  10: MCP::Questions.call",
+      "",
+    ].join("\n");
+    const caller: McpCaller = {
+      async callTool(name) {
+        if (name === "rails_analyze_feature") return featureMd;
+        if (name === "rails_search_code") return traceMd;
+        return "";
+      },
+      async listTools() { return []; },
+      async close() {},
+    };
+
+    const graph = await exploreRailsFeature({ ...CTX, query: "mcp", caller });
+    const controllers = graph.nodes.filter((n) => n.kind === "controller");
+    expect(controllers.map((n) => n.id)).toEqual(["controller:Api::MCP::QuestionsController"]);
+    const routeEdge = graph.edges.find((e) => e.source === "route:POST:/api/mcp/questions" && e.kind === "routes_to");
+    expect(routeEdge?.target).toBe("controller:Api::MCP::QuestionsController");
+    expect(routeEdge?.id).toBe("route:POST:/api/mcp/questions->routes_to->controller:Api::MCP::QuestionsController");
   });
 });
 

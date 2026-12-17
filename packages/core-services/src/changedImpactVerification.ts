@@ -76,6 +76,7 @@ function mergeVerifiedChange(changed: ChangedFocusImpacts, outcome: ScanOutcome,
   return {
     ...base,
     directCallers,
+    relatedTests: dedupeById(verified.flatMap((v) => v.relatedTests).filter(outside)),
     textualReferences: dedupeById(verified.flatMap((v) => v.textualReferences).filter(outside)),
     verification: summarize(outcome, directCallers, addedFromSource),
   };
