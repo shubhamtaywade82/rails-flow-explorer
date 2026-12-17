@@ -57,7 +57,11 @@ jobs:
           node scripts/release-preflight.mjs
 
       - name: Full verification
-        run: pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm --filter rfe-mcp smoke
+        run: |
+          gem install --user-install --no-document yard
+          export PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH"
+          yard --version
+          pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm --filter rfe-mcp smoke
 
       - name: Pack rfe-mcp
         run: pnpm --filter rfe-mcp pack --pack-destination release-tarballs
