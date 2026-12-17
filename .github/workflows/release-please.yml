@@ -44,6 +44,37 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+
+  # release-please opens and updates the release PR with GITHUB_TOKEN. Its
+  # pull_request run waits for approval (action_required) and its pushes start
+  # no workflow, so CI never reports on the release PR. Dispatch CI on its
+  # branch instead; workflow_dispatch is the one event a GITHUB_TOKEN call starts.
+  # This job alone holds actions: write, and it checks out and runs no
+  # repository code, so branch code can never use that permission.
+  release-pr-checks:
+    needs: release-please
+    if: github.event_name == 'push' && needs.release-please.outputs.release_created != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Run CI on the open release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branches="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&base=main&per_page=100" \
+            --jq '.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY) | select(any(.labels[]; .name == "autorelease: pending")) | .head.ref')"
+          if [ -z "$branches" ]; then
+            echo "no open release PR"
+            exit 0
+          fi
+          while IFS= read -r branch; do
+            echo "dispatching CI on ${branch}"
+            gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+          done <<< "$branches"
+
   publish:
     needs: release-please
     if: >-
