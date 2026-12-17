@@ -34,7 +34,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      actions: write # dispatch CI on the release PR
     outputs:
       release_created: ${{ steps.release.outputs['packages/mcp-server--release_created'] || steps.release.outputs.releases_created }}
       tag_name: ${{ steps.release.outputs['packages/mcp-server--tag_name'] }}
@@ -45,12 +44,22 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      # release-please opens and updates the release PR with GITHUB_TOKEN. Its
-      # pull_request run waits for approval (action_required) and its pushes start
-      # no workflow, so CI never reports on the release PR. Dispatch CI on its
-      # branch instead; workflow_dispatch is the one event a GITHUB_TOKEN call starts.
+
+  # release-please opens and updates the release PR with GITHUB_TOKEN. Its
+  # pull_request run waits for approval (action_required) and its pushes start
+  # no workflow, so CI never reports on the release PR. Dispatch CI on its
+  # branch instead; workflow_dispatch is the one event a GITHUB_TOKEN call starts.
+  # This job alone holds actions: write, and it checks out and runs no
+  # repository code, so branch code can never use that permission.
+  release-pr-checks:
+    needs: release-please
+    if: github.event_name == 'push' && needs.release-please.outputs.release_created != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
       - name: Run CI on the open release PR
-        if: steps.release.outputs.releases_created != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,7 +72,7 @@ jobs:
           fi
           while IFS= read -r branch; do
             echo "dispatching CI on ${branch}"
-            gh workflow run ci.yml --ref "$branch"
+            gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
           done <<< "$branches"
 
   publish:
