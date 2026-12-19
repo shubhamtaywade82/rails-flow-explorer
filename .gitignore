@@ -7,6 +7,18 @@ storage/cache/*.db-*
 .env.*
 !.env.example
 .DS_Store
-.claude/
+.claude/*
+# Vendored mattpocock/skills (pinned; see .claude/skills/UPSTREAM.md). Only these
+# folders are tracked; anything else Kit or Claude Code writes under .claude/
+# stays ignored.
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/UPSTREAM.md
+!.claude/skills/tdd/
+!.claude/skills/to-spec/
+!.claude/skills/to-tickets/
+!.claude/skills/code-review/
+!.claude/skills/diagnosing-bugs/
+!.claude/skills/codebase-design/
 .ai-kit/skills-manifest.json
 .omc
