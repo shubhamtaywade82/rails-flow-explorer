@@ -27,3 +27,16 @@ update the journal/state files when running features.
 ## agentic-mods
 `.agentic-mods/config.json` configures the evidence-gate/verify mods for this repository's four
 verification commands. `/evidence run` executes them directly.
+
+## Universal Engineering Orchestration work
+
+For UEO assignments, first read
+`docs/integrations/universal-engineering-orchestration.md`.
+
+Resolve and follow the canonical README identified there. Work only on the
+assigned central work package. If the canonical documents or current acceptance
+records are inaccessible, stop and report the access limitation rather than
+inferring the architecture.
+
+Preserve existing developer work and keep this repository within its audited
+authority boundary.
