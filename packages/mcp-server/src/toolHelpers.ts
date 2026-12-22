@@ -173,6 +173,19 @@ export function findSymbolNode(nodes: GraphNode[], symbol: string): GraphNode | 
     ?? nodes.find((n) => n.label.toLowerCase().includes(needle));
 }
 
+/**
+ * Default feature query when the caller passes a symbol, file, or edge id instead of a query: the last
+ * constant segment of that reference, so `model:Admin::Order` -> `Order` and `app/models/order.rb` -> `order`.
+ */
+export function deriveQuery(...candidates: Array<string | undefined>): string | undefined {
+  const source = candidates.find((candidate) => candidate && candidate.trim() !== "");
+  if (!source) return undefined;
+  const withoutKind = source.replace(/^[a-z_]+:/, "");
+  const leaf = withoutKind.split(/::|\//).filter(Boolean).pop() ?? withoutKind;
+  const term = leaf.replace(/\.[a-z0-9]+$/i, "");
+  return term || undefined;
+}
+
 export const CAPABILITY_KINDS = {
   nodeKinds: [...NODE_KINDS],
   edgeKinds: [...EDGE_KINDS],

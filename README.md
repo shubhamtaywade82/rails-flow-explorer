@@ -83,6 +83,8 @@ Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `r
 | `rfe_get_changed_impact` | yes | Blast radius for changed files (given, or from `git diff` when omitted) |
 | `rfe_refresh_graph` | **no** | Re-reads Git state and invalidates cached graphs. It writes only the RFE cache, never repository files |
 
+Tools that take a symbol, file, or edge id default `query` to a term derived from it when omitted. `symbolId` is accepted as an alias for `symbol`, and `focus`/`focusNodeId` are interchangeable on the feature-graph and impact tools.
+
 ## Configuration
 
 | Variable | Default | Purpose |

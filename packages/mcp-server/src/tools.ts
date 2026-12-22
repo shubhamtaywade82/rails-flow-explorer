@@ -15,6 +15,7 @@ import {
   buildUiUrl,
   envelopeResult,
   errorResult,
+  deriveQuery,
   filterAndBoundGraph,
   nodesWithinDepth,
   rankSearchMatches,
@@ -23,6 +24,7 @@ import {
 
 const RO = { readOnlyHint: true } as const;
 const LIMIT = z.number().int().positive().max(250).optional();
+const QUERY = z.string().min(1).optional().describe("Feature query scoping the graph; defaults to a term derived from the symbol, file, or edge when omitted.");
 
 function capabilityManifest() {
   return {
@@ -181,19 +183,22 @@ function registerFeatureGraphTool(server: McpServer, repoService: RepoService, u
     description: "Retrieve a bounded, evidence-annotated FeatureGraph slice and UI deep link.",
     inputSchema: {
       repoId: z.string().min(1), query: z.string().min(1), mode: ExplorerModeSchema.default("feature_flow"),
-      focus: z.string().optional(), kinds: z.array(z.string()).optional(), confidences: z.array(z.string()).optional(),
+      focus: z.string().optional().describe("Node id to center the graph on."),
+      focusNodeId: z.string().optional().describe("Alias for focus."),
+      kinds: z.array(z.string()).optional(), confidences: z.array(z.string()).optional(),
       includeEvidence: z.boolean().optional(), maxDepth: z.number().int().positive().max(10).optional(),
     },
     annotations: RO,
-  }, async ({ repoId, query, mode, focus, kinds, confidences, includeEvidence, maxDepth }) => {
+  }, async ({ repoId, query, mode, focus, focusNodeId, kinds, confidences, includeEvidence, maxDepth }) => {
     try {
-      const res = await repoService.exploreGraph({ repoId, query, mode, ...(focus ? { focusNodeId: focus } : {}) });
+      const focusId = focus ?? focusNodeId;
+      const res = await repoService.exploreGraph({ repoId, query, mode, ...(focusId ? { focusNodeId: focusId } : {}) });
       const bounded = filterAndBoundGraph(res.graph, {
         ...(kinds ? { kinds } : {}), ...(confidences ? { confidences } : {}),
         ...(includeEvidence !== undefined ? { includeEvidence } : {}),
-        ...(focus && maxDepth ? { nodeIds: nodesWithinDepth(res.graph, focus, maxDepth) } : {}),
+        ...(focusId && maxDepth ? { nodeIds: nodesWithinDepth(res.graph, focusId, maxDepth) } : {}),
       });
-      const uiUrl = buildUiUrl(uiBaseUrl, { repoId, query, mode, ...(focus ? { focus } : {}) });
+      const uiUrl = buildUiUrl(uiBaseUrl, { repoId, query, mode, ...(focusId ? { focus: focusId } : {}) });
       return envelopeResult({ cached: res.cached, uiUrl, graph: bounded.graph }, {
         repository: repoId,
         revision: res.graph.revision,
@@ -209,14 +214,24 @@ function registerFeatureGraphTool(server: McpServer, repoService: RepoService, u
 
 function registerSymbolTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_get_symbol", {
-    description: "Inspect a single symbol node along with incoming/outgoing relationships and evidence.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), symbol: z.string().min(1), limit: LIMIT },
+    description: "Inspect a single symbol node along with incoming/outgoing relationships and evidence; query defaults from the symbol.",
+    inputSchema: {
+      repoId: z.string().min(1), query: QUERY,
+      symbol: z.string().min(1).optional().describe("Symbol id or label, e.g. model:Order."),
+      symbolId: z.string().min(1).optional().describe("Alias for symbol."),
+      limit: LIMIT,
+    },
     annotations: RO,
-  }, async ({ repoId, query, symbol, limit }) => {
+  }, async ({ repoId, query, symbol, symbolId, limit }) => {
     try {
-      const { graph } = await repoService.exploreGraph({ repoId, query, mode: "feature_flow" });
-      const node = findSymbolNode(graph.nodes, symbol);
-      if (!node) return errorResult(new Error(`Symbol not found: ${symbol}`));
+      const symbolRef = symbol ?? symbolId;
+      if (!symbolRef) return errorResult(new Error("symbol (or alias symbolId) is required"));
+      const scopedQuery = query ?? deriveQuery(symbolRef) ?? "routes";
+      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+      const node = findSymbolNode(graph.nodes, symbolRef);
+      if (!node) {
+        return errorResult(new Error(`Symbol not found: ${symbolRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query to confirm the symbol is in the graph.`));
+      }
       const incoming = graph.edges.filter((e) => e.target === node.id);
       const outgoing = graph.edges.filter((e) => e.source === node.id);
       const capped = capLists({ node, incoming, outgoing }, ["incoming", "outgoing"], limit ?? DEFAULT_LIST_LIMIT);
@@ -255,14 +270,19 @@ function registerSourceTool(server: McpServer, repoService: RepoService): void {
 
 function registerPathTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_find_path", {
-    description: "Find shortest directed relationship path between two symbols.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), sourceId: z.string().min(1), targetId: z.string().min(1) },
+    description: "Find shortest directed relationship path between two symbols; query defaults from the source id.",
+    inputSchema: { repoId: z.string().min(1), query: QUERY, sourceId: z.string().min(1), targetId: z.string().min(1) },
     annotations: RO,
   }, async ({ repoId, query, sourceId, targetId }) => {
     try {
-      const found = await repoService.findPath(repoId, query, sourceId, targetId);
+      const scopedQuery = query ?? deriveQuery(sourceId, targetId) ?? "routes";
+      const found = await repoService.findPath(repoId, scopedQuery, sourceId, targetId);
       return envelopeResult({ path: found.path }, { repository: repoId, revision: found.revision });
     } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message.includes("not in this feature graph")) {
+        return errorResult(new Error(`${message}. Pass a broader query or call rfe_search_feature first to find a query covering both symbols.`));
+      }
       return errorResult(err);
     }
   });
@@ -270,12 +290,15 @@ function registerPathTool(server: McpServer, repoService: RepoService): void {
 
 function registerImpactTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_impact_analysis", {
-    description: "Analyze separated invocation callers, data/schema links, and related tests for a symbol.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), focusNodeId: z.string().min(1), limit: LIMIT },
+    description: "Analyze separated invocation callers, data/schema links, and related tests for a symbol; query defaults from focusNodeId.",
+    inputSchema: { repoId: z.string().min(1), query: QUERY, limit: LIMIT, focusNodeId: z.string().min(1).optional().describe("Node id to analyze."), focus: z.string().min(1).optional().describe("Alias for focusNodeId.") },
     annotations: RO,
-  }, async ({ repoId, query, focusNodeId, limit }) => {
+  }, async ({ repoId, query, focusNodeId, focus, limit }) => {
     try {
-      const res = await repoService.exploreGraph({ repoId, query, mode: "impact_analysis", focusNodeId });
+      const focusId = focusNodeId ?? focus;
+      if (!focusId) return errorResult(new Error("focusNodeId (or alias focus) is required"));
+      const scopedQuery = query ?? deriveQuery(focusId) ?? "routes";
+      const res = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "impact_analysis", focusNodeId: focusId });
       if (!res.impact) return errorResult(new Error("Missing impact report"));
       const impact = res.impact;
       const capped = capLists({
@@ -303,14 +326,18 @@ function registerImpactTool(server: McpServer, repoService: RepoService): void {
 
 function registerExplainTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_explain_edge", {
-    description: "Explain why two symbols are connected using stored confidence and provider evidence.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), edgeId: z.string().min(1) },
+    description: "Explain why two symbols are connected using stored confidence and provider evidence; query defaults from the edge id's source.",
+    inputSchema: { repoId: z.string().min(1), query: QUERY, edgeId: z.string().min(1) },
     annotations: RO,
   }, async ({ repoId, query, edgeId }) => {
     try {
-      const { graph } = await repoService.exploreGraph({ repoId, query, mode: "feature_flow" });
+      const edgeSource = edgeId.includes("->") ? edgeId.split("->")[0] : undefined;
+      const scopedQuery = query ?? deriveQuery(edgeSource) ?? "routes";
+      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
       const edge = graph.edges.find((e) => e.id === edgeId);
-      if (!edge) return errorResult(new Error(`Edge not found: ${edgeId}`));
+      if (!edge) {
+        return errorResult(new Error(`Edge not found: ${edgeId} for query "${scopedQuery}". Edge ids are scoped to the feature graph; call rfe_get_feature_graph with a query covering the edge or use rfe_search_feature first.`));
+      }
       return envelopeResult({ edge }, {
         repository: repoId,
         revision: graph.revision,
@@ -327,12 +354,13 @@ const BASE_REF = z.string().min(1).optional().describe("Git ref to diff against 
 
 function registerChangedImpactTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_get_changed_impact", {
-    description: "Compute blast radius for git-diffed or explicitly provided changed files.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), files: z.array(z.string()).optional(), base: BASE_REF, limit: LIMIT },
+    description: "Compute blast radius for git-diffed or explicitly provided changed files; query defaults from the first changed file.",
+    inputSchema: { repoId: z.string().min(1), query: QUERY, files: z.array(z.string()).optional(), base: BASE_REF, limit: LIMIT },
     annotations: RO,
   }, async ({ repoId, query, files, base, limit }) => {
     try {
-      const report = await repoService.analyzeChangedImpact(repoId, query, files, base);
+      const scopedQuery = query ?? deriveQuery(files?.[0]) ?? "routes";
+      const report = await repoService.analyzeChangedImpact(repoId, scopedQuery, files, base);
       const capped = capLists(report, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
       return envelopeResult(capped.data, {
         repository: repoId,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GraphNode } from "@rails-flow-explorer/graph-core";
-import { rankSearchMatches as rankMatches } from "../src/toolHelpers.js";
+import { deriveQuery, rankSearchMatches as rankMatches } from "../src/toolHelpers.js";
 
 const node = (id: string, kind: string, label: string, file?: string): GraphNode => ({
   id, kind, label, ...(file ? { file } : {}), metadata: {}, evidence: [],
@@ -28,5 +28,16 @@ describe("rankMatches", () => {
   it("never returns non-entrypoint symbols that do not match the query", () => {
     const ranked = rankMatches([node("model:User", "model", "User", "app/models/user.rb")], "invoice");
     expect(ranked).toEqual([]);
+  });
+});
+
+describe("deriveQuery", () => {
+  it("derives a feature query from symbol ids, file paths, and edge sources", () => {
+    expect(deriveQuery("model:Order")).toBe("Order");
+    expect(deriveQuery("service:Mcp::Tools::PlaceOrder")).toBe("PlaceOrder");
+    expect(deriveQuery("route:POST:/orders")).toBe("orders");
+    expect(deriveQuery("app/models/order.rb")).toBe("order");
+    expect(deriveQuery(undefined, "", "spec/services/checkout_spec.rb")).toBe("checkout_spec");
+    expect(deriveQuery()).toBeUndefined();
   });
 });

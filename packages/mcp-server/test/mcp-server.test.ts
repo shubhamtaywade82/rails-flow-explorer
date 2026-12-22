@@ -218,10 +218,12 @@ describe("@rails-flow-explorer/mcp-server", () => {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: "test-agent", version: "0.1.0" });
     await Promise.all([mcpServer.connect(serverTransport), client.connect(clientTransport)]);
+    const callRaw = async (name: string, args: Record<string, unknown>) =>
+      (await client.callTool({ name, arguments: { repoId: registered.id, ...args } })) as { content: Array<{ type: string; text?: string }>; isError?: boolean };
     const call = async (name: string, args: Record<string, unknown>) =>
-      (await client.callTool({ name, arguments: { repoId: registered.id, query: "checkout", ...args } })) as { content: Array<{ type: string; text?: string }> };
+      callRaw(name, { query: "checkout", ...args });
     const close = () => Promise.all([client.close(), mcpServer.close()]);
-    return { call, close };
+    return { call, callRaw, close };
   }
 
   it("returns compact JSON without duplicating per-item evidence at the top level", async () => {
@@ -248,6 +250,45 @@ describe("@rails-flow-explorer/mcp-server", () => {
     const { call, close } = await connectClient();
     const res = parseJsonResult<Envelope<{ path: string[] }>>(await call("rfe_find_path", { sourceId: "route:POST:/orders", targetId: "model:Order" }));
     expect(res.data.path).toEqual(["route:POST:/orders", "service:CheckoutService", "model:Order"]);
+    await close();
+  });
+
+  it("derives query defaults and accepts focus/symbol aliases when omitted", async () => {
+    const { callRaw, close } = await connectClient();
+    const sym = parseJsonResult<Envelope<{ node: { id: string } }>>(await callRaw("rfe_get_symbol", { symbol: "service:CheckoutService" }));
+    expect(sym.data.node.id).toBe("service:CheckoutService");
+    const symAlias = parseJsonResult<Envelope<{ node: { id: string } }>>(await callRaw("rfe_get_symbol", { symbolId: "service:CheckoutService" }));
+    expect(symAlias.data.node.id).toBe("service:CheckoutService");
+    const path = parseJsonResult<Envelope<{ path: string[] }>>(await callRaw("rfe_find_path", { sourceId: "route:POST:/orders", targetId: "model:Order" }));
+    expect(path.data.path).toHaveLength(3);
+    const impact = parseJsonResult<Envelope<{ directCallers: Array<{ id: string }> }>>(await callRaw("rfe_impact_analysis", { focus: "service:CheckoutService" }));
+    expect(impact.data.directCallers.map((n) => n.id)).toEqual(["route:POST:/orders"]);
+    const graph = parseJsonResult<Envelope<{ graph: FeatureGraph }>>(await callRaw("rfe_get_feature_graph", { query: "checkout", focusNodeId: "route:POST:/orders", maxDepth: 1 }));
+    expect(graph.data.graph.nodes.map((n) => n.id).sort()).toEqual(["route:POST:/orders", "service:CheckoutService"]);
+    const edge = parseJsonResult<Envelope<{ edge: { id: string } }>>(await callRaw("rfe_explain_edge", { edgeId: "e1" }));
+    expect(edge.data.edge.id).toBe("e1");
+    const changed = parseJsonResult<Envelope<{ matchedSymbols: Array<{ id: string }> }>>(await callRaw("rfe_get_changed_impact", { files: ["app/services/checkout_service.rb"] }));
+    expect(changed.data.matchedSymbols.map((n) => n.id)).toEqual(["service:CheckoutService"]);
+    await close();
+  }, 15000);
+
+  it("returns actionable errors for missing focus/symbol and unknown graph ids", async () => {
+    const { callRaw, close } = await connectClient();
+    const noFocus = await callRaw("rfe_impact_analysis", {});
+    expect(noFocus.isError).toBe(true);
+    expect(noFocus.content[0]?.text).toContain("focusNodeId");
+    const noSymbol = await callRaw("rfe_get_symbol", {});
+    expect(noSymbol.isError).toBe(true);
+    expect(noSymbol.content[0]?.text).toContain("symbol");
+    const unknownSymbol = await callRaw("rfe_get_symbol", { symbol: "service:Missing" });
+    expect(unknownSymbol.isError).toBe(true);
+    expect(unknownSymbol.content[0]?.text).toContain("rfe_search_feature");
+    const unknownPath = await callRaw("rfe_find_path", { sourceId: "service:Missing", targetId: "model:Order" });
+    expect(unknownPath.isError).toBe(true);
+    expect(unknownPath.content[0]?.text).toContain("rfe_search_feature");
+    const unknownEdge = await callRaw("rfe_explain_edge", { edgeId: "e-missing" });
+    expect(unknownEdge.isError).toBe(true);
+    expect(unknownEdge.content[0]?.text).toContain("rfe_get_feature_graph");
     await close();
   });
 
