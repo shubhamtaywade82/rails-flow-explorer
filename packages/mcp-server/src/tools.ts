@@ -325,9 +325,9 @@ function registerPathTool(server: McpServer, repoService: RepoService): void {
 function registerImpactTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_impact_analysis", {
     description: "Analyze separated invocation callers, data/schema links, and related tests for a symbol; query defaults from focusNodeId.",
-    inputSchema: { repoId: z.string().min(1), query: QUERY, limit: LIMIT, focusNodeId: z.string().min(1).optional().describe("Node id to analyze."), focus: z.string().min(1).optional().describe("Alias for focusNodeId.") },
+    inputSchema: { repoId: z.string().min(1), query: QUERY, limit: LIMIT, refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."), focusNodeId: z.string().min(1).optional().describe("Node id to analyze."), focus: z.string().min(1).optional().describe("Alias for focusNodeId.") },
     annotations: RO,
-  }, async ({ repoId, query, focusNodeId, focus, limit }) => {
+  }, async ({ repoId, query, focusNodeId, focus, limit, refresh }) => {
     try {
       const focusRef = focusNodeId ?? focus;
       if (!focusRef) return errorResult(new Error("focusNodeId (or alias focus) is required"));
@@ -337,7 +337,7 @@ function registerImpactTool(server: McpServer, repoService: RepoService): void {
       if (!focusNode) {
         return errorResult(new Error(`Focus symbol not found: ${focusRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
       }
-      const res = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "impact_analysis", focusNodeId: focusNode.id });
+      const res = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "impact_analysis", focusNodeId: focusNode.id, ...(refresh ? { refresh: true } : {}) });
       if (!res.impact) return errorResult(new Error("Missing impact report"));
       const impact = res.impact;
       const capped = capLists({
@@ -407,12 +407,12 @@ const BASE_REF = z.string().min(1).optional().describe("Git ref to diff against 
 function registerChangedImpactTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_get_changed_impact", {
     description: "Compute blast radius for git-diffed or explicitly provided changed files; query defaults from the first changed file.",
-    inputSchema: { repoId: z.string().min(1), query: QUERY, files: z.array(z.string()).optional(), base: BASE_REF, limit: LIMIT },
+    inputSchema: { repoId: z.string().min(1), query: QUERY, files: z.array(z.string()).optional(), base: BASE_REF, limit: LIMIT, refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache.") },
     annotations: RO,
-  }, async ({ repoId, query, files, base, limit }) => {
+  }, async ({ repoId, query, files, base, limit, refresh }) => {
     try {
       const scopedQuery = query ?? deriveQuery(files?.[0]) ?? "routes";
-      const report = await repoService.analyzeChangedImpact(repoId, scopedQuery, files, base);
+      const report = await repoService.analyzeChangedImpact(repoId, scopedQuery, files, base, refresh === true);
       const capped = capLists(report, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
       return envelopeResult(capped.data, {
         repository: repoId,

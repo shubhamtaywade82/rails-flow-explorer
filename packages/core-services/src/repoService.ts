@@ -249,23 +249,23 @@ export class RepoService {
    * The query scopes the graph, so a query that matches none of the changed files would silently report
    * nothing; the changed files' own classes are then explored as well and the answer says so.
    */
-  async analyzeChangedImpact(repoId: string, query: string, files?: string[], base?: string): Promise<ChangedImpactReport> {
-    const explored = await this.exploreGraph({ repoId, query, mode: "feature_flow" });
+  async analyzeChangedImpact(repoId: string, query: string, files?: string[], base?: string, refresh?: boolean): Promise<ChangedImpactReport> {
+    const explored = await this.exploreGraph({ repoId, query, mode: "feature_flow", refresh: refresh === true });
     const repo = this.cache.getRepo(repoId)!;
     const changed = files?.length ? files : await changedFilesAgainst(repo.path, base);
-    const { graph, widened } = await this.graphCoveringChange(repoId, explored.graph, changed);
+    const { graph, widened } = await this.graphCoveringChange(repoId, explored.graph, changed, refresh === true);
     const report = await computeVerifiedChangedImpact(repo.path, graph, changed);
     return widened ? { ...report, unverifiedNotes: [...report.unverifiedNotes, WIDENED_NOTE] } : report;
   }
 
-  private async graphCoveringChange(repoId: string, graph: FeatureGraph, changed: string[]): Promise<{ graph: FeatureGraph; widened: boolean }> {
+  private async graphCoveringChange(repoId: string, graph: FeatureGraph, changed: string[], refresh: boolean): Promise<{ graph: FeatureGraph; widened: boolean }> {
     if (changed.length === 0 || graphCoversChange(graph, changed)) return { graph, widened: false };
     const anchors = railsClassAnchors(changed).slice(0, MAX_ANCHOR_QUERIES);
     const extra: FeatureGraph[] = [];
     // Each cold query boots a Rails process; a few at a time cuts the wait without exhausting memory.
     for (let i = 0; i < anchors.length; i += ANCHOR_CONCURRENCY) {
       const batch = anchors.slice(i, i + ANCHOR_CONCURRENCY);
-      const explored = await Promise.all(batch.map((anchor) => this.exploreGraph({ repoId, query: anchor, mode: "feature_flow" })));
+      const explored = await Promise.all(batch.map((anchor) => this.exploreGraph({ repoId, query: anchor, mode: "feature_flow", refresh: refresh === true })));
       extra.push(...explored.map((e) => e.graph));
     }
     return { graph: mergeFeatureGraphs([graph, ...extra]), widened: anchors.length > 0 };
