@@ -1,273 +1,462 @@
-import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
-import { access, realpath } from "node:fs/promises";
-import path from "node:path";
-import { promisify } from "node:util";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { RepoService } from "@rails-flow-explorer/core-services";
+import { isDirtyRevision, readRepositorySource } from "@rails-flow-explorer/core-services";
+import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
+import { z } from "zod";
+import { errorText } from "./doctor.js";
 import {
-  buildSequenceSteps,
-  findShortestPath,
-  mergeFeatureGraphs,
-  sliceByMode,
-  summarizeSourceLocations,
-  type ExplorerMode,
-  type FeatureGraph,
-} from "@rails-flow-explorer/graph-core";
-import type { SourceReader } from "@rails-flow-explorer/mcp-adapters";
-import type { CacheStore, RepoRecord } from "./cacheStore.js";
-import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
-import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
-import { enrichGraphFromRubySource } from "./graphEnrichment.js";
-import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
-import { tryReadRepositoryText } from "./sourceReader.js";
-import { enrichGraphWithYard, yardVariant, type YardOptions } from "./yardDocs/enrich.js";
-import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
+  CAPABILITY_KINDS,
+  DEFAULT_LIST_LIMIT,
+  IMPACT_LIST_KEYS,
+  capLists,
+  MCP_SCHEMA_VERSION,
+  RFE_MCP_VERSION,
+  RFE_TOOL_NAMES,
+  buildUiUrl,
+  envelopeResult,
+  errorResult,
+  deriveQuery,
+  filterAndBoundGraph,
+  nodesWithinDepth,
+  rankSearchMatches,
+  findSymbolNode,
+} from "./toolHelpers.js";
 
-const execFileAsync = promisify(execFile);
+const RO = { readOnlyHint: true } as const;
+const LIMIT = z.number().int().positive().max(250).optional();
+const QUERY = z.string().min(1).optional().describe("Feature query scoping the graph; defaults to a term derived from the symbol, file, or edge when omitted.");
 
-export type GraphFetcher = (params: {
-  repository: string;
-  revision: string;
-  query: string;
-  /** Reads repository files for evidence line resolution; refused or missing files resolve to null. */
-  readSource: SourceReader;
-}) => Promise<FeatureGraph>;
-
-export function isDirtyRevision(revision: string): boolean {
-  return revision.includes("+dirty.");
+function capabilityManifest() {
+  return {
+    provider: "rails-flow-explorer",
+    version: RFE_MCP_VERSION,
+    schemaVersion: MCP_SCHEMA_VERSION,
+    transports: ["stdio"],
+    tools: [...RFE_TOOL_NAMES],
+    ...CAPABILITY_KINDS,
+    limits: {
+      maxNodes: 250,
+      maxDepth: 10,
+      maxSearchMatches: 50,
+      maxSourceLines: 400,
+      maxSourceBytes: 512 * 1024,
+    },
+    readOnly: true,
+  };
 }
 
-export interface RepoFreshnessReport {
-  id: string;
-  name: string;
-  branch: string;
-  recordedRevision: string;
-  currentRevision: string;
-  dirty: boolean;
-  stale: boolean;
+/** Injected so the health answer does not depend on the machine's own rails-ai-context install. */
+export interface HealthOptions {
+  /** Runs `rails-ai-context version`; rejects when the executable cannot run. */
+  readonly probeRailsAiContext: () => Promise<string>;
+  /** Runs `ruby -rprism`; rejects when Prism is unavailable for caller verification. */
+  readonly probePrism?: () => Promise<string>;
 }
 
-export class RepoValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "RepoValidationError";
-  }
-}
-
-async function runGit(repoPath: string, args: string[], fallback: string): Promise<string> {
+async function railsAiContextStatus(
+  health: HealthOptions,
+): Promise<{ status: "reachable" | "unreachable"; version?: string; error?: string }> {
   try {
-    const { stdout } = await execFileAsync("git", ["-C", repoPath, ...args], { timeout: 5000 });
-    return stdout.trim() || fallback;
-  } catch {
-    return fallback;
+    return { status: "reachable", version: (await health.probeRailsAiContext()).trim() };
+  } catch (err) {
+    return { status: "unreachable", error: errorText(err) };
   }
 }
 
-const MAX_ANCHOR_QUERIES = 8;
-const ANCHOR_CONCURRENCY = 3;
-const WIDENED_NOTE = "The query matched none of the changed files; the graph was widened with each changed class as its own query.";
-// A ref must not be read as a git option, and only ref-like characters are accepted.
-const SAFE_GIT_REF = /^[A-Za-z0-9_][A-Za-z0-9_./~^@-]*$/;
-
-async function changedFilesAgainst(repoPath: string, base = "HEAD"): Promise<string[]> {
-  if (!SAFE_GIT_REF.test(base)) throw new RepoValidationError(`Not a usable git ref: ${base}`);
-  const diffOut = await runGit(repoPath, ["diff", "--name-only", base], "");
-  const untracked = await runGit(repoPath, ["ls-files", "--others", "--exclude-standard"], "");
-  return [...new Set([...diffOut.split("\n"), ...untracked.split("\n")].map((s) => s.trim()).filter(Boolean))];
-}
-
-async function readGitSnapshot(repoPath: string): Promise<{ branch: string; revision: string }> {
-  const branch = await runGit(repoPath, ["rev-parse", "--abbrev-ref", "HEAD"], "local");
-  const headSha = await runGit(repoPath, ["rev-parse", "--short", "HEAD"], "working-tree");
-  const statusOut = await runGit(repoPath, ["status", "--porcelain"], "");
-  if (!statusOut) return { branch, revision: headSha };
-  const diffOut = await runGit(repoPath, ["diff", "HEAD"], "");
-  const dirtyHash = createHash("sha256").update(`${statusOut}\n${diffOut}`).digest("hex").slice(0, 8);
-  return { branch, revision: `${headSha}+dirty.${dirtyHash}` };
-}
-
-async function assertRailsRepo(repoPath: string): Promise<string> {
-  const real = await realpath(repoPath);
+async function callerVerificationStatus(
+  health: HealthOptions,
+): Promise<{ status: "available"; version: string } | { status: "unavailable"; reason: string }> {
+  if (!health.probePrism) {
+    return { status: "unavailable", reason: "Prism probe not configured" };
+  }
   try {
-    await access(path.join(real, "config/routes.rb"));
-    return real;
-  } catch {
-    throw new RepoValidationError(`Directory is not a Rails app (missing config/routes.rb): ${repoPath}`);
+    return { status: "available", version: (await health.probePrism()).trim() };
+  } catch (err) {
+    return { status: "unavailable", reason: errorText(err) };
   }
 }
 
-/** Shared repository registry, graph cache/exploration, path search, and impact service. */
-export class RepoService {
-  constructor(
-    private readonly cache: CacheStore,
-    private readonly fetchGraph: GraphFetcher,
-    private readonly yard: YardOptions = { mode: parseYardMode(process.env.RFE_YARD), stateRoot: defaultYardStateRoot() }
-  ) {}
-
-  async registerRepo(inputPath: string, customName?: string): Promise<RepoRecord> {
-    const resolved = await assertRailsRepo(inputPath);
-    const existing = this.cache.listRepos().find((r) => r.path === resolved);
-    const snapshot = await readGitSnapshot(resolved);
-    const id = existing?.id ?? createHash("sha256").update(resolved).digest("hex").slice(0, 12);
-    const record: RepoRecord = {
-      id,
-      name: customName?.trim() || path.basename(resolved),
-      path: resolved,
-      branch: snapshot.branch,
-      revision: snapshot.revision,
-      updatedAt: new Date().toISOString(),
-    };
-    this.cache.upsertRepo(record);
-    return record;
+function revisionNotes(revision: string, notes: readonly string[] = []): string[] {
+  const out = [...notes];
+  if (isDirtyRevision(revision)) {
+    out.unshift(`Working tree has uncommitted changes (revision ${revision}); static analysis reflects current disk state.`);
   }
+  return out;
+}
 
-  private async syncSnapshot(repo: RepoRecord): Promise<RepoRecord> {
-    const snapshot = await readGitSnapshot(repo.path);
-    if (snapshot.branch === repo.branch && snapshot.revision === repo.revision) return repo;
-    const updated: RepoRecord = {
-      ...repo,
-      branch: snapshot.branch,
-      revision: snapshot.revision,
-      updatedAt: new Date().toISOString(),
-    };
-    this.cache.upsertRepo(updated);
-    return updated;
+/** Ready only when the cache answers and rails-ai-context actually runs, not merely when it is configured. */
+async function healthPayload(repoService: RepoService, health: HealthOptions) {
+  let repositoryCount = 0;
+  let cacheStatus: "ok" | "error" = "ok";
+  let repositories: Awaited<ReturnType<RepoService["inspectFreshness"]>> = [];
+  try {
+    const listed = repoService.listRepos();
+    repositoryCount = listed.length;
+    repositories = typeof repoService.inspectFreshness === "function"
+      ? await repoService.inspectFreshness()
+      : listed.map((r) => ({
+          id: r.id,
+          name: r.name,
+          branch: r.branch,
+          recordedRevision: r.revision,
+          currentRevision: r.revision,
+          dirty: isDirtyRevision(r.revision),
+          stale: false,
+        }));
+  } catch {
+    cacheStatus = "error";
   }
+  const [provider, caller_verification] = await Promise.all([
+    railsAiContextStatus(health),
+    callerVerificationStatus(health),
+  ]);
+  const ready = cacheStatus === "ok" && provider.status === "reachable";
+  return {
+    status: ready ? "ok" : "degraded",
+    server: { name: "rails-flow-explorer", version: RFE_MCP_VERSION },
+    cache: { status: cacheStatus, repositoryCount },
+    provider: { name: "rails-ai-context", ...provider },
+    caller_verification,
+    freshness: {
+      dirtyCount: repositories.filter((r) => r.dirty).length,
+      staleCount: repositories.filter((r) => r.stale).length,
+      repositories,
+    },
+  };
+}
 
-  listRepos(): RepoRecord[] {
-    return this.cache.listRepos();
-  }
+function registerSystemTools(server: McpServer, repoService: RepoService, health: HealthOptions): void {
+  server.registerTool("rfe_get_capabilities", {
+    description: "Report the RFE MCP provider version, supported tools, graph kinds, and limits.",
+    inputSchema: {},
+    annotations: RO,
+  }, async () => envelopeResult(capabilityManifest()));
 
-  getRepo(repoId: string): RepoRecord | undefined {
-    return this.cache.getRepo(repoId);
-  }
+  server.registerTool("rfe_health", {
+    description: "Report process, cache, and provider readiness without failing the request.",
+    inputSchema: {},
+    annotations: RO,
+  }, async () => envelopeResult(await healthPayload(repoService, health)));
+}
 
-  async inspectFreshness(): Promise<RepoFreshnessReport[]> {
-    const repos = this.cache.listRepos();
-    return Promise.all(
-      repos.map(async (repo) => {
-        const snapshot = await readGitSnapshot(repo.path);
-        const currentRevision = snapshot.revision;
-        return {
-          id: repo.id,
-          name: repo.name,
-          branch: snapshot.branch,
-          recordedRevision: repo.revision,
-          currentRevision,
-          dirty: isDirtyRevision(currentRevision),
-          stale: repo.revision !== currentRevision,
-        };
-      }),
-    );
-  }
+function registerListAndSearch(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_list_repositories", {
+    description: "List registered Rails repositories and their Git branch/revision state.",
+    inputSchema: {},
+    annotations: RO,
+  }, async () => {
+    const freshnessList = typeof repoService.inspectFreshness === "function"
+      ? await repoService.inspectFreshness()
+      : [];
+    const freshById = new Map(freshnessList.map((r) => [r.id, r]));
+    const repos = repoService.listRepos().map((r) => {
+      const f = freshById.get(r.id);
+      return { ...r, revision: f?.currentRevision ?? r.revision, dirty: f?.dirty ?? isDirtyRevision(r.revision), stale: f?.stale ?? false };
+    });
+    return envelopeResult({ repos });
+  });
 
-  async exploreGraph(options: {
-    repoId: string;
-    query: string;
-    mode: ExplorerMode;
-    focusNodeId?: string;
-    refresh?: boolean;
-  }): Promise<{
-    graph: FeatureGraph;
-    cached: boolean;
-    sequenceSteps: ReturnType<typeof buildSequenceSteps>;
-    impact: VerifiedImpact | null;
-  }> {
-    const stored = this.cache.getRepo(options.repoId);
-    if (!stored) throw new RepoValidationError(`Unknown repository id: ${options.repoId}`);
-    const repo = await this.syncSnapshot(stored);
-
-    const { graph: baseGraph, cached } = await this.baseGraph(repo, options.query, options.refresh === true);
-    return {
-      graph: sliceByMode(baseGraph, options.mode, options.focusNodeId),
-      cached,
-      sequenceSteps: buildSequenceSteps(baseGraph, options.focusNodeId),
-      impact: options.focusNodeId ? await computeVerifiedImpact(repo.path, baseGraph, options.focusNodeId) : null,
-    };
-  }
-
-  /** The full cached FeatureGraph for a repository and query; fetched and cached on a miss. */
-  private async baseGraph(
-    repo: RepoRecord,
-    rawQuery: string,
-    refresh: boolean
-  ): Promise<{ graph: FeatureGraph; cached: boolean }> {
-    const query = rawQuery.trim() || "routes";
-    const variant = yardVariant(this.yard);
-    const hit = refresh ? undefined : this.cache.getGraph(repo.id, query, repo.revision, variant);
-    if (hit) return { graph: hit, cached: true };
-    const readSource: SourceReader = (file) => tryReadRepositoryText(repo.path, file);
-    const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query, readSource });
-    const enriched = await enrichGraphFromRubySource(repo.path, fetched);
-    const documented = await enrichGraphWithYard(repo.path, enriched, this.yard);
-    // Summarised from the final graph, after every enrichment, so the counts describe what is cached and served.
-    const graph: FeatureGraph = {
-      ...documented,
-      revision: repo.revision,
-      query,
-      sourceLocations: summarizeSourceLocations(documented),
-    };
-    this.cache.saveGraph(repo.id, graph, variant);
-    return { graph, cached: false };
-  }
-
-  /**
-   * Shortest directed path between two symbol ids; an empty path only when both exist and no path
-   * connects them. The repository and revision say which snapshot the answer belongs to.
-   */
-  async findPath(
-    repoId: string,
-    query: string,
-    sourceId: string,
-    targetId: string,
-  ): Promise<{ path: string[]; repository: string; revision: string }> {
-    const stored = this.cache.getRepo(repoId);
-    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
-    const repo = await this.syncSnapshot(stored);
-    const { graph } = await this.baseGraph(repo, query, false);
-    const ids = new Set(graph.nodes.map((n) => n.id));
-    const unknown = [sourceId, targetId].find((id) => !ids.has(id));
-    if (unknown !== undefined) throw new RepoValidationError(`Symbol id is not in this feature graph: ${unknown}`);
-    return {
-      path: findShortestPath(graph, sourceId, targetId),
-      repository: graph.repository,
-      revision: graph.revision,
-    };
-  }
-
-  async reindexRepo(repoId: string): Promise<RepoRecord> {
-    const repo = this.cache.getRepo(repoId);
-    if (!repo) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
-    this.cache.invalidateRepo(repoId);
-    const snapshot = await readGitSnapshot(repo.path);
-    const updated: RepoRecord = { ...repo, branch: snapshot.branch, revision: snapshot.revision, updatedAt: new Date().toISOString() };
-    this.cache.upsertRepo(updated);
-    return updated;
-  }
-
-  /**
-   * Blast radius of +files+, or of the git changes against +base+ (default HEAD) when none are given.
-   * The query scopes the graph, so a query that matches none of the changed files would silently report
-   * nothing; the changed files' own classes are then explored as well and the answer says so.
-   */
-  async analyzeChangedImpact(repoId: string, query: string, files?: string[], base?: string, refresh?: boolean): Promise<ChangedImpactReport> {
-    const explored = await this.exploreGraph({ repoId, query, mode: "feature_flow", refresh: refresh === true });
-    const repo = this.cache.getRepo(repoId)!;
-    const changed = files?.length ? files : await changedFilesAgainst(repo.path, base);
-    const { graph, widened } = await this.graphCoveringChange(repoId, explored.graph, changed, refresh === true);
-    const report = await computeVerifiedChangedImpact(repo.path, graph, changed);
-    return widened ? { ...report, unverifiedNotes: [...report.unverifiedNotes, WIDENED_NOTE] } : report;
-  }
-
-  private async graphCoveringChange(repoId: string, graph: FeatureGraph, changed: string[], refresh: boolean): Promise<{ graph: FeatureGraph; widened: boolean }> {
-    if (changed.length === 0 || graphCoversChange(graph, changed)) return { graph, widened: false };
-    const anchors = railsClassAnchors(changed).slice(0, MAX_ANCHOR_QUERIES);
-    const extra: FeatureGraph[] = [];
-    // Each cold query boots a Rails process; a few at a time cuts the wait without exhausting memory.
-    for (let i = 0; i < anchors.length; i += ANCHOR_CONCURRENCY) {
-      const batch = anchors.slice(i, i + ANCHOR_CONCURRENCY);
-      const explored = await Promise.all(batch.map((anchor) => this.exploreGraph({ repoId, query: anchor, mode: "feature_flow", refresh: refresh === true })));
-      extra.push(...explored.map((e) => e.graph));
+  server.registerTool("rfe_search_feature", {
+    description: "Find relevant Rails entrypoints and matching symbols for a feature query.",
+    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), limit: z.number().int().positive().max(50).optional() },
+    annotations: RO,
+  }, async ({ repoId, query, limit }) => {
+    try {
+      const explored = await repoService.exploreGraph({ repoId, query, mode: "feature_flow" });
+      const scored = rankSearchMatches(explored.graph.nodes, query);
+      const matches = scored.slice(0, limit ?? 20);
+      return envelopeResult({ matches }, {
+        repository: repoId,
+        revision: explored.graph.revision,
+        providers: explored.graph.providers,
+        truncated: scored.length > matches.length,
+        unverifiedNotes: revisionNotes(explored.graph.revision, explored.graph.notes),
+      });
+    } catch (err) {
+      return errorResult(err);
     }
-    return { graph: mergeFeatureGraphs([graph, ...extra]), widened: anchors.length > 0 };
-  }
+  });
+}
+
+function registerFeatureGraphTool(server: McpServer, repoService: RepoService, uiBaseUrl: string): void {
+  server.registerTool("rfe_get_feature_graph", {
+    description: "Retrieve a bounded, evidence-annotated FeatureGraph slice and UI deep link.",
+    inputSchema: {
+      repoId: z.string().min(1), query: z.string().min(1), mode: ExplorerModeSchema.default("feature_flow"),
+      focus: z.string().optional().describe("Node id to center the graph on."),
+      focusNodeId: z.string().optional().describe("Alias for focus."),
+      kinds: z.array(z.string()).optional(), confidences: z.array(z.string()).optional(),
+      includeEvidence: z.boolean().optional(), maxDepth: z.number().int().positive().max(10).optional(),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, mode, focus, focusNodeId, kinds, confidences, includeEvidence, maxDepth, refresh }) => {
+    try {
+      const focusId = focus ?? focusNodeId;
+      const res = await repoService.exploreGraph({ repoId, query, mode, ...(focusId ? { focusNodeId: focusId } : {}), ...(refresh ? { refresh: true } : {}) });
+      const bounded = filterAndBoundGraph(res.graph, {
+        ...(kinds ? { kinds } : {}), ...(confidences ? { confidences } : {}),
+        ...(includeEvidence !== undefined ? { includeEvidence } : {}),
+        ...(focusId && maxDepth ? { nodeIds: nodesWithinDepth(res.graph, focusId, maxDepth) } : {}),
+      });
+      const uiUrl = buildUiUrl(uiBaseUrl, { repoId, query, mode, ...(focusId ? { focus: focusId } : {}) });
+      return envelopeResult({ cached: res.cached, uiUrl, graph: bounded.graph }, {
+        repository: repoId,
+        revision: res.graph.revision,
+        providers: res.graph.providers,
+        truncated: bounded.truncated,
+        unverifiedNotes: revisionNotes(res.graph.revision, res.graph.notes),
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerSymbolTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_get_symbol", {
+    description: "Inspect a single symbol node along with incoming/outgoing relationships and evidence; query defaults from the symbol.",
+    inputSchema: {
+      repoId: z.string().min(1), query: QUERY,
+      symbol: z.string().min(1).optional().describe("Symbol id or label, e.g. model:Order."),
+      symbolId: z.string().min(1).optional().describe("Alias for symbol."),
+      limit: LIMIT,
+    },
+    annotations: RO,
+  }, async ({ repoId, query, symbol, symbolId, limit }) => {
+    try {
+      const symbolRef = symbol ?? symbolId;
+      if (!symbolRef) return errorResult(new Error("symbol (or alias symbolId) is required"));
+      const scopedQuery = query ?? deriveQuery(symbolRef) ?? "routes";
+      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+      const node = findSymbolNode(graph.nodes, symbolRef);
+      if (!node) {
+        return errorResult(new Error(`Symbol not found: ${symbolRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query to confirm the symbol is in the graph.`));
+      }
+      const incoming = graph.edges.filter((e) => e.target === node.id);
+      const outgoing = graph.edges.filter((e) => e.source === node.id);
+      const capped = capLists({ node, incoming, outgoing }, ["incoming", "outgoing"], limit ?? DEFAULT_LIST_LIMIT);
+      return envelopeResult(capped.data, {
+        repository: repoId,
+        revision: graph.revision,
+        providers: graph.providers,
+        truncated: capped.truncated,
+        unverifiedNotes: revisionNotes(graph.revision, graph.notes),
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerSourceTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_get_source", {
+    description: "Read a bounded, secret-checked source range with line numbers from a registered Rails repository; file or symbol may be given, and symbol resolves the file and line range.",
+    inputSchema: {
+      repoId: z.string().min(1), query: QUERY,
+      file: z.string().min(1).optional().describe("Repository-relative file path."),
+      symbol: z.string().min(1).optional().describe("Symbol id or label; resolves file and line range when file is omitted."),
+      symbolId: z.string().min(1).optional().describe("Alias for symbol."),
+      startLine: z.number().int().positive().optional(), endLine: z.number().int().positive().optional(),
+      refresh: z.boolean().optional().describe("Force a fresh graph build when resolving a symbol."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, file, symbol, symbolId, startLine, endLine, refresh }) => {
+    try {
+      const repo = repoService.getRepo(repoId);
+      if (!repo) return errorResult(new Error(`Unknown repository id: ${repoId}`));
+      const symbolRef = symbol ?? symbolId;
+      let resolvedFile = file;
+      let resolvedStart = startLine;
+      let resolvedEnd = endLine;
+      if (symbolRef) {
+        const scopedQuery = query ?? deriveQuery(symbolRef) ?? "routes";
+        const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+        const node = findSymbolNode(graph.nodes, symbolRef);
+        if (!node) {
+          return errorResult(new Error(`Symbol not found: ${symbolRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+        }
+        if (!node.file) {
+          return errorResult(new Error(`Symbol has no source file: ${symbolRef}`));
+        }
+        if (!resolvedFile) resolvedFile = node.file;
+        if (resolvedStart === undefined && node.startLine) resolvedStart = node.startLine;
+        if (resolvedEnd === undefined && node.endLine) resolvedEnd = node.endLine;
+      }
+      if (!resolvedFile) {
+        return errorResult(new Error("file or symbol (symbolId) is required"));
+      }
+      const slice = await readRepositorySource(repo.path, resolvedFile, resolvedStart, resolvedEnd);
+      return envelopeResult(slice, { repository: repo.id, revision: repo.revision });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerPathTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_find_path", {
+    description: "Find shortest directed relationship path between two symbols or labels; query defaults from the source id.",
+    inputSchema: { repoId: z.string().min(1), query: QUERY, sourceId: z.string().min(1), targetId: z.string().min(1), refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache.") },
+    annotations: RO,
+  }, async ({ repoId, query, sourceId, targetId, refresh }) => {
+    try {
+      const scopedQuery = query ?? deriveQuery(sourceId, targetId) ?? "routes";
+      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+      const sourceNode = graph.nodes.find((n) => n.id === sourceId) ?? findSymbolNode(graph.nodes, sourceId);
+      const targetNode = graph.nodes.find((n) => n.id === targetId) ?? findSymbolNode(graph.nodes, targetId);
+      if (!sourceNode) {
+        return errorResult(new Error(`Source symbol not found: ${sourceId} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+      }
+      if (!targetNode) {
+        return errorResult(new Error(`Target symbol not found: ${targetId} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+      }
+      const found = await repoService.findPath(repoId, scopedQuery, sourceNode.id, targetNode.id, refresh === true);
+      return envelopeResult({ path: found.path }, { repository: repoId, revision: found.revision });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message.includes("not in this feature graph")) {
+        return errorResult(new Error(`${message}. Pass a broader query or call rfe_search_feature first to find a query covering both symbols.`));
+      }
+      return errorResult(err);
+    }
+  });
+}
+
+function registerImpactTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_impact_analysis", {
+    description: "Analyze separated invocation callers, data/schema links, and related tests for a symbol; query defaults from focusNodeId.",
+    inputSchema: { repoId: z.string().min(1), query: QUERY, limit: LIMIT, refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."), focusNodeId: z.string().min(1).optional().describe("Node id to analyze."), focus: z.string().min(1).optional().describe("Alias for focusNodeId.") },
+    annotations: RO,
+  }, async ({ repoId, query, focusNodeId, focus, limit, refresh }) => {
+    try {
+      const focusRef = focusNodeId ?? focus;
+      if (!focusRef) return errorResult(new Error("focusNodeId (or alias focus) is required"));
+      const scopedQuery = query ?? deriveQuery(focusRef) ?? "routes";
+      const { graph: featureGraph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+      const focusNode = featureGraph.nodes.find((n) => n.id === focusRef) ?? findSymbolNode(featureGraph.nodes, focusRef);
+      if (!focusNode) {
+        return errorResult(new Error(`Focus symbol not found: ${focusRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+      }
+      const res = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "impact_analysis", focusNodeId: focusNode.id, ...(refresh ? { refresh: true } : {}) });
+      if (!res.impact) return errorResult(new Error("Missing impact report"));
+      const impact = res.impact;
+      const capped = capLists({
+        focusNodeId: impact.focusNodeId,
+        directCallers: impact.directCallers,
+        transitiveCallers: impact.transitiveCallers,
+        mixinConsumers: impact.mixinConsumers ?? [],
+        dataDependents: impact.dataDependents ?? [],
+        relatedTests: impact.relatedTests,
+        textualReferences: impact.textualReferences,
+        verification: impact.verification,
+      }, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
+      return envelopeResult(capped.data, {
+        repository: repoId,
+        revision: res.graph.revision,
+        providers: res.graph.providers,
+        truncated: capped.truncated,
+        unverifiedNotes: revisionNotes(res.graph.revision, res.graph.notes),
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerExplainTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_explain_edge", {
+    description: "Explain why two symbols are connected using stored confidence and provider evidence; edgeId or sourceId+targetId may be given, and query defaults from the source.",
+    inputSchema: {
+      repoId: z.string().min(1), query: QUERY,
+      edgeId: z.string().min(1).optional().describe("Exact edge id, e.g. source->calls->target."),
+      sourceId: z.string().min(1).optional().describe("Source node id when edgeId is omitted."),
+      targetId: z.string().min(1).optional().describe("Target node id when edgeId is omitted."),
+      kind: z.string().min(1).optional().describe("Edge kind filter when resolving by endpoints."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, edgeId, sourceId, targetId, kind, refresh }) => {
+    try {
+      const edgeSource = (edgeId ?? sourceId)?.includes("->")
+        ? (edgeId ?? sourceId)!.split("->")[0]
+        : (edgeId ?? sourceId);
+      const scopedQuery = query ?? deriveQuery(edgeSource) ?? "routes";
+      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+      const edge = edgeId
+        ? graph.edges.find((e) => e.id === edgeId)
+        : graph.edges.find((e) => e.source === sourceId && e.target === targetId && (!kind || e.kind === kind));
+      if (!edge) {
+        const hint = edgeId
+          ? `Edge not found: ${edgeId} for query "${scopedQuery}".`
+          : `No edge found from ${sourceId} to ${targetId}${kind ? ` of kind ${kind}` : ""} for query "${scopedQuery}".`;
+        return errorResult(new Error(`${hint} Edge ids are scoped to the feature graph; call rfe_get_feature_graph with a query covering the edge or use rfe_search_feature first.`));
+      }
+      return envelopeResult({ edge }, {
+        repository: repoId,
+        revision: graph.revision,
+        providers: graph.providers,
+        evidence: edge.evidence,
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+const BASE_REF = z.string().min(1).optional().describe("Git ref to diff against when files is empty (default HEAD); origin/main covers committed work");
+
+function registerChangedImpactTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_get_changed_impact", {
+    description: "Compute blast radius for git-diffed or explicitly provided changed files; query defaults from the first changed file.",
+    inputSchema: { repoId: z.string().min(1), query: QUERY, files: z.array(z.string()).optional(), base: BASE_REF, limit: LIMIT, refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache.") },
+    annotations: RO,
+  }, async ({ repoId, query, files, base, limit, refresh }) => {
+    try {
+      const scopedQuery = query ?? deriveQuery(files?.[0]) ?? "routes";
+      const report = await repoService.analyzeChangedImpact(repoId, scopedQuery, files, base, refresh === true);
+      const capped = capLists(report, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
+      return envelopeResult(capped.data, {
+        repository: repoId,
+        revision: report.revision,
+        truncated: capped.truncated,
+        unverifiedNotes: report.unverifiedNotes,
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerRefreshTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_refresh_graph", {
+    description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
+    inputSchema: { repoId: z.string().min(1) },
+    // Not read-only: it writes RFE's cache, so the annotation must not claim otherwise.
+    annotations: { readOnlyHint: false, idempotentHint: true },
+  }, async ({ repoId }) => {
+    try {
+      const updated = await repoService.reindexRepo(repoId);
+      return envelopeResult({ status: "refreshed", repoId: updated.id, branch: updated.branch }, {
+        repository: repoId,
+        revision: updated.revision,
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+/** Register the bounded RFE tools. Repository source is never written; the cache may be. */
+export function registerRfeTools(server: McpServer, repoService: RepoService, uiBaseUrl: string, health: HealthOptions): void {
+  registerListAndSearch(server, repoService);
+  registerFeatureGraphTool(server, repoService, uiBaseUrl);
+  registerSymbolTool(server, repoService);
+  registerSourceTool(server, repoService);
+  registerPathTool(server, repoService);
+  registerImpactTool(server, repoService);
+  registerExplainTool(server, repoService);
+  registerChangedImpactTool(server, repoService);
+  registerRefreshTool(server, repoService);
+  registerSystemTools(server, repoService, health);
 }
