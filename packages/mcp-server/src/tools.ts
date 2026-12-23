@@ -250,17 +250,41 @@ function registerSymbolTool(server: McpServer, repoService: RepoService): void {
 
 function registerSourceTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_get_source", {
-    description: "Read a bounded, secret-checked source range with line numbers from a registered Rails repository.",
+    description: "Read a bounded, secret-checked source range with line numbers from a registered Rails repository; file or symbol may be given, and symbol resolves the file and line range.",
     inputSchema: {
-      repoId: z.string().min(1), file: z.string().min(1),
+      repoId: z.string().min(1), query: QUERY,
+      file: z.string().min(1).optional().describe("Repository-relative file path."),
+      symbol: z.string().min(1).optional().describe("Symbol id or label; resolves file and line range when file is omitted."),
+      symbolId: z.string().min(1).optional().describe("Alias for symbol."),
       startLine: z.number().int().positive().optional(), endLine: z.number().int().positive().optional(),
     },
     annotations: RO,
-  }, async ({ repoId, file, startLine, endLine }) => {
+  }, async ({ repoId, query, file, symbol, symbolId, startLine, endLine }) => {
     try {
       const repo = repoService.getRepo(repoId);
       if (!repo) return errorResult(new Error(`Unknown repository id: ${repoId}`));
-      const slice = await readRepositorySource(repo.path, file, startLine, endLine);
+      const symbolRef = symbol ?? symbolId;
+      let resolvedFile = file;
+      let resolvedStart = startLine;
+      let resolvedEnd = endLine;
+      if (symbolRef) {
+        const scopedQuery = query ?? deriveQuery(symbolRef) ?? "routes";
+        const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+        const node = findSymbolNode(graph.nodes, symbolRef);
+        if (!node) {
+          return errorResult(new Error(`Symbol not found: ${symbolRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+        }
+        if (!node.file) {
+          return errorResult(new Error(`Symbol has no source file: ${symbolRef}`));
+        }
+        if (!resolvedFile) resolvedFile = node.file;
+        if (resolvedStart === undefined && node.startLine) resolvedStart = node.startLine;
+        if (resolvedEnd === undefined && node.endLine) resolvedEnd = node.endLine;
+      }
+      if (!resolvedFile) {
+        return errorResult(new Error("file or symbol (symbolId) is required"));
+      }
+      const slice = await readRepositorySource(repo.path, resolvedFile, resolvedStart, resolvedEnd);
       return envelopeResult(slice, { repository: repo.id, revision: repo.revision });
     } catch (err) {
       return errorResult(err);
