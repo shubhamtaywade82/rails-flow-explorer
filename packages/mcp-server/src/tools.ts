@@ -187,12 +187,13 @@ function registerFeatureGraphTool(server: McpServer, repoService: RepoService, u
       focusNodeId: z.string().optional().describe("Alias for focus."),
       kinds: z.array(z.string()).optional(), confidences: z.array(z.string()).optional(),
       includeEvidence: z.boolean().optional(), maxDepth: z.number().int().positive().max(10).optional(),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
     },
     annotations: RO,
-  }, async ({ repoId, query, mode, focus, focusNodeId, kinds, confidences, includeEvidence, maxDepth }) => {
+  }, async ({ repoId, query, mode, focus, focusNodeId, kinds, confidences, includeEvidence, maxDepth, refresh }) => {
     try {
       const focusId = focus ?? focusNodeId;
-      const res = await repoService.exploreGraph({ repoId, query, mode, ...(focusId ? { focusNodeId: focusId } : {}) });
+      const res = await repoService.exploreGraph({ repoId, query, mode, ...(focusId ? { focusNodeId: focusId } : {}), ...(refresh ? { refresh: true } : {}) });
       const bounded = filterAndBoundGraph(res.graph, {
         ...(kinds ? { kinds } : {}), ...(confidences ? { confidences } : {}),
         ...(includeEvidence !== undefined ? { includeEvidence } : {}),
