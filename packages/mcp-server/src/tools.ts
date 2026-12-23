@@ -227,14 +227,15 @@ function registerSymbolTool(server: McpServer, repoService: RepoService): void {
       symbol: z.string().min(1).optional().describe("Symbol id or label, e.g. model:Order."),
       symbolId: z.string().min(1).optional().describe("Alias for symbol."),
       limit: LIMIT,
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
     },
     annotations: RO,
-  }, async ({ repoId, query, symbol, symbolId, limit }) => {
+  }, async ({ repoId, query, symbol, symbolId, limit, refresh }) => {
     try {
       const symbolRef = symbol ?? symbolId;
       if (!symbolRef) return errorResult(new Error("symbol (or alias symbolId) is required"));
       const scopedQuery = query ?? deriveQuery(symbolRef) ?? "routes";
-      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
       const node = findSymbolNode(graph.nodes, symbolRef);
       if (!node) {
         return errorResult(new Error(`Symbol not found: ${symbolRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query to confirm the symbol is in the graph.`));
@@ -264,9 +265,10 @@ function registerSourceTool(server: McpServer, repoService: RepoService): void {
       symbol: z.string().min(1).optional().describe("Symbol id or label; resolves file and line range when file is omitted."),
       symbolId: z.string().min(1).optional().describe("Alias for symbol."),
       startLine: z.number().int().positive().optional(), endLine: z.number().int().positive().optional(),
+      refresh: z.boolean().optional().describe("Force a fresh graph build when resolving a symbol."),
     },
     annotations: RO,
-  }, async ({ repoId, query, file, symbol, symbolId, startLine, endLine }) => {
+  }, async ({ repoId, query, file, symbol, symbolId, startLine, endLine, refresh }) => {
     try {
       const repo = repoService.getRepo(repoId);
       if (!repo) return errorResult(new Error(`Unknown repository id: ${repoId}`));
@@ -276,7 +278,7 @@ function registerSourceTool(server: McpServer, repoService: RepoService): void {
       let resolvedEnd = endLine;
       if (symbolRef) {
         const scopedQuery = query ?? deriveQuery(symbolRef) ?? "routes";
-        const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+        const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
         const node = findSymbolNode(graph.nodes, symbolRef);
         if (!node) {
           return errorResult(new Error(`Symbol not found: ${symbolRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
@@ -302,12 +304,12 @@ function registerSourceTool(server: McpServer, repoService: RepoService): void {
 function registerPathTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_find_path", {
     description: "Find shortest directed relationship path between two symbols or labels; query defaults from the source id.",
-    inputSchema: { repoId: z.string().min(1), query: QUERY, sourceId: z.string().min(1), targetId: z.string().min(1) },
+    inputSchema: { repoId: z.string().min(1), query: QUERY, sourceId: z.string().min(1), targetId: z.string().min(1), refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache.") },
     annotations: RO,
-  }, async ({ repoId, query, sourceId, targetId }) => {
+  }, async ({ repoId, query, sourceId, targetId, refresh }) => {
     try {
       const scopedQuery = query ?? deriveQuery(sourceId, targetId) ?? "routes";
-      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
       const sourceNode = graph.nodes.find((n) => n.id === sourceId) ?? findSymbolNode(graph.nodes, sourceId);
       const targetNode = graph.nodes.find((n) => n.id === targetId) ?? findSymbolNode(graph.nodes, targetId);
       if (!sourceNode) {
@@ -316,7 +318,7 @@ function registerPathTool(server: McpServer, repoService: RepoService): void {
       if (!targetNode) {
         return errorResult(new Error(`Target symbol not found: ${targetId} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
       }
-      const found = await repoService.findPath(repoId, scopedQuery, sourceNode.id, targetNode.id);
+      const found = await repoService.findPath(repoId, scopedQuery, sourceNode.id, targetNode.id, refresh === true);
       return envelopeResult({ path: found.path }, { repository: repoId, revision: found.revision });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -378,9 +380,10 @@ function registerExplainTool(server: McpServer, repoService: RepoService): void 
       sourceId: z.string().min(1).optional().describe("Source node id when edgeId is omitted."),
       targetId: z.string().min(1).optional().describe("Target node id when edgeId is omitted."),
       kind: z.string().min(1).optional().describe("Edge kind filter when resolving by endpoints."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
     },
     annotations: RO,
-  }, async ({ repoId, query, edgeId, sourceId, targetId, kind }) => {
+  }, async ({ repoId, query, edgeId, sourceId, targetId, kind, refresh }) => {
     try {
       const edgeSource = (edgeId ?? sourceId)?.includes("->")
         ? (edgeId ?? sourceId)!.split("->")[0]
