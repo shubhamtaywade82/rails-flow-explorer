@@ -157,13 +157,19 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
   });
 
   server.registerTool("rfe_search_feature", {
-    description: "Find relevant Rails entrypoints and matching symbols for a feature query.",
-    inputSchema: { repoId: z.string().min(1), query: z.string().min(1), limit: z.number().int().positive().max(50).optional() },
+    description: "Find relevant Rails entrypoints and matching symbols for a feature query, optionally filtered by node kind.",
+    inputSchema: {
+      repoId: z.string().min(1), query: z.string().min(1),
+      kinds: z.array(z.string()).optional().describe("Node kinds to include, e.g. model, service, controller."),
+      limit: z.number().int().positive().max(50).optional(),
+    },
     annotations: RO,
-  }, async ({ repoId, query, limit }) => {
+  }, async ({ repoId, query, kinds, limit }) => {
     try {
       const explored = await repoService.exploreGraph({ repoId, query, mode: "feature_flow" });
-      const scored = rankSearchMatches(explored.graph.nodes, query);
+      const kindSet = kinds?.length ? new Set(kinds) : null;
+      const scored = rankSearchMatches(explored.graph.nodes, query)
+        .filter((node) => !kindSet || kindSet.has(node.kind));
       const matches = scored.slice(0, limit ?? 20);
       return envelopeResult({ matches }, {
         repository: repoId,
