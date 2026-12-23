@@ -350,17 +350,30 @@ function registerImpactTool(server: McpServer, repoService: RepoService): void {
 
 function registerExplainTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_explain_edge", {
-    description: "Explain why two symbols are connected using stored confidence and provider evidence; query defaults from the edge id's source.",
-    inputSchema: { repoId: z.string().min(1), query: QUERY, edgeId: z.string().min(1) },
+    description: "Explain why two symbols are connected using stored confidence and provider evidence; edgeId or sourceId+targetId may be given, and query defaults from the source.",
+    inputSchema: {
+      repoId: z.string().min(1), query: QUERY,
+      edgeId: z.string().min(1).optional().describe("Exact edge id, e.g. source->calls->target."),
+      sourceId: z.string().min(1).optional().describe("Source node id when edgeId is omitted."),
+      targetId: z.string().min(1).optional().describe("Target node id when edgeId is omitted."),
+      kind: z.string().min(1).optional().describe("Edge kind filter when resolving by endpoints."),
+    },
     annotations: RO,
-  }, async ({ repoId, query, edgeId }) => {
+  }, async ({ repoId, query, edgeId, sourceId, targetId, kind }) => {
     try {
-      const edgeSource = edgeId.includes("->") ? edgeId.split("->")[0] : undefined;
+      const edgeSource = (edgeId ?? sourceId)?.includes("->")
+        ? (edgeId ?? sourceId)!.split("->")[0]
+        : (edgeId ?? sourceId);
       const scopedQuery = query ?? deriveQuery(edgeSource) ?? "routes";
       const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
-      const edge = graph.edges.find((e) => e.id === edgeId);
+      const edge = edgeId
+        ? graph.edges.find((e) => e.id === edgeId)
+        : graph.edges.find((e) => e.source === sourceId && e.target === targetId && (!kind || e.kind === kind));
       if (!edge) {
-        return errorResult(new Error(`Edge not found: ${edgeId} for query "${scopedQuery}". Edge ids are scoped to the feature graph; call rfe_get_feature_graph with a query covering the edge or use rfe_search_feature first.`));
+        const hint = edgeId
+          ? `Edge not found: ${edgeId} for query "${scopedQuery}".`
+          : `No edge found from ${sourceId} to ${targetId}${kind ? ` of kind ${kind}` : ""} for query "${scopedQuery}".`;
+        return errorResult(new Error(`${hint} Edge ids are scoped to the feature graph; call rfe_get_feature_graph with a query covering the edge or use rfe_search_feature first.`));
       }
       return envelopeResult({ edge }, {
         repository: repoId,
