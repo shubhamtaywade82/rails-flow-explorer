@@ -328,10 +328,15 @@ function registerImpactTool(server: McpServer, repoService: RepoService): void {
     annotations: RO,
   }, async ({ repoId, query, focusNodeId, focus, limit }) => {
     try {
-      const focusId = focusNodeId ?? focus;
-      if (!focusId) return errorResult(new Error("focusNodeId (or alias focus) is required"));
-      const scopedQuery = query ?? deriveQuery(focusId) ?? "routes";
-      const res = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "impact_analysis", focusNodeId: focusId });
+      const focusRef = focusNodeId ?? focus;
+      if (!focusRef) return errorResult(new Error("focusNodeId (or alias focus) is required"));
+      const scopedQuery = query ?? deriveQuery(focusRef) ?? "routes";
+      const { graph: featureGraph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+      const focusNode = featureGraph.nodes.find((n) => n.id === focusRef) ?? findSymbolNode(featureGraph.nodes, focusRef);
+      if (!focusNode) {
+        return errorResult(new Error(`Focus symbol not found: ${focusRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+      }
+      const res = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "impact_analysis", focusNodeId: focusNode.id });
       if (!res.impact) return errorResult(new Error("Missing impact report"));
       const impact = res.impact;
       const capped = capLists({
