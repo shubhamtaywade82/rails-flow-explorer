@@ -294,13 +294,22 @@ function registerSourceTool(server: McpServer, repoService: RepoService): void {
 
 function registerPathTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_find_path", {
-    description: "Find shortest directed relationship path between two symbols; query defaults from the source id.",
+    description: "Find shortest directed relationship path between two symbols or labels; query defaults from the source id.",
     inputSchema: { repoId: z.string().min(1), query: QUERY, sourceId: z.string().min(1), targetId: z.string().min(1) },
     annotations: RO,
   }, async ({ repoId, query, sourceId, targetId }) => {
     try {
       const scopedQuery = query ?? deriveQuery(sourceId, targetId) ?? "routes";
-      const found = await repoService.findPath(repoId, scopedQuery, sourceId, targetId);
+      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+      const sourceNode = graph.nodes.find((n) => n.id === sourceId) ?? findSymbolNode(graph.nodes, sourceId);
+      const targetNode = graph.nodes.find((n) => n.id === targetId) ?? findSymbolNode(graph.nodes, targetId);
+      if (!sourceNode) {
+        return errorResult(new Error(`Source symbol not found: ${sourceId} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+      }
+      if (!targetNode) {
+        return errorResult(new Error(`Target symbol not found: ${targetId} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+      }
+      const found = await repoService.findPath(repoId, scopedQuery, sourceNode.id, targetNode.id);
       return envelopeResult({ path: found.path }, { repository: repoId, revision: found.revision });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
