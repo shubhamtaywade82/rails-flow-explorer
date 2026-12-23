@@ -169,17 +169,20 @@ export class RepoService {
   }): Promise<{
     graph: FeatureGraph;
     cached: boolean;
+    refreshed: boolean;
     sequenceSteps: ReturnType<typeof buildSequenceSteps>;
     impact: VerifiedImpact | null;
   }> {
     const stored = this.cache.getRepo(options.repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${options.repoId}`);
     const repo = await this.syncSnapshot(stored);
+    const refreshed = stored.revision !== repo.revision || stored.branch !== repo.branch;
 
     const { graph: baseGraph, cached } = await this.baseGraph(repo, options.query, options.refresh === true);
     return {
       graph: sliceByMode(baseGraph, options.mode, options.focusNodeId),
       cached,
+      refreshed,
       sequenceSteps: buildSequenceSteps(baseGraph, options.focusNodeId),
       impact: options.focusNodeId ? await computeVerifiedImpact(repo.path, baseGraph, options.focusNodeId) : null,
     };

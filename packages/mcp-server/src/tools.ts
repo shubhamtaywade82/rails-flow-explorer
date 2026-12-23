@@ -205,13 +205,15 @@ function registerFeatureGraphTool(server: McpServer, repoService: RepoService, u
         ...(includeEvidence !== undefined ? { includeEvidence } : {}),
         ...(focusId && maxDepth ? { nodeIds: nodesWithinDepth(res.graph, focusId, maxDepth) } : {}),
       });
+      const notes = revisionNotes(res.graph.revision, res.graph.notes);
+      if (res.refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
       const uiUrl = buildUiUrl(uiBaseUrl, { repoId, query, mode, ...(focusId ? { focus: focusId } : {}) });
-      return envelopeResult({ cached: res.cached, uiUrl, graph: bounded.graph }, {
+      return envelopeResult({ cached: res.cached, refreshed: res.refreshed, uiUrl, graph: bounded.graph }, {
         repository: repoId,
         revision: res.graph.revision,
         providers: res.graph.providers,
         truncated: bounded.truncated,
-        unverifiedNotes: revisionNotes(res.graph.revision, res.graph.notes),
+        unverifiedNotes: notes,
       });
     } catch (err) {
       return errorResult(err);
@@ -358,12 +360,14 @@ function registerImpactTool(server: McpServer, repoService: RepoService): void {
         textualReferences: impact.textualReferences,
         verification: impact.verification,
       }, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
+      const notes = revisionNotes(res.graph.revision, res.graph.notes);
+      if (res.refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
       return envelopeResult(capped.data, {
         repository: repoId,
         revision: res.graph.revision,
         providers: res.graph.providers,
         truncated: capped.truncated,
-        unverifiedNotes: revisionNotes(res.graph.revision, res.graph.notes),
+        unverifiedNotes: notes,
       });
     } catch (err) {
       return errorResult(err);
