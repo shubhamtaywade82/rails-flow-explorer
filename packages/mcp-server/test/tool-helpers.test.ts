@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GraphNode } from "@rails-flow-explorer/graph-core";
-import { deriveQuery, rankSearchMatches as rankMatches } from "../src/toolHelpers.js";
+import { deriveQuery, pathQueryCandidates, rankSearchMatches as rankMatches } from "../src/toolHelpers.js";
 
 const node = (id: string, kind: string, label: string, file?: string): GraphNode => ({
   id, kind, label, ...(file ? { file } : {}), metadata: {}, evidence: [],
@@ -39,5 +39,13 @@ describe("deriveQuery", () => {
     expect(deriveQuery("app/models/order.rb")).toBe("order");
     expect(deriveQuery(undefined, "", "spec/services/checkout_spec.rb")).toBe("checkout_spec");
     expect(deriveQuery()).toBeUndefined();
+  });
+});
+
+describe("pathQueryCandidates", () => {
+  it("tries each endpoint-derived query once, then falls back to routes", () => {
+    expect(pathQueryCandidates("service:Mcp::Tools::PlaceOrder", "model:Order")).toEqual(["PlaceOrder", "Order"]);
+    expect(pathQueryCandidates("model:Order", "model:Order")).toEqual(["Order"]);
+    expect(pathQueryCandidates("", "")).toEqual(["routes"]);
   });
 });

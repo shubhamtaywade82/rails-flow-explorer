@@ -254,6 +254,22 @@ describe("@rails-flow-explorer/mcp-server", () => {
     await close();
   });
 
+  it("retries the alternate endpoint-derived query when the first graph lacks both symbols", async () => {
+    const buildGraph = (repository: string, revision: string, query: string): FeatureGraph => {
+      const base = makeFixtureGraph(repository, revision, query);
+      if (query !== "Order") {
+        return { ...base, nodes: base.nodes.filter((n) => n.id !== "model:Order"), edges: base.edges.filter((e) => e.target !== "model:Order") };
+      }
+      const placeOrder = { id: "service:Mcp::Tools::PlaceOrder", kind: "service" as const, label: "Mcp::Tools::PlaceOrder", file: "app/services/mcp/tools/place_order.rb", metadata: {}, evidence: [] };
+      const edge = { id: "p1", source: placeOrder.id, target: "model:Order", kind: "calls" as const, confidence: "explicit" as const, evidence: [] };
+      return { ...base, nodes: [...base.nodes, placeOrder], edges: [...base.edges, edge] };
+    };
+    const { callRaw, close } = await connectClient(buildGraph);
+    const res = parseJsonResult<Envelope<{ path: string[] }>>(await callRaw("rfe_find_path", { sourceId: "service:Mcp::Tools::PlaceOrder", targetId: "model:Order" }));
+    expect(res.data.path).toEqual(["service:Mcp::Tools::PlaceOrder", "model:Order"]);
+    await close();
+  });
+
   it("derives query defaults and accepts focus/symbol aliases when omitted", async () => {
     const { callRaw, close } = await connectClient();
     const sym = parseJsonResult<Envelope<{ node: { id: string } }>>(await callRaw("rfe_get_symbol", { symbol: "service:CheckoutService" }));

@@ -187,6 +187,13 @@ export function deriveQuery(...candidates: Array<string | undefined>): string | 
   return term || undefined;
 }
 
+/** Ordered queries to try for a path lookup: each endpoint's derived term, then the base graph. */
+export function pathQueryCandidates(sourceId: string, targetId: string): string[] {
+  const derived = [deriveQuery(sourceId), deriveQuery(targetId)]
+    .filter((query): query is string => Boolean(query));
+  return [...new Set(derived.length > 0 ? derived : ["routes"])];
+}
+
 export const CAPABILITY_KINDS = {
   nodeKinds: [...NODE_KINDS],
   edgeKinds: [...EDGE_KINDS],

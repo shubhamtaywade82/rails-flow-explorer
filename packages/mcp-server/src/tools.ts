@@ -16,6 +16,7 @@ import {
   envelopeResult,
   errorResult,
   deriveQuery,
+  pathQueryCandidates,
   filterAndBoundGraph,
   nodesWithinDepth,
   rankSearchMatches,
@@ -343,25 +344,30 @@ function registerSourceTool(server: McpServer, repoService: RepoService): void {
 
 function registerPathTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_find_path", {
-    description: "Find shortest directed relationship path between two symbols or labels; query defaults from the source id.",
+    description: "Find shortest directed relationship path between two symbols or labels; query defaults from the endpoints and retries alternate endpoint-derived queries when one graph lacks both symbols.",
     inputSchema: { repoId: z.string().min(1), query: QUERY, sourceId: z.string().min(1), targetId: z.string().min(1), refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache.") },
     annotations: RO,
   }, async ({ repoId, query, sourceId, targetId, refresh }) => {
     try {
-      const scopedQuery = query ?? deriveQuery(sourceId, targetId) ?? "routes";
+      const candidates = query ? [query] : pathQueryCandidates(sourceId, targetId);
+      let resolved: { query: string; graph: Awaited<ReturnType<RepoService["exploreGraph"]>>["graph"]; refreshed: boolean; sourceNode?: NonNullable<ReturnType<typeof findSymbolNode>>; targetNode?: NonNullable<ReturnType<typeof findSymbolNode>> } | null = null;
       let refreshed = false;
-      const explored = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
-      refreshed = explored.refreshed;
-      const { graph } = explored;
-      const sourceNode = graph.nodes.find((n) => n.id === sourceId) ?? findSymbolNode(graph.nodes, sourceId);
-      const targetNode = graph.nodes.find((n) => n.id === targetId) ?? findSymbolNode(graph.nodes, targetId);
-      if (!sourceNode) {
-        return errorResult(new Error(`Source symbol not found: ${sourceId} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+      for (const candidate of candidates) {
+        const explored = await repoService.exploreGraph({ repoId, query: candidate, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+        refreshed = refreshed || explored.refreshed;
+        const sourceNode = explored.graph.nodes.find((n) => n.id === sourceId) ?? findSymbolNode(explored.graph.nodes, sourceId);
+        const targetNode = explored.graph.nodes.find((n) => n.id === targetId) ?? findSymbolNode(explored.graph.nodes, targetId);
+        resolved = { query: candidate, graph: explored.graph, refreshed: explored.refreshed, ...(sourceNode ? { sourceNode } : {}), ...(targetNode ? { targetNode } : {}) };
+        if (sourceNode && targetNode) break;
       }
-      if (!targetNode) {
-        return errorResult(new Error(`Target symbol not found: ${targetId} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
+      if (!resolved) return errorResult(new Error("No query candidate could be derived for rfe_find_path."));
+      if (!resolved.sourceNode) {
+        return errorResult(new Error(`Source symbol not found: ${sourceId} for queries ${JSON.stringify(candidates)}. Call rfe_search_feature with a broader query.`));
       }
-      const found = await repoService.findPath(repoId, scopedQuery, sourceNode.id, targetNode.id, refresh === true);
+      if (!resolved.targetNode) {
+        return errorResult(new Error(`Target symbol not found: ${targetId} for queries ${JSON.stringify(candidates)}. Call rfe_search_feature with a broader query.`));
+      }
+      const found = await repoService.findPath(repoId, resolved.query, resolved.sourceNode.id, resolved.targetNode.id, refresh === true);
       const notes = revisionNotes(found.revision, []);
       if (refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
       return envelopeResult({ path: found.path }, { repository: repoId, revision: found.revision, unverifiedNotes: notes });
