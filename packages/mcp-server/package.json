@@ -1,6 +1,6 @@
 {
   "name": "rfe-mcp",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Rails Flow Explorer MCP server: read-only Rails code intelligence over stdio.",
   "license": "MIT",
   "private": false,
