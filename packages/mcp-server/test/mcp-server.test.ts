@@ -101,6 +101,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_get_capabilities",
       "rfe_get_changed_impact",
       "rfe_get_feature_graph",
+      "rfe_get_repository",
       "rfe_get_source",
       "rfe_get_symbol",
       "rfe_health",

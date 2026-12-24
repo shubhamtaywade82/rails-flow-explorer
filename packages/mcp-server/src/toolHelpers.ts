@@ -19,6 +19,7 @@ export const RFE_MCP_VERSION = readPackageVersion();
 
 export const RFE_TOOL_NAMES = [
   "rfe_list_repositories",
+  "rfe_get_repository",
   "rfe_search_feature",
   "rfe_get_feature_graph",
   "rfe_get_symbol",

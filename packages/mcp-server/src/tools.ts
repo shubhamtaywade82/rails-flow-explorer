@@ -126,6 +126,32 @@ async function healthPayload(repoService: RepoService, health: HealthOptions) {
 }
 
 function registerSystemTools(server: McpServer, repoService: RepoService, health: HealthOptions): void {
+  server.registerTool("rfe_get_repository", {
+    description: "Inspect one registered Rails repository's path, branch, revision, and freshness state.",
+    inputSchema: { repoId: z.string().min(1) },
+    annotations: RO,
+  }, async ({ repoId }) => {
+    try {
+      const repo = repoService.getRepo(repoId);
+      if (!repo) return errorResult(new Error(`Unknown repository id: ${repoId}`));
+      const freshness = typeof repoService.inspectFreshness === "function"
+        ? (await repoService.inspectFreshness()).find((item) => item.id === repoId)
+        : undefined;
+      return envelopeResult({
+        id: repo.id,
+        name: repo.name,
+        path: repo.path,
+        branch: freshness?.branch ?? repo.branch,
+        revision: freshness?.currentRevision ?? repo.revision,
+        recordedRevision: repo.revision,
+        dirty: freshness?.dirty ?? isDirtyRevision(repo.revision),
+        stale: freshness?.stale ?? false,
+      }, { repository: repo.id, revision: freshness?.currentRevision ?? repo.revision });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+
   server.registerTool("rfe_get_capabilities", {
     description: "Report the RFE MCP provider version, supported tools, graph kinds, and limits.",
     inputSchema: {},
