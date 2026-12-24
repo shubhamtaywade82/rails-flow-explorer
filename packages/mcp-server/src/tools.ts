@@ -198,12 +198,14 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
       const scored = rankSearchMatches(explored.graph.nodes, query)
         .filter((node) => !kindSet || kindSet.has(node.kind));
       const matches = scored.slice(0, limit ?? 20);
+      const notes = revisionNotes(explored.graph.revision, explored.graph.notes);
+      if (explored.refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
       return envelopeResult({ matches }, {
         repository: repoId,
         revision: explored.graph.revision,
         providers: explored.graph.providers,
         truncated: scored.length > matches.length,
-        unverifiedNotes: revisionNotes(explored.graph.revision, explored.graph.notes),
+        unverifiedNotes: notes,
       });
     } catch (err) {
       return errorResult(err);
@@ -264,7 +266,7 @@ function registerSymbolTool(server: McpServer, repoService: RepoService): void {
       const symbolRef = symbol ?? symbolId;
       if (!symbolRef) return errorResult(new Error("symbol (or alias symbolId) is required"));
       const scopedQuery = query ?? deriveQuery(symbolRef) ?? "routes";
-      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+      const { graph, refreshed } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
       const node = findSymbolNode(graph.nodes, symbolRef);
       if (!node) {
         return errorResult(new Error(`Symbol not found: ${symbolRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query to confirm the symbol is in the graph.`));
@@ -277,7 +279,11 @@ function registerSymbolTool(server: McpServer, repoService: RepoService): void {
         revision: graph.revision,
         providers: graph.providers,
         truncated: capped.truncated,
-        unverifiedNotes: revisionNotes(graph.revision, graph.notes),
+        unverifiedNotes: (() => {
+          const notes = revisionNotes(graph.revision, graph.notes);
+          if (refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
+          return notes;
+        })(),
       });
     } catch (err) {
       return errorResult(err);
@@ -302,12 +308,15 @@ function registerSourceTool(server: McpServer, repoService: RepoService): void {
       const repo = repoService.getRepo(repoId);
       if (!repo) return errorResult(new Error(`Unknown repository id: ${repoId}`));
       const symbolRef = symbol ?? symbolId;
+      let refreshed = false;
       let resolvedFile = file;
       let resolvedStart = startLine;
       let resolvedEnd = endLine;
       if (symbolRef) {
         const scopedQuery = query ?? deriveQuery(symbolRef) ?? "routes";
-        const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+        const explored = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+        const { graph } = explored;
+        refreshed = explored.refreshed;
         const node = findSymbolNode(graph.nodes, symbolRef);
         if (!node) {
           return errorResult(new Error(`Symbol not found: ${symbolRef} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
@@ -323,7 +332,9 @@ function registerSourceTool(server: McpServer, repoService: RepoService): void {
         return errorResult(new Error("file or symbol (symbolId) is required"));
       }
       const slice = await readRepositorySource(repo.path, resolvedFile, resolvedStart, resolvedEnd);
-      return envelopeResult(slice, { repository: repo.id, revision: repo.revision });
+      const notes = revisionNotes(repo.revision, []);
+      if (refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
+      return envelopeResult(slice, { repository: repo.id, revision: repo.revision, unverifiedNotes: notes });
     } catch (err) {
       return errorResult(err);
     }
@@ -338,7 +349,10 @@ function registerPathTool(server: McpServer, repoService: RepoService): void {
   }, async ({ repoId, query, sourceId, targetId, refresh }) => {
     try {
       const scopedQuery = query ?? deriveQuery(sourceId, targetId) ?? "routes";
-      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+      let refreshed = false;
+      const explored = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+      refreshed = explored.refreshed;
+      const { graph } = explored;
       const sourceNode = graph.nodes.find((n) => n.id === sourceId) ?? findSymbolNode(graph.nodes, sourceId);
       const targetNode = graph.nodes.find((n) => n.id === targetId) ?? findSymbolNode(graph.nodes, targetId);
       if (!sourceNode) {
@@ -348,7 +362,9 @@ function registerPathTool(server: McpServer, repoService: RepoService): void {
         return errorResult(new Error(`Target symbol not found: ${targetId} for query "${scopedQuery}". Call rfe_search_feature with a broader query.`));
       }
       const found = await repoService.findPath(repoId, scopedQuery, sourceNode.id, targetNode.id, refresh === true);
-      return envelopeResult({ path: found.path }, { repository: repoId, revision: found.revision });
+      const notes = revisionNotes(found.revision, []);
+      if (refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
+      return envelopeResult({ path: found.path }, { repository: repoId, revision: found.revision, unverifiedNotes: notes });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (message.includes("not in this feature graph")) {
@@ -420,7 +436,9 @@ function registerExplainTool(server: McpServer, repoService: RepoService): void 
         ? (edgeId ?? sourceId)!.split("->")[0]
         : (edgeId ?? sourceId);
       const scopedQuery = query ?? deriveQuery(edgeSource) ?? "routes";
-      const { graph } = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow" });
+      const explored = await repoService.exploreGraph({ repoId, query: scopedQuery, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
+      const { graph } = explored;
+      const refreshed = explored.refreshed;
       const edge = edgeId
         ? graph.edges.find((e) => e.id === edgeId)
         : graph.edges.find((e) => e.source === sourceId && e.target === targetId && (!kind || e.kind === kind));
@@ -430,11 +448,14 @@ function registerExplainTool(server: McpServer, repoService: RepoService): void 
           : `No edge found from ${sourceId} to ${targetId}${kind ? ` of kind ${kind}` : ""} for query "${scopedQuery}".`;
         return errorResult(new Error(`${hint} Edge ids are scoped to the feature graph; call rfe_get_feature_graph with a query covering the edge or use rfe_search_feature first.`));
       }
+      const notes = revisionNotes(graph.revision, []);
+      if (refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
       return envelopeResult({ edge }, {
         repository: repoId,
         revision: graph.revision,
         providers: graph.providers,
         evidence: edge.evidence,
+        unverifiedNotes: notes,
       });
     } catch (err) {
       return errorResult(err);
