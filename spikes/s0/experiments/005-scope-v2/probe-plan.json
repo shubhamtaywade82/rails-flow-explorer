@@ -1,0 +1,265 @@
+[
+  {
+    "name": "SC-01",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "EngineThing",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-02",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "PackThing",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-03",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "EngineThing",
+      "path": "app",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-04",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "PackThing",
+      "path": "app",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-05",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "extended_value",
+      "path": "lib",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-06",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "EngineThing",
+      "path": "lib",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-07",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "EngineThing",
+      "path": "engines",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-08",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "SingletonScope",
+      "path": "app/services/s0/visibility/singleton_scope.rb",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-09",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "SingletonScope",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-10",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "extended_value",
+      "path": "app",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-11",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "PackThing",
+      "path": "engines",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "SC-12",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "PackThing",
+      "path": "packs",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "MP-01",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "EngineThing",
+      "path": "app/services/does_not_exist",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "PT-01",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "EngineThing",
+      "path": "../etc",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "PT-02",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "EngineThing",
+      "path": "/etc",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "TR-01",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "def",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "TR-02",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "def",
+      "path": "app",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  },
+  {
+    "name": "TR-03",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "def",
+      "path": "app",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0,
+      "offset": 100,
+      "limit": 50
+    }
+  },
+  {
+    "name": "DT-01",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "def",
+      "file_type": "rb",
+      "match_type": "any",
+      "exact_match": false,
+      "exclude_tests": true,
+      "group_by_file": false,
+      "context_lines": 0
+    }
+  }
+]

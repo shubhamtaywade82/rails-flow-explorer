@@ -1,0 +1,39 @@
+{
+  "experiment": "005-scope-v2",
+  "stage": "E-SCOPE",
+  "protocol": "v2.1",
+  "status": "FROZEN_FOR_RUN",
+  "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+  "tool": {
+    "name": "rails-ai-context",
+    "version": "5.39.1",
+    "gem_sha256": "b758b670cb1736fab85b3b2c7b703a3c88aed8410c6293ec566953271dccf7f7"
+  },
+  "frozen_inputs_sha256": {
+    "spikes/s0/experiments/005-scope-v2/protocol.md": "99a29f1b375e8d8ed502266825f36cef71581d0d15f709c1aa7f857d9e7d60e2",
+    "spikes/s0/experiments/005-scope-v2/plan.json": "a1786837229debcd3ca09aafd50b7eaabde9cd00216973b893f94df03a7acc01",
+    "spikes/s0/experiments/005-scope-v2/probe-plan.json": "d8fa04e934588adb9107a8084f1dcef7a589a975340446ea1c0406b762d59264",
+    "spikes/s0/experiments/005-scope-v2/oracle-scope.mjs": "2f23c3c63863c791f54340cfaf5672c19ed354e22a48a43693de8ccb4f2f645c",
+    "spikes/s0/experiments/005-scope-v2/ground-truth-scope-v2.yml": "fad801cd97fdb1449ab0e33ae86cf497b4356769a2162b6a29610ebdc45542ff",
+    "spikes/s0/experiments/005-scope-v2/lib-scope.mjs": "ccd18ac6f57f3bb3ef44234dcd2d346c7663c3b9653bfadada3295c0b737b562",
+    "spikes/s0/experiments/005-scope-v2/score-scope.mjs": "c0d88c96eccf7b2a4e9b2c70886ad389759b2cce6424bb051378e12dc5131b60",
+    "spikes/s0/experiments/005-scope-v2/run-score-scope.mjs": "0333fb2cc7815596d07df1c99ed567a4fb90d5dfa12af72eec3897e31130e4fc",
+    "spikes/s0/experiments/005-scope-v2/test-scope.mjs": "5589e62c8b0eab018acba69f4324245ae1e5857f15d4bc4bf5f49264d84835f0",
+    "spikes/s0/experiments/005-scope-v2/thresholds-scope-v2.yml": "44d03491bd965f0fed1af617665b1efe0c870e172ed999d32245461207c6cbea",
+    "spikes/s0/scripts/upstream-probe.mjs": "ed72d993b220b3683a321e6acebd70ab6ca8b3dca3135b519d6faa8ec55b5366",
+    "spikes/s0/captures/000-freeze.json": "505bf29265434e93091554fb8f48cdd8217509703158503a72e8682cdfcad73a"
+  },
+  "approval_basis": "user instruction \"run E-SCOPE v2\" (2026-12-05), with review conditions applied; see protocol.md section 11. The stop-hook commit and push are not approval.",
+  "approvals": {
+    "AP-1": "accepted for this run (exact criteria)",
+    "AP-2": "accepted with conditions",
+    "AP-3": "accepted (call matrix, protocol section 4)",
+    "AP-4": "revised: truncation and discovery state gated; completeness not claimed",
+    "AP-5": "not executed in this run; separate validation required before production",
+    "AP-6": "excluded from E-SCOPE"
+  },
+  "local_tests_at_freeze": "31 pass (node --test test-scope.mjs)",
+  "upstream_calls_made_before_freeze": 0,
+  "upstream_calls_planned": 19,
+  "upstream_retries_allowed": 0
+}

@@ -289,7 +289,7 @@ Criteria are quoted from `thresholds.yml` and `expected-results.yml`. None of th
 | E-REAL | REAL-01..05 | **Base** `6b5d0f7` only | `real_query_coverage` ≥ 4/5 (≥1 documented implementation in top 30); `real_implementation_recall` ≥ 0.80 over 31 expected implementations (9 + 7 + 3 + 4 + 8) | Not run |
 | E-SYM | Frozen `symbol_metadata_coverage` | Candidates from E-LEX and E-REAL | ≥ 0.80 over unique `(query, file)` pairs in top 30; 0 incorrect qualified names; 0 incorrect definition-file assignments | Not run. B1 evidence suggests it will fail; it must be measured |
 | E-VIS | VIS-01..06 | Fixture | ≥ 5 classifications; `incorrectly_public_methods` = 0 | **Blocked** by stop rule; not authorised |
-| E-SCOPE | GT-SCOPE-01 (engine), GT-SCOPE-02 (pack), GT-SCOPE-03 (external path, NOT_PLANTED) | Fixture | Separate scope tests. **No numeric criterion exists in `thresholds.yml`** (§10.1) | Not run |
+| E-SCOPE | GT-SCOPE-01 (engine), GT-SCOPE-02 (pack), GT-SCOPE-03 (external path, NOT_PLANTED) | Fixture on the declared runtime (Ruby 3.4.9, Bundler 2.6.9, rails-ai-context 5.39.1 verified by sha256) | Separate scope tests under the GT-SCOPE v2 criteria (`thresholds-scope-v2.yml`) | **Run 2 (v2.2, `007-scope-v2-run2`): GO** in served mode. 19 of 19 calls, no stop, all arms pass. The scope, refusal and truncation contracts hold on this fixture; the whole-root window covers `app/` only. Run 1 (v2.1) remains INCONCLUSIVE, served-mode precondition not met. Evidence: `captures/007-scope-v2-run2.json`; record: `experiments/005-scope-v2/run-2-record.md` |
 | E-SEC | Denied-path canary (`.env`, `.env.local`, `config/s0_canary.key`); ordinary-source canary (`config/initializers/s0_canary.rb`, report only) | Synthetic values, third local worktree, never committed | `denied_path_secret_leakage` = 0 | Not run |
 | E-PERF | Warm: 1 warm-up + 5 measured, reused connection, search and trace together. Cold: 5 fresh processes (informational) | Fixture | Warm median ≤ 20000 ms | Not run. The B1 durations above are not this protocol |
 | E-TRACE | Trace mode, `candidate_limit` 30, `traced_candidates_max` 10, `concurrency_max` 3, untraced = `unavailable` | Fixture | Part of E-PERF protocol | Not run |
@@ -320,7 +320,7 @@ Each of these needs separate approval. None is authorised by this report:
 - E-LEX: option A was approved, and the v1.2 evaluation was run once (§10.5). Any further E-LEX run needs new approval.
 - E-SEM: needs its own protocol freeze, committed before its first call.
 - E-REAL (base worktree only, after the protocol freeze)
-- E-SCOPE (after a criterion is frozen)
+- E-SCOPE: run 2 (v2.2) is GO under the stated contract. Approval came through the question dialog before execution, and a review arrived afterwards. The review must accept or reject run 2 (`run-2-record.md`). AP-5 (fallback engine) and AP-6 (E-SEC excluded) stand. E-REAL remains blocked.
 - E-SEC (synthetic canaries in a third local worktree)
 - E-PERF and E-TRACE
 - E-VIS: not authorised. The stop rule blocks it.
@@ -444,6 +444,41 @@ Short lists (fewer than 30 candidates): Q-INVOICE, Q-NOTIFICATION, Q-EXPORT. Can
 - It does not authorise any resolver, B2 visibility test, CAP-001 implementation or further upstream search.
 
 ---
+
+## 11A. E-SCOPE run 2: acceptance, harness readiness, stage register
+
+**Acceptance.** E-SCOPE v2.2 run 2 (`captures/007-scope-v2-run2.json`, record `experiments/005-scope-v2/run-2-record.md`) is accepted as valid experimental evidence under its tested conditions. Run 1 (`captures/007-scope-v2.json`) is preserved as INCONCLUSIVE and is not rescored. The run used the frozen v2.2 inputs (16/16 hashes match), the verified Ruby 3.4.9 / Bundler 2.6.9 / rails-ai-context 5.39.1 runtime, a served tier, 19 of 19 search calls, zero transport errors, zero static-tier responses, zero retries, truncation windows equal to the oracle, and a byte-identical determinism pair.
+
+**Claim (binding, narrow).** The tested `rails-ai-context` 5.39.1 search behaviour satisfies the registered scope, refusal and truncation contracts for the 19 E-SCOPE v2.2 calls against fixture `7529de0`, under the verified Ruby 3.4.9 / Bundler 2.6.9 served runtime.
+
+**Not established.** Whole-root completeness; semantic capability discovery; qualified-symbol identity; Ruby fallback-engine parity; correctness across all Rails application structures; production readiness of RFE. The whole-root truncation (the 200-row window covers `app/` only) is an architectural constraint, not a failed experiment.
+
+**Experiment validity and harness readiness are separate.** Run 2 shows that this experiment produced valid evidence. It does not show that the v2.2 harness is production-ready. Three harness defects were found after the run, and none of them affected it:
+
+| Defect | Correction in v2.2.1 | Regression test |
+|---|---|---|
+| A timeout on the tier probe was not caught | timeout recorded as `probe_timeout`; zero search calls | a tier-probe timeout makes no search call |
+| An error reply with arbitrary text would classify as served | served requires a result, `isError` not true, no static marker and the expected heading | an error-flagged reply with arbitrary text is never served |
+| No check of the call count before a GO | GO requires `calls_made == calls_planned` and a consistent status, record set and scorer input | a partial run with no runner stop is not a GO |
+
+v2.2.1 (`freeze-v2.2.1.json`) is corrective harness work only. It was validated locally with 33 tests (revision 2 adds the position-by-position identity and argument check requested in review), plus a preflight-only pass against the real runtime that made no search call. No upstream run was made for it, and none is authorised by it. The v2.2 frozen inputs and the run 2 evidence are unchanged.
+
+**Stage register.**
+
+| Stage | Status |
+|---|---|
+| E-LEX v1.2 | GO, within tested lexical scope |
+| E-SCOPE v2.2 run 1 (`007-scope-v2`) | INCONCLUSIVE, preserved (served-mode precondition not met) |
+| E-SCOPE v2.2 run 2 (`007-scope-v2-run2`) | GO, accepted as valid under tested conditions |
+| E-SCOPE v2.2.1 | Corrective harness work only; frozen for review; no upstream run |
+| E-REAL | Blocked until its own protocol, ground truth and approval are frozen |
+| E-SEC | Not started; separate stage with synthetic canaries |
+| E-PERF / E-TRACE | Not started |
+| E-VIS | Blocked by the symbol-identity stop rule |
+| E-SEM | Not started |
+| CAP-001 | On hold |
+
+**Architectural requirement (recorded for RFE).** Completeness is a first-class property of RFE's discovery result. Every candidate list carries its search scope, its engine, its truncation state and its completeness status. An agent must never read an incomplete candidate list as evidence that a capability does not exist. The truncation finding from E-SCOPE is the reason for this rule.
 
 ## Appendix A. Commands and environment
 
