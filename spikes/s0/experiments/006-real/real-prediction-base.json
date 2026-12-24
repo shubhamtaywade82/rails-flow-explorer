@@ -1,0 +1,900 @@
+{
+  "schema": "real-prediction-v1",
+  "status": "PREDICTION_NOT_EVIDENCE",
+  "note": "Derived from the base oracle with the protocol candidate construction. Use it to test feasibility of the approved thresholds before review. It must not be used to tune any threshold or ground-truth entry.",
+  "summary": {
+    "expected_pairs": 31,
+    "predicted_found_top10": 7,
+    "predicted_found_top30": 25,
+    "predicted_recall_at_10": 0.22580645161290322,
+    "predicted_recall_at_30": 0.8064516129032258,
+    "predicted_query_coverage_top30": 5,
+    "outcome_counts": {
+      "found_top10": 7,
+      "found_top30": 18,
+      "retrieved_outside_top30": 6,
+      "unknown_incomplete": 0,
+      "not_retrieved_complete": 0,
+      "no_matching_token": 0
+    }
+  },
+  "queries": [
+    {
+      "query": "REAL-01",
+      "tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "short_list": false,
+      "top30_size": 30,
+      "pairs": [
+        {
+          "file": "app/models/broker_credential.rb",
+          "position": 11,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "broker",
+              "token_rank": 10
+            },
+            {
+              "token": "adapter",
+              "token_rank": 3
+            },
+            {
+              "token": "exchange",
+              "token_rank": 2
+            }
+          ]
+        },
+        {
+          "file": "app/services/broker_import_service.rb",
+          "position": 16,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "broker",
+              "token_rank": 20
+            },
+            {
+              "token": "trade",
+              "token_rank": 12
+            },
+            {
+              "token": "import",
+              "token_rank": 14
+            },
+            {
+              "token": "investment",
+              "token_rank": 13
+            },
+            {
+              "token": "adapter",
+              "token_rank": 4
+            },
+            {
+              "token": "exchange",
+              "token_rank": 4
+            }
+          ]
+        },
+        {
+          "file": "app/services/brokers/registry.rb",
+          "position": 30,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "adapter",
+              "token_rank": 9
+            },
+            {
+              "token": "exchange",
+              "token_rank": 9
+            }
+          ]
+        },
+        {
+          "file": "app/services/brokers/base_adapter.rb",
+          "position": 18,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "broker",
+              "token_rank": 22
+            },
+            {
+              "token": "trade",
+              "token_rank": 14
+            },
+            {
+              "token": "import",
+              "token_rank": 15
+            },
+            {
+              "token": "adapter",
+              "token_rank": 5
+            },
+            {
+              "token": "exchange",
+              "token_rank": 5
+            }
+          ]
+        },
+        {
+          "file": "app/services/brokers/dhanhq_adapter.rb",
+          "position": 28,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "broker",
+              "token_rank": 25
+            },
+            {
+              "token": "trade",
+              "token_rank": 17
+            },
+            {
+              "token": "import",
+              "token_rank": 18
+            },
+            {
+              "token": "adapter",
+              "token_rank": 8
+            },
+            {
+              "token": "exchange",
+              "token_rank": 8
+            }
+          ]
+        },
+        {
+          "file": "app/services/brokers/coindcx_adapter.rb",
+          "position": 21,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "broker",
+              "token_rank": 23
+            },
+            {
+              "token": "trade",
+              "token_rank": 15
+            },
+            {
+              "token": "import",
+              "token_rank": 16
+            },
+            {
+              "token": "adapter",
+              "token_rank": 6
+            },
+            {
+              "token": "exchange",
+              "token_rank": 6
+            }
+          ]
+        },
+        {
+          "file": "app/services/brokers/delta_exchange_adapter.rb",
+          "position": 25,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "broker",
+              "token_rank": 24
+            },
+            {
+              "token": "trade",
+              "token_rank": 16
+            },
+            {
+              "token": "import",
+              "token_rank": 17
+            },
+            {
+              "token": "adapter",
+              "token_rank": 7
+            },
+            {
+              "token": "exchange",
+              "token_rank": 7
+            }
+          ]
+        },
+        {
+          "file": "app/services/brokers/wazirx_adapter.rb",
+          "position": null,
+          "outcome": "retrieved_outside_top30",
+          "provenance": [
+            {
+              "token": "trade",
+              "token_rank": 18
+            },
+            {
+              "token": "adapter",
+              "token_rank": 10
+            },
+            {
+              "token": "exchange",
+              "token_rank": 10
+            }
+          ]
+        },
+        {
+          "file": "app/services/brokers/zerodha_adapter.rb",
+          "position": null,
+          "outcome": "retrieved_outside_top30",
+          "provenance": [
+            {
+              "token": "trade",
+              "token_rank": 19
+            },
+            {
+              "token": "adapter",
+              "token_rank": 11
+            },
+            {
+              "token": "exchange",
+              "token_rank": 11
+            }
+          ]
+        }
+      ],
+      "irrelevant_in_top10": 10,
+      "irrelevant_in_top30": 23
+    },
+    {
+      "query": "REAL-02",
+      "tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "short_list": false,
+      "top30_size": 30,
+      "pairs": [
+        {
+          "file": "app/models/tax_document.rb",
+          "position": 6,
+          "outcome": "found_top10",
+          "provenance": [
+            {
+              "token": "tax",
+              "token_rank": 13
+            },
+            {
+              "token": "document",
+              "token_rank": 9
+            },
+            {
+              "token": "upload",
+              "token_rank": 1
+            },
+            {
+              "token": "parse",
+              "token_rank": 9
+            },
+            {
+              "token": "extract",
+              "token_rank": 2
+            },
+            {
+              "token": "form",
+              "token_rank": 22
+            },
+            {
+              "token": "16",
+              "token_rank": 0
+            },
+            {
+              "token": "ais",
+              "token_rank": 22
+            },
+            {
+              "token": "ocr",
+              "token_rank": 3
+            }
+          ]
+        },
+        {
+          "file": "app/controllers/api/v1/tax_documents_controller.rb",
+          "position": 3,
+          "outcome": "found_top10",
+          "provenance": [
+            {
+              "token": "tax",
+              "token_rank": 6
+            },
+            {
+              "token": "document",
+              "token_rank": 3
+            },
+            {
+              "token": "upload",
+              "token_rank": 0
+            },
+            {
+              "token": "extract",
+              "token_rank": 0
+            },
+            {
+              "token": "form",
+              "token_rank": 8
+            },
+            {
+              "token": "ocr",
+              "token_rank": 0
+            }
+          ]
+        },
+        {
+          "file": "app/jobs/ocr_processing_job.rb",
+          "position": 10,
+          "outcome": "found_top10",
+          "provenance": [
+            {
+              "token": "tax",
+              "token_rank": 8
+            },
+            {
+              "token": "document",
+              "token_rank": 5
+            },
+            {
+              "token": "parse",
+              "token_rank": 8
+            },
+            {
+              "token": "extract",
+              "token_rank": 1
+            },
+            {
+              "token": "form",
+              "token_rank": 16
+            },
+            {
+              "token": "ais",
+              "token_rank": 12
+            },
+            {
+              "token": "ocr",
+              "token_rank": 2
+            }
+          ]
+        },
+        {
+          "file": "app/services/document_parsers/base_parser.rb",
+          "position": 27,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "document",
+              "token_rank": 22
+            },
+            {
+              "token": "parse",
+              "token_rank": 25
+            },
+            {
+              "token": "extract",
+              "token_rank": 5
+            },
+            {
+              "token": "ais",
+              "token_rank": 39
+            },
+            {
+              "token": "ocr",
+              "token_rank": 4
+            }
+          ]
+        },
+        {
+          "file": "app/services/document_parsers/form16_parser.rb",
+          "position": 26,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "tax",
+              "token_rank": 34
+            },
+            {
+              "token": "document",
+              "token_rank": 24
+            },
+            {
+              "token": "parse",
+              "token_rank": 27
+            },
+            {
+              "token": "extract",
+              "token_rank": 7
+            },
+            {
+              "token": "form",
+              "token_rank": 37
+            },
+            {
+              "token": "16",
+              "token_rank": 4
+            },
+            {
+              "token": "ocr",
+              "token_rank": 6
+            }
+          ]
+        },
+        {
+          "file": "app/services/document_parsers/ais_parser.rb",
+          "position": null,
+          "outcome": "retrieved_outside_top30",
+          "provenance": [
+            {
+              "token": "document",
+              "token_rank": 21
+            },
+            {
+              "token": "parse",
+              "token_rank": 24
+            },
+            {
+              "token": "ais",
+              "token_rank": 38
+            }
+          ]
+        },
+        {
+          "file": "app/services/ocr/ocr_service.rb",
+          "position": null,
+          "outcome": "retrieved_outside_top30",
+          "provenance": [
+            {
+              "token": "extract",
+              "token_rank": 11
+            },
+            {
+              "token": "ocr",
+              "token_rank": 8
+            }
+          ]
+        }
+      ],
+      "irrelevant_in_top10": 7,
+      "irrelevant_in_top30": 25
+    },
+    {
+      "query": "REAL-03",
+      "tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "short_list": false,
+      "top30_size": 30,
+      "pairs": [
+        {
+          "file": "app/services/dhan_token_service.rb",
+          "position": null,
+          "outcome": "retrieved_outside_top30",
+          "provenance": [
+            {
+              "token": "dhan",
+              "token_rank": 21
+            },
+            {
+              "token": "access",
+              "token_rank": 13
+            },
+            {
+              "token": "token",
+              "token_rank": 20
+            },
+            {
+              "token": "credential",
+              "token_rank": 18
+            },
+            {
+              "token": "refresh",
+              "token_rank": 7
+            }
+          ]
+        },
+        {
+          "file": "app/models/broker_access_token.rb",
+          "position": 13,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "dhan",
+              "token_rank": 9
+            },
+            {
+              "token": "access",
+              "token_rank": 3
+            },
+            {
+              "token": "token",
+              "token_rank": 9
+            },
+            {
+              "token": "current",
+              "token_rank": 47
+            },
+            {
+              "token": "user",
+              "token_rank": 47
+            },
+            {
+              "token": "broker",
+              "token_rank": 9
+            }
+          ]
+        },
+        {
+          "file": "app/models/broker_credential.rb",
+          "position": 15,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "dhan",
+              "token_rank": 10
+            },
+            {
+              "token": "access",
+              "token_rank": 4
+            },
+            {
+              "token": "token",
+              "token_rank": 10
+            },
+            {
+              "token": "credential",
+              "token_rank": 6
+            },
+            {
+              "token": "refresh",
+              "token_rank": 3
+            },
+            {
+              "token": "current",
+              "token_rank": 48
+            },
+            {
+              "token": "broker",
+              "token_rank": 10
+            }
+          ]
+        }
+      ],
+      "irrelevant_in_top10": 10,
+      "irrelevant_in_top30": 28
+    },
+    {
+      "query": "REAL-04",
+      "tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "short_list": false,
+      "top30_size": 30,
+      "pairs": [
+        {
+          "file": "app/controllers/api/v1/tax_controller.rb",
+          "position": 5,
+          "outcome": "found_top10",
+          "provenance": [
+            {
+              "token": "tax",
+              "token_rank": 4
+            },
+            {
+              "token": "calculation",
+              "token_rank": 1
+            },
+            {
+              "token": "itr",
+              "token_rank": 2
+            },
+            {
+              "token": "service",
+              "token_rank": 22
+            },
+            {
+              "token": "microservice",
+              "token_rank": 0
+            },
+            {
+              "token": "ruby",
+              "token_rank": 0
+            },
+            {
+              "token": "calculator",
+              "token_rank": 2
+            }
+          ]
+        },
+        {
+          "file": "app/services/itr_client_service.rb",
+          "position": 10,
+          "outcome": "found_top10",
+          "provenance": [
+            {
+              "token": "tax",
+              "token_rank": 37
+            },
+            {
+              "token": "calculation",
+              "token_rank": 7
+            },
+            {
+              "token": "itr",
+              "token_rank": 10
+            },
+            {
+              "token": "microservice",
+              "token_rank": 1
+            },
+            {
+              "token": "ruby",
+              "token_rank": 4
+            },
+            {
+              "token": "calculator",
+              "token_rank": 14
+            }
+          ]
+        },
+        {
+          "file": "app/services/tax_calculator_service.rb",
+          "position": null,
+          "outcome": "retrieved_outside_top30",
+          "provenance": [
+            {
+              "token": "itr",
+              "token_rank": 13
+            },
+            {
+              "token": "calculator",
+              "token_rank": 19
+            }
+          ]
+        },
+        {
+          "file": "app/services/ai/tools/tax_handler.rb",
+          "position": 17,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "tax",
+              "token_rank": 20
+            },
+            {
+              "token": "itr",
+              "token_rank": 7
+            },
+            {
+              "token": "service",
+              "token_rank": 39
+            },
+            {
+              "token": "fallback",
+              "token_rank": 4
+            },
+            {
+              "token": "ruby",
+              "token_rank": 2
+            },
+            {
+              "token": "calculator",
+              "token_rank": 7
+            }
+          ]
+        }
+      ],
+      "irrelevant_in_top10": 8,
+      "irrelevant_in_top30": 27
+    },
+    {
+      "query": "REAL-05",
+      "tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "short_list": false,
+      "top30_size": 30,
+      "pairs": [
+        {
+          "file": "app/services/ai_chat_service.rb",
+          "position": 8,
+          "outcome": "found_top10",
+          "provenance": [
+            {
+              "token": "assistant",
+              "token_rank": 1
+            },
+            {
+              "token": "tool",
+              "token_rank": 8
+            },
+            {
+              "token": "registry",
+              "token_rank": 4
+            },
+            {
+              "token": "tools",
+              "token_rank": 8
+            }
+          ]
+        },
+        {
+          "file": "app/services/ai/tool_registry.rb",
+          "position": 14,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "tool",
+              "token_rank": 2
+            },
+            {
+              "token": "registry",
+              "token_rank": 3
+            },
+            {
+              "token": "tools",
+              "token_rank": 2
+            }
+          ]
+        },
+        {
+          "file": "app/services/ai/tool_executor.rb",
+          "position": 6,
+          "outcome": "found_top10",
+          "provenance": [
+            {
+              "token": "tool",
+              "token_rank": 1
+            },
+            {
+              "token": "tools",
+              "token_rank": 1
+            },
+            {
+              "token": "dispatch",
+              "token_rank": 0
+            },
+            {
+              "token": "handler",
+              "token_rank": 0
+            }
+          ]
+        },
+        {
+          "file": "app/services/ai/tools/core_handler.rb",
+          "position": 16,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "tool",
+              "token_rank": 4
+            },
+            {
+              "token": "tools",
+              "token_rank": 4
+            },
+            {
+              "token": "handler",
+              "token_rank": 2
+            }
+          ]
+        },
+        {
+          "file": "app/services/ai/tools/debt_handler.rb",
+          "position": 17,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "tool",
+              "token_rank": 5
+            },
+            {
+              "token": "tools",
+              "token_rank": 5
+            },
+            {
+              "token": "handler",
+              "token_rank": 3
+            }
+          ]
+        },
+        {
+          "file": "app/services/ai/tools/broker_handler.rb",
+          "position": 12,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "tool",
+              "token_rank": 3
+            },
+            {
+              "token": "tools",
+              "token_rank": 3
+            },
+            {
+              "token": "handler",
+              "token_rank": 1
+            }
+          ]
+        },
+        {
+          "file": "app/services/ai/tools/tax_handler.rb",
+          "position": 20,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "tool",
+              "token_rank": 7
+            },
+            {
+              "token": "tools",
+              "token_rank": 7
+            },
+            {
+              "token": "handler",
+              "token_rank": 5
+            }
+          ]
+        },
+        {
+          "file": "app/services/ai/tools/report_handler.rb",
+          "position": 19,
+          "outcome": "found_top30",
+          "provenance": [
+            {
+              "token": "tool",
+              "token_rank": 6
+            },
+            {
+              "token": "tools",
+              "token_rank": 6
+            },
+            {
+              "token": "handler",
+              "token_rank": 4
+            }
+          ]
+        }
+      ],
+      "irrelevant_in_top10": 8,
+      "irrelevant_in_top30": 22
+    }
+  ]
+}

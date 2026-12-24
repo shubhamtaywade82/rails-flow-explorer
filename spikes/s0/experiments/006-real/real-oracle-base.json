@@ -1,0 +1,1597 @@
+{
+  "schema": "real-oracle-base-v2",
+  "base_sha": "6b5d0f762170e61644106ac940ed68b496eb6e68",
+  "note": "read-only git reads at the base commit; the repository is not modified",
+  "cap": 200,
+  "existence": [
+    {
+      "file": "app/models/broker_credential.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/broker_import_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/registry.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/base_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/dhanhq_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/coindcx_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/delta_exchange_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/wazirx_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/brokers/zerodha_adapter.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/models/tax_document.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/controllers/api/v1/tax_documents_controller.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/jobs/ocr_processing_job.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/document_parsers/base_parser.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/document_parsers/form16_parser.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/document_parsers/ais_parser.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ocr/ocr_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/dhan_token_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/models/broker_access_token.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/controllers/api/v1/tax_controller.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/itr_client_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/tax_calculator_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/tax_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai_chat_service.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tool_registry.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tool_executor.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/core_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/debt_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/broker_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    },
+    {
+      "file": "app/services/ai/tools/report_handler.rb",
+      "present_at_base": true,
+      "in_scope": true,
+      "tool_visible": true
+    }
+  ],
+  "in_scope_universe_files": 145,
+  "known_rb_paths": [
+    "app/controllers/api/v1/ai_controller.rb",
+    "app/controllers/api/v1/base_controller.rb",
+    "app/controllers/api/v1/bills_controller.rb",
+    "app/controllers/api/v1/broker_snapshots_controller.rb",
+    "app/controllers/api/v1/brokers_controller.rb",
+    "app/controllers/api/v1/budgets_controller.rb",
+    "app/controllers/api/v1/categories_controller.rb",
+    "app/controllers/api/v1/dashboard_controller.rb",
+    "app/controllers/api/v1/debt_accounts_controller.rb",
+    "app/controllers/api/v1/debt_dashboard_controller.rb",
+    "app/controllers/api/v1/debt_planner_controller.rb",
+    "app/controllers/api/v1/debt_plans_controller.rb",
+    "app/controllers/api/v1/debt_strategies_controller.rb",
+    "app/controllers/api/v1/dhan/base_controller.rb",
+    "app/controllers/api/v1/dhan/credential_controller.rb",
+    "app/controllers/api/v1/dhan/investments_controller.rb",
+    "app/controllers/api/v1/dhan/portfolio_controller.rb",
+    "app/controllers/api/v1/dhan/token_controller.rb",
+    "app/controllers/api/v1/dhan/trades_controller.rb",
+    "app/controllers/api/v1/emi_payments_controller.rb",
+    "app/controllers/api/v1/employments_controller.rb",
+    "app/controllers/api/v1/expenses_controller.rb",
+    "app/controllers/api/v1/income_scenarios_controller.rb",
+    "app/controllers/api/v1/incomes_controller.rb",
+    "app/controllers/api/v1/investments_controller.rb",
+    "app/controllers/api/v1/itr_filing_controller.rb",
+    "app/controllers/api/v1/loans_controller.rb",
+    "app/controllers/api/v1/net_worth_controller.rb",
+    "app/controllers/api/v1/notifications_controller.rb",
+    "app/controllers/api/v1/registrations_controller.rb",
+    "app/controllers/api/v1/reports_controller.rb",
+    "app/controllers/api/v1/salary_components_controller.rb",
+    "app/controllers/api/v1/sessions_controller.rb",
+    "app/controllers/api/v1/settlement_cases_controller.rb",
+    "app/controllers/api/v1/settlement_contributions_controller.rb",
+    "app/controllers/api/v1/settlement_documents_controller.rb",
+    "app/controllers/api/v1/settlement_offers_controller.rb",
+    "app/controllers/api/v1/tax_controller.rb",
+    "app/controllers/api/v1/tax_deductions_controller.rb",
+    "app/controllers/api/v1/tax_documents_controller.rb",
+    "app/controllers/application_controller.rb",
+    "app/controllers/frontend_controller.rb",
+    "app/helpers/application_helper.rb",
+    "app/jobs/application_job.rb",
+    "app/jobs/broker_import_job.rb",
+    "app/jobs/broker_sync_job.rb",
+    "app/jobs/dhan_import_job.rb",
+    "app/jobs/dhan_sync_job.rb",
+    "app/jobs/document_decrypt_job.rb",
+    "app/jobs/notification_analysis_job.rb",
+    "app/jobs/ocr_processing_job.rb",
+    "app/jobs/reconciliation_job.rb",
+    "app/mailers/application_mailer.rb",
+    "app/models/application_record.rb",
+    "app/models/broker_access_token.rb",
+    "app/models/broker_credential.rb",
+    "app/models/broker_snapshot.rb",
+    "app/models/budget.rb",
+    "app/models/category.rb",
+    "app/models/current.rb",
+    "app/models/debt_account.rb",
+    "app/models/debt_snapshot.rb",
+    "app/models/debt_strategy.rb",
+    "app/models/emi_payment.rb",
+    "app/models/emi_schedule.rb",
+    "app/models/employment.rb",
+    "app/models/expense.rb",
+    "app/models/financial_account.rb",
+    "app/models/income.rb",
+    "app/models/income_scenario.rb",
+    "app/models/investment.rb",
+    "app/models/loan.rb",
+    "app/models/loan_account.rb",
+    "app/models/monthly_bill.rb",
+    "app/models/notification.rb",
+    "app/models/salary_component.rb",
+    "app/models/settlement_case.rb",
+    "app/models/settlement_contribution.rb",
+    "app/models/settlement_document.rb",
+    "app/models/settlement_offer.rb",
+    "app/models/settlement_payment.rb",
+    "app/models/tax_deduction.rb",
+    "app/models/tax_document.rb",
+    "app/models/trade.rb",
+    "app/models/user.rb",
+    "app/services/ai/prompt_builder.rb",
+    "app/services/ai/tool_executor.rb",
+    "app/services/ai/tool_registry.rb",
+    "app/services/ai/tools/broker_handler.rb",
+    "app/services/ai/tools/core_handler.rb",
+    "app/services/ai/tools/debt_handler.rb",
+    "app/services/ai/tools/report_handler.rb",
+    "app/services/ai/tools/tax_handler.rb",
+    "app/services/ai_chat_service.rb",
+    "app/services/amortization_service.rb",
+    "app/services/broker_import_service.rb",
+    "app/services/broker_snapshot_sync_service.rb",
+    "app/services/brokers/base_adapter.rb",
+    "app/services/brokers/coindcx_adapter.rb",
+    "app/services/brokers/delta_exchange_adapter.rb",
+    "app/services/brokers/dhanhq_adapter.rb",
+    "app/services/brokers/rate_limiter.rb",
+    "app/services/brokers/registry.rb",
+    "app/services/brokers/wazirx_adapter.rb",
+    "app/services/brokers/zerodha_adapter.rb",
+    "app/services/crypto_tax_service.rb",
+    "app/services/dashboard_service.rb",
+    "app/services/debt_clearance_service.rb",
+    "app/services/debt_forecast_engine.rb",
+    "app/services/debt_planning_service.rb",
+    "app/services/debt_queue_ranker.rb",
+    "app/services/dhan_data_service.rb",
+    "app/services/dhan_investment_import_service.rb",
+    "app/services/dhan_pnl_summary_service.rb",
+    "app/services/dhan_token_service.rb",
+    "app/services/dhan_trade_import_service.rb",
+    "app/services/document_checklist_service.rb",
+    "app/services/document_parsers/ais_parser.rb",
+    "app/services/document_parsers/base_parser.rb",
+    "app/services/document_parsers/broker_pnl_parser.rb",
+    "app/services/document_parsers/form16_parser.rb",
+    "app/services/document_parsers/pan_parser.rb",
+    "app/services/filing_readiness_service.rb",
+    "app/services/fnf_settlement_service.rb",
+    "app/services/hra_exemption_service.rb",
+    "app/services/income_projection_service.rb",
+    "app/services/itr_client_service.rb",
+    "app/services/itr_prefill_service.rb",
+    "app/services/net_worth_service.rb",
+    "app/services/notification_intelligence_service.rb",
+    "app/services/ocr/ocr_service.rb",
+    "app/services/reconciliation_service.rb",
+    "app/services/report_service.rb",
+    "app/services/settlement_calculator.rb",
+    "app/services/settlement_capital_service.rb",
+    "app/services/settlement_payment_service.rb",
+    "app/services/settlement_simulator.rb",
+    "app/services/tax_calculator_service.rb",
+    "lib/architecture_gate/checks/base.rb",
+    "lib/architecture_gate/checks/domain_purity.rb",
+    "lib/architecture_gate/checks/float_money.rb",
+    "lib/architecture_gate/checks/layer_violations.rb",
+    "lib/architecture_gate/config.rb",
+    "lib/architecture_gate/report.rb",
+    "lib/architecture_gate/runner.rb"
+  ],
+  "visibility_guards": {
+    "rb_files_under_app_lib": 145,
+    "rb_files_over_max_file_size": 0,
+    "test_named_rb_files": 0,
+    "ignore_files_tracked": 0,
+    "tracked_rb_matched_by_ignore_rules": 0,
+    "gitignore_files_in_tree": [
+      ".agents/skills/microsoft-foundry/.gitignore",
+      ".agents/skills/onchain-pay-open-api/.gitignore",
+      ".gitignore",
+      "frontend/.gitignore"
+    ]
+  },
+  "token_scope": {
+    "broker|app": {
+      "total_visible_lines": 260,
+      "returned_lines": 200,
+      "truncated": true,
+      "window_sha256": "cc73d43e21266fb755840cf3e667b0fdd86caba348a95f99880677d1496b7f98"
+    },
+    "broker|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "trade|app": {
+      "total_visible_lines": 283,
+      "returned_lines": 200,
+      "truncated": true,
+      "window_sha256": "06d8a241efab24cbe8fff9dd225f5c5e72b5e8ca80e1e6a44d0b4c0ad7532c49"
+    },
+    "trade|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "import|app": {
+      "total_visible_lines": 87,
+      "returned_lines": 87,
+      "truncated": false,
+      "window_sha256": "833dc51db3c395a1b25da0cab691aff69c811c8bd32f01ef2b985c29ee2db31d"
+    },
+    "import|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "investment|app": {
+      "total_visible_lines": 147,
+      "returned_lines": 147,
+      "truncated": false,
+      "window_sha256": "40abbc0253f84d310234045b19764bc5aed1db1919b2de038b61499c9649a230"
+    },
+    "investment|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "adapter|app": {
+      "total_visible_lines": 76,
+      "returned_lines": 76,
+      "truncated": false,
+      "window_sha256": "9cf36250b895f60c865c636a344f7c3cc28118ed590895eb644bb0c5f4918f6e"
+    },
+    "adapter|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "exchange|app": {
+      "total_visible_lines": 83,
+      "returned_lines": 83,
+      "truncated": false,
+      "window_sha256": "59d9037125e19fe3a1574778c398bec6c6e84e676de65bcfbdf4b7b2eccd4df0"
+    },
+    "exchange|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tax|app": {
+      "total_visible_lines": 319,
+      "returned_lines": 200,
+      "truncated": true,
+      "window_sha256": "44e946987cfc05db4803368740cfe600d813212f2758b302c96f75f8c411be93"
+    },
+    "tax|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "document|app": {
+      "total_visible_lines": 130,
+      "returned_lines": 130,
+      "truncated": false,
+      "window_sha256": "431f7ad2d416707fbdb777d41a5f91cef3491b6080c51525b21bdbccda6d4c41"
+    },
+    "document|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "upload|app": {
+      "total_visible_lines": 28,
+      "returned_lines": 28,
+      "truncated": false,
+      "window_sha256": "5bab3c4e48284cb3fc7bc5edeeb7b0eb5e760cc725c26b57eb51511c52af222e"
+    },
+    "upload|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parse|app": {
+      "total_visible_lines": 110,
+      "returned_lines": 110,
+      "truncated": false,
+      "window_sha256": "687bddae866a66fc70cf43e1d0991412e69f96d744ef126225fa34b8e7f5f8fe"
+    },
+    "parse|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "extract|app": {
+      "total_visible_lines": 70,
+      "returned_lines": 70,
+      "truncated": false,
+      "window_sha256": "e5f155622f45b5614eb9c49544328dbfd8ae96002d0520c358fde97edea871fa"
+    },
+    "extract|lib": {
+      "total_visible_lines": 2,
+      "returned_lines": 2,
+      "truncated": false,
+      "window_sha256": "ea1830a383950919e3b9967258e2ab692fce85e9c8009bd2f981e0dd9c4456b4"
+    },
+    "form|app": {
+      "total_visible_lines": 130,
+      "returned_lines": 130,
+      "truncated": false,
+      "window_sha256": "1fd6197e2f1f997dd9bb0585032350593eaf15a01775b474560541e914b8278c"
+    },
+    "form|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "16|app": {
+      "total_visible_lines": 39,
+      "returned_lines": 39,
+      "truncated": false,
+      "window_sha256": "73488df5a442480d51734e7f17593b47a1b9f80196bdfeeb0f7ba39f27129d2d"
+    },
+    "16|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ais|app": {
+      "total_visible_lines": 283,
+      "returned_lines": 200,
+      "truncated": true,
+      "window_sha256": "fb933fa8cdc66c88a14b358de6d3a1b2975f084e4c136241d738f77fb2201120"
+    },
+    "ais|lib": {
+      "total_visible_lines": 1,
+      "returned_lines": 1,
+      "truncated": false,
+      "window_sha256": "3d5397018faeb28de958622754fd75591f26570c7a0697f3c122ababf1dbe367"
+    },
+    "ocr|app": {
+      "total_visible_lines": 16,
+      "returned_lines": 16,
+      "truncated": false,
+      "window_sha256": "35ae2088627f4f79068b04efc60078593eeab979839bddd70dc6f1551baa602a"
+    },
+    "ocr|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dhan|app": {
+      "total_visible_lines": 144,
+      "returned_lines": 144,
+      "truncated": false,
+      "window_sha256": "b423f69e8c89147642eee94ae39a0b794f388be993479feb5179d2c5ee25d99c"
+    },
+    "dhan|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "access|app": {
+      "total_visible_lines": 68,
+      "returned_lines": 68,
+      "truncated": false,
+      "window_sha256": "f0e610dc2a74037d5ee387e9d8c8b2bfb90c5e6be47e9e8eb62a41fea45390f1"
+    },
+    "access|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "token|app": {
+      "total_visible_lines": 159,
+      "returned_lines": 159,
+      "truncated": false,
+      "window_sha256": "0cc2b366d178584b640f5423504ead66636a0680da8a383ffea753935e40f62b"
+    },
+    "token|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "credential|app": {
+      "total_visible_lines": 115,
+      "returned_lines": 115,
+      "truncated": false,
+      "window_sha256": "98e949750c59817871818212668b92908f9858dd5f9d869de641bbb8ecd04829"
+    },
+    "credential|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "expiry|app": {
+      "total_visible_lines": 11,
+      "returned_lines": 11,
+      "truncated": false,
+      "window_sha256": "ec9b4b185ff38aaf84dceb6ed9c45c69e8bd117c05e55414cb83430d6951f80d"
+    },
+    "expiry|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "refresh|app": {
+      "total_visible_lines": 16,
+      "returned_lines": 16,
+      "truncated": false,
+      "window_sha256": "e750d7e16b9a4e04271ef25621245d7a220775b4467c814bca6a55d90d147e89"
+    },
+    "refresh|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "current|app": {
+      "total_visible_lines": 393,
+      "returned_lines": 200,
+      "truncated": true,
+      "window_sha256": "b82da8e2bff9f3df75f35755195baafe6098d459080326be4b827285d0da7f3d"
+    },
+    "current|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "user|app": {
+      "total_visible_lines": 642,
+      "returned_lines": 200,
+      "truncated": true,
+      "window_sha256": "7bc7a7eb82f1e4d2644932b6199ef2fd4a8f8cf94abd96a715be09fedc9f0089"
+    },
+    "user|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "calculation|app": {
+      "total_visible_lines": 13,
+      "returned_lines": 13,
+      "truncated": false,
+      "window_sha256": "831b5862c163ad7191fe9f849782390dc6b69fe7c7ccfc27211762054ec5d173"
+    },
+    "calculation|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "itr|app": {
+      "total_visible_lines": 79,
+      "returned_lines": 79,
+      "truncated": false,
+      "window_sha256": "db56e810b27f181f60c44245d290e3bc9e7b21086fa08a38bcad93c5ac49d4d1"
+    },
+    "itr|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "service|app": {
+      "total_visible_lines": 262,
+      "returned_lines": 200,
+      "truncated": true,
+      "window_sha256": "82ea9b9ae6bbf0873a9cd74467b5856874cc3ceebba4b4b7cb2bfd320fb53eff"
+    },
+    "service|lib": {
+      "total_visible_lines": 1,
+      "returned_lines": 1,
+      "truncated": false,
+      "window_sha256": "e1d26e714cfd680ef38813d447bbb71883a2a790d4a733c5ae610451986bac96"
+    },
+    "microservice|app": {
+      "total_visible_lines": 3,
+      "returned_lines": 3,
+      "truncated": false,
+      "window_sha256": "f3927d83fad21602fafa283085366e51883c48c9bc24f9ac525f202de1b943e2"
+    },
+    "microservice|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fallback|app": {
+      "total_visible_lines": 18,
+      "returned_lines": 18,
+      "truncated": false,
+      "window_sha256": "2fbd6c89143606bb83202706c4af7cd507da8d485d7a35d4d46e248ffa30deff"
+    },
+    "fallback|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ruby|app": {
+      "total_visible_lines": 12,
+      "returned_lines": 12,
+      "truncated": false,
+      "window_sha256": "b28c888a8ed17d6a24b324bab5464534a9fc9e8839186ed4d6c6f5e7f45b9faf"
+    },
+    "ruby|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "calculator|app": {
+      "total_visible_lines": 29,
+      "returned_lines": 29,
+      "truncated": false,
+      "window_sha256": "a4b769f8b42dc32b98ae9d6111c339557f8beeb2a86c16c1e8a7b0c60d908e28"
+    },
+    "calculator|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ai|app": {
+      "total_visible_lines": 727,
+      "returned_lines": 200,
+      "truncated": true,
+      "window_sha256": "af33d4c604c0d90bfaaa0f1d258be19ee9220646a85a6f4a450f02bd62016ec7"
+    },
+    "ai|lib": {
+      "total_visible_lines": 24,
+      "returned_lines": 24,
+      "truncated": false,
+      "window_sha256": "82159280bed30c8c6e62c927b6e4b5d80073ad977214bbf2a902e47f32c89eee"
+    },
+    "assistant|app": {
+      "total_visible_lines": 3,
+      "returned_lines": 3,
+      "truncated": false,
+      "window_sha256": "dac1c0fee4814223a0b32596b62df2fc62736a3706391dd600b81953069863e9"
+    },
+    "assistant|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tool|app": {
+      "total_visible_lines": 48,
+      "returned_lines": 48,
+      "truncated": false,
+      "window_sha256": "462c4e7657afc51842baf56e0c3122d93f143080aab5374a7e8e24cda716f3eb"
+    },
+    "tool|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "registry|app": {
+      "total_visible_lines": 14,
+      "returned_lines": 14,
+      "truncated": false,
+      "window_sha256": "cc5a5848f13799167c4ccea2692ddc01891eccff6de765a792e686c2a6467cd2"
+    },
+    "registry|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "register|app": {
+      "total_visible_lines": 6,
+      "returned_lines": 6,
+      "truncated": false,
+      "window_sha256": "48f5e0ab2a2353dcce99ec74c5b736f4a4534364396459a75bae82aacb8d2870"
+    },
+    "register|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools|app": {
+      "total_visible_lines": 17,
+      "returned_lines": 17,
+      "truncated": false,
+      "window_sha256": "fbf1c6ef6de1d9db884fdb81a5c2badf234e136908402103d38c7e015cdcf604"
+    },
+    "tools|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "execution|app": {
+      "total_visible_lines": 2,
+      "returned_lines": 2,
+      "truncated": false,
+      "window_sha256": "29932dab0e643a9e4bfc8f1981064812734f3e51f96a1f72fd94863a8cff7e67"
+    },
+    "execution|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dispatch|app": {
+      "total_visible_lines": 12,
+      "returned_lines": 12,
+      "truncated": false,
+      "window_sha256": "48f62e3558255d2e7f84166604fc36e1831639215f1d6c6eb7c141546a14e0a2"
+    },
+    "dispatch|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "handler|app": {
+      "total_visible_lines": 18,
+      "returned_lines": 18,
+      "truncated": false,
+      "window_sha256": "a6406005585b9d6bb5e7e47e384a0fbde55c91052aa3a4216cd14726bd8a54d1"
+    },
+    "handler|lib": {
+      "total_visible_lines": 0,
+      "returned_lines": 0,
+      "truncated": false,
+      "window_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "pairs": [
+    {
+      "query": "REAL-01",
+      "file": "app/models/broker_credential.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/broker_import_service.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/registry.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/base_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/dhanhq_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/coindcx_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/delta_exchange_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/wazirx_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-01",
+      "file": "app/services/brokers/zerodha_adapter.rb",
+      "query_tokens": [
+        "broker",
+        "trade",
+        "import",
+        "investment",
+        "adapter",
+        "exchange"
+      ],
+      "matching_tokens": [
+        "broker",
+        "trade",
+        "adapter",
+        "exchange"
+      ],
+      "truncating_matching_tokens": [
+        "broker",
+        "trade"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/models/tax_document.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "ais"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/controllers/api/v1/tax_documents_controller.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "extract",
+        "form",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "tax"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/jobs/ocr_processing_job.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "tax",
+        "document",
+        "parse",
+        "extract",
+        "form",
+        "ais",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "ais"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/services/document_parsers/base_parser.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "document",
+        "parse",
+        "extract",
+        "ais",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "ais"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/services/document_parsers/form16_parser.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "tax",
+        "document",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ocr"
+      ],
+      "truncating_matching_tokens": [
+        "tax"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/services/document_parsers/ais_parser.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "document",
+        "parse",
+        "ais"
+      ],
+      "truncating_matching_tokens": [
+        "ais"
+      ]
+    },
+    {
+      "query": "REAL-02",
+      "file": "app/services/ocr/ocr_service.rb",
+      "query_tokens": [
+        "tax",
+        "document",
+        "upload",
+        "parse",
+        "extract",
+        "form",
+        "16",
+        "ais",
+        "ocr"
+      ],
+      "matching_tokens": [
+        "extract",
+        "ocr"
+      ],
+      "truncating_matching_tokens": []
+    },
+    {
+      "query": "REAL-03",
+      "file": "app/services/dhan_token_service.rb",
+      "query_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "matching_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "truncating_matching_tokens": [
+        "current",
+        "user",
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-03",
+      "file": "app/models/broker_access_token.rb",
+      "query_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "matching_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "current",
+        "user",
+        "broker"
+      ],
+      "truncating_matching_tokens": [
+        "current",
+        "user",
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-03",
+      "file": "app/models/broker_credential.rb",
+      "query_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "expiry",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "matching_tokens": [
+        "dhan",
+        "access",
+        "token",
+        "credential",
+        "refresh",
+        "current",
+        "user",
+        "broker"
+      ],
+      "truncating_matching_tokens": [
+        "current",
+        "user",
+        "broker"
+      ]
+    },
+    {
+      "query": "REAL-04",
+      "file": "app/controllers/api/v1/tax_controller.rb",
+      "query_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "matching_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "ruby",
+        "calculator"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "service"
+      ]
+    },
+    {
+      "query": "REAL-04",
+      "file": "app/services/itr_client_service.rb",
+      "query_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "matching_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "ruby",
+        "calculator"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "service"
+      ]
+    },
+    {
+      "query": "REAL-04",
+      "file": "app/services/tax_calculator_service.rb",
+      "query_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "matching_tokens": [
+        "tax",
+        "itr",
+        "service",
+        "calculator"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "service"
+      ]
+    },
+    {
+      "query": "REAL-04",
+      "file": "app/services/ai/tools/tax_handler.rb",
+      "query_tokens": [
+        "tax",
+        "calculation",
+        "itr",
+        "service",
+        "microservice",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "matching_tokens": [
+        "tax",
+        "itr",
+        "service",
+        "fallback",
+        "ruby",
+        "calculator"
+      ],
+      "truncating_matching_tokens": [
+        "tax",
+        "service"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai_chat_service.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "tools"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tool_registry.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "registry",
+        "tools"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tool_executor.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "dispatch",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/core_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/debt_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/broker_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/tax_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    },
+    {
+      "query": "REAL-05",
+      "file": "app/services/ai/tools/report_handler.rb",
+      "query_tokens": [
+        "ai",
+        "assistant",
+        "tool",
+        "registry",
+        "register",
+        "tools",
+        "execution",
+        "dispatch",
+        "handler"
+      ],
+      "matching_tokens": [
+        "ai",
+        "tool",
+        "tools",
+        "handler"
+      ],
+      "truncating_matching_tokens": [
+        "ai"
+      ]
+    }
+  ],
+  "summary": {
+    "expected_pairs": 31,
+    "pairs_without_any_matching_token": [],
+    "pairs_where_every_matching_token_truncates": [],
+    "pairs_with_some_truncating_matching_token": 30,
+    "tokens_truncating_in_app": [
+      "broker",
+      "trade",
+      "tax",
+      "ais",
+      "current",
+      "user",
+      "service",
+      "ai"
+    ],
+    "tokens_truncating_in_lib": []
+  }
+}
