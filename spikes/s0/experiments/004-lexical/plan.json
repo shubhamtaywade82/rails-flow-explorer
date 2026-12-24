@@ -1,0 +1,376 @@
+[
+  {
+    "name": "Q-INVOICE-generate",
+    "query": "Q-INVOICE",
+    "token": "generate",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[gG][eE][nN][eE][rR][aA][tT][eE]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-INVOICE-invoice",
+    "query": "Q-INVOICE",
+    "token": "invoice",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[iI][nN][vV][oO][iI][cC][eE]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-INVOICE-generation",
+    "query": "Q-INVOICE",
+    "token": "generation",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[gG][eE][nN][eE][rR][aA][tT][iI][oO][nN]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-INVOICE-billing",
+    "query": "Q-INVOICE",
+    "token": "billing",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[bB][iI][lL][lL][iI][nN][gG]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-NOTIFICATION-send",
+    "query": "Q-NOTIFICATION",
+    "token": "send",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[sS][eE][nN][dD]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-NOTIFICATION-notification",
+    "query": "Q-NOTIFICATION",
+    "token": "notification",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[nN][oO][tT][iI][fF][iI][cC][aA][tT][iI][oO][nN]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-NOTIFICATION-customer",
+    "query": "Q-NOTIFICATION",
+    "token": "customer",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[cC][uU][sS][tT][oO][mM][eE][rR]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-NOTIFICATION-alert",
+    "query": "Q-NOTIFICATION",
+    "token": "alert",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[aA][lL][eE][rR][tT]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-NOTIFICATION-delivery",
+    "query": "Q-NOTIFICATION",
+    "token": "delivery",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[dD][eE][lL][iI][vV][eE][rR][yY]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-EXPORT-export",
+    "query": "Q-EXPORT",
+    "token": "export",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[eE][xX][pP][oO][rR][tT]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-EXPORT-report",
+    "query": "Q-EXPORT",
+    "token": "report",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[rR][eE][pP][oO][rR][tT]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-EXPORT-csv",
+    "query": "Q-EXPORT",
+    "token": "csv",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[cC][sS][vV]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-EXPORT-download",
+    "query": "Q-EXPORT",
+    "token": "download",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[dD][oO][wW][nN][lL][oO][aA][dD]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-REFUND-process",
+    "query": "Q-REFUND",
+    "token": "process",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[pP][rR][oO][cC][eE][sS][sS]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-REFUND-refund",
+    "query": "Q-REFUND",
+    "token": "refund",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[rR][eE][fF][uU][nN][dD]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-REFUND-payment",
+    "query": "Q-REFUND",
+    "token": "payment",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[pP][aA][yY][mM][eE][nN][tT]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-REFUND-reversal",
+    "query": "Q-REFUND",
+    "token": "reversal",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[rR][eE][vV][eE][rR][sS][aA][lL]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-ACCESS-authorize",
+    "query": "Q-ACCESS",
+    "token": "authorize",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[aA][uU][tT][hH][oO][rR][iI][zZ][eE]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-ACCESS-access",
+    "query": "Q-ACCESS",
+    "token": "access",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[aA][cC][cC][eE][sS][sS]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-ACCESS-policy",
+    "query": "Q-ACCESS",
+    "token": "policy",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[pP][oO][lL][iI][cC][yY]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-ACCESS-permission",
+    "query": "Q-ACCESS",
+    "token": "permission",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[pP][eE][rR][mM][iI][sS][sS][iI][oO][nN]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  },
+  {
+    "name": "Q-ACCESS-check",
+    "query": "Q-ACCESS",
+    "token": "check",
+    "method": "tools/call",
+    "tool": "rails_search_code",
+    "arguments": {
+      "pattern": "[cC][hH][eE][cC][kK]",
+      "match_type": "any",
+      "file_type": "rb",
+      "exclude_tests": true,
+      "exact_match": false,
+      "group_by_file": false,
+      "context_lines": 0,
+      "limit": 2000
+    }
+  }
+]

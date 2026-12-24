@@ -1,0 +1,62 @@
+{
+  "experiment_id": "004-lexical",
+  "stage": "E-LEX",
+  "protocol": "v1.2",
+  "status": "APPROVED",
+  "amendment_type": "post-stop (after v1.1 capture 005-lexical.json, INCONCLUSIVE on unparsed_lines)",
+  "approval": {
+    "D1": "ratified 2026-12-05 (keyword OR, round-robin, per-token results and token-level provenance retained)",
+    "D2": "ratified only as GT-SCOPE v2, separately versioned, not part of this protocol",
+    "D3": "ratified 2026-12-05",
+    "option_A": "approved 2026-12-05: freeze v1.2, then one fresh evaluation; conditions: preserve v1.1, freeze and test before execution, exactly 22 calls, fresh raw directory, same fixture, terms, ordering, limits and environment",
+    "authority": "user message \"go with A\" and conditions, 2026-12-05"
+  },
+  "lineage": {
+    "v1_1": {
+      "protocol_file": "protocol-v1.1.md",
+      "protocol_sha256": "e4b464f8ac48ff59af104480c648a5f9c3f9d688daa24a3896b241e92dbe1d74",
+      "freeze_commit": "f31c57f",
+      "stop_evidence": "captures/005-lexical.json",
+      "stop_evidence_sha256": "8d1fb73ff19120022f006d062efdd711e78cd926a75b03829ab86738a91f51f4",
+      "stop_commit": "80ca39e",
+      "result": "INCONCLUSIVE (unparsed_lines)"
+    },
+    "v1_2": {
+      "evaluation_capture": "captures/006-lexical-v12.json",
+      "raw_directory": "captures/raw/006-lexical-v12/",
+      "retry_directory": "captures/raw/006-lexical-v12-retry1/ (only if 6.3 applies)",
+      "result_status": "NOT RUN at freeze"
+    }
+  },
+  "v1_1_code_sha256_at_f31c57f": {
+    "lib-lexical.mjs": "3f944132aa2e87cf696adad41bf5a8cf282d555944f40ab31cda1948a171dd20",
+    "score-core.mjs": "a19aa0641d316c4e2768f4f702b446eedb85935356189222278ae6cf9f7f2590",
+    "score-lexical.mjs": "93e6ad5b594e790e06b015e938dbcffb277e9246e5db49d932d3c7e1e3f52d5c"
+  },
+  "application": {
+    "repository": "shubhamtaywade82/expense_pro",
+    "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+    "worktree": "/home/user/expense_pro-s0-fixture"
+  },
+  "served_mode_env": "BUNDLE_FROZEN=true BUNDLE_VERSION=system BUNDLE_PATH=/tmp/claude-0/s/105748935303/scratchpad/s0-003/bundle BUNDLE_APP_CONFIG=/tmp/claude-0/s/105748935303/scratchpad/s0-003/bundle-config",
+  "tests_at_freeze": "node --test test-lexical.mjs: 34 pass, 0 fail",
+  "dry_run_at_freeze": "synthetic records only, scratchpad, not committed: all observed-empty responses -> NO_GO 0/10, stop null; one pattern mismatch -> INCONCLUSIVE (unparsed_lines)",
+  "parser_corpus_check_at_freeze": "recorded 002/003 responses, 23 booted: shape errors 0, unparsed 0, entries equal showing M 23/23",
+  "frozen_inputs_sha256": {
+    "protocol.md": "ceb543b9f66cfa8fb7a13d7aeba0dfc6f4e08f1ed18f3b4fbc344ca3bd2811d2",
+    "protocol-v1.1.md": "e4b464f8ac48ff59af104480c648a5f9c3f9d688daa24a3896b241e92dbe1d74",
+    "plan.json": "c51c6ec2e8373e96f258608674642fc6e151e47114c535b6b48b70f0f3ac3e58",
+    "lib-lexical.mjs": "58ff6f84363698dadb56f6e2e9de26494194ac3f7355cdaf44d533eee89b31c7",
+    "score-core.mjs": "f195020d215249a645d52094f7e686f5deacba7b6f56a4a02e39588d79642f1e",
+    "score-lexical.mjs": "bd2c3d729f8de4e67f4a9b18edb0add6bfca7b187a505d97b577cc7ea4dd83e9",
+    "preflight-lexical.mjs": "8189b29d9af066a9dfe4b61ff0f23907980639d67c39c81896cd15e169973f4b",
+    "test-lexical.mjs": "0b7e2c271cc81bbd7284d8b924488cf7fc76586041064cdce424b7286be007c5",
+    "make-plan.mjs": "c206937bc72b0eac53c585faf8a3aa004a13a54670f4bcf0ad3183c766f20d24",
+    "fixture-checks.json": "c8068dde17374787cbc3095b6a8f254c76697ab1bc1926f7d8cc98e28c00451c",
+    "fixture-checks.mjs": "69e504c40a14d3f2cce6e74c2ee05ed0ad9f71744e4c4b9935ba655fb118f4e8",
+    "../../ground-truth/expected-results.yml": "5c1ae70bf3c99d815bdda6c76c2b9f09e9c1b3e0635dfdb92b3b1484275490c3",
+    "../../ground-truth/thresholds.yml": "20d473194dcc27bf81509ccdcc09a3ac3536fcf931ce24b2e236e5a9db8f4c9a"
+  },
+  "upstream_calls_made_under_v1_2": 0,
+  "result_status": "NOT RUN"
+}

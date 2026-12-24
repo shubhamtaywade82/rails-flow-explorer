@@ -1,0 +1,3168 @@
+{
+  "experiment": "004-lexical",
+  "stage": "E-LEX",
+  "protocol": "v1.1 (APPROVED)",
+  "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+  "plan_sha256": "c51c6ec2e8373e96f258608674642fc6e151e47114c535b6b48b70f0f3ac3e58",
+  "manifest_sha256": "5c1ae70bf3c99d815bdda6c76c2b9f09e9c1b3e0635dfdb92b3b1484275490c3",
+  "runs": [
+    "004-lexical"
+  ],
+  "preflight_passed": true,
+  "post_run_fixture": {
+    "passed": true,
+    "state": {
+      "head": "7529de07d3b89858c2378e1b77df860dcab4760c",
+      "origin": "https://github.com/shubhamtaywade82/expense_pro",
+      "tracked_changes": 0,
+      "untracked": 0,
+      "ignored_allowlisted": 2787,
+      "ignored_unexpected": [],
+      "local_secret": {
+        "bytes": 128,
+        "mtime": "2026-12-05T15:28:53.858Z",
+        "inode": 655865
+      }
+    }
+  },
+  "stop": "unparsed_lines",
+  "result": "INCONCLUSIVE",
+  "gate": {
+    "threshold": "9/10",
+    "top_n": 30,
+    "found": 10,
+    "evaluable": 10,
+    "of": 10,
+    "sufficient_alone": false
+  },
+  "candidate_denominator": 127,
+  "targets": [
+    {
+      "id": "GT-LX-01",
+      "query": "Q-INVOICE",
+      "file": "app/services/billing/invoice_service.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 3,
+      "selected_by": "billing",
+      "retrievals": [
+        {
+          "token": "invoice",
+          "token_rank": 1,
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "token": "billing",
+          "token_rank": 0,
+          "line": 2,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    },
+    {
+      "id": "GT-LX-02",
+      "query": "Q-INVOICE",
+      "file": "app/services/invoice_generator.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 6,
+      "selected_by": "invoice",
+      "retrievals": [
+        {
+          "token": "invoice",
+          "token_rank": 2,
+          "line": 2,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    },
+    {
+      "id": "GT-LX-03",
+      "query": "Q-NOTIFICATION",
+      "file": "app/services/notifications/delivery_service.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 19,
+      "selected_by": "notification",
+      "retrievals": [
+        {
+          "token": "notification",
+          "token_rank": 5,
+          "line": 2,
+          "kind": "content"
+        },
+        {
+          "token": "delivery",
+          "token_rank": 5,
+          "line": 3,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    },
+    {
+      "id": "GT-LX-04",
+      "query": "Q-NOTIFICATION",
+      "file": "app/services/notifications/notification_dispatcher.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 21,
+      "selected_by": "notification",
+      "retrievals": [
+        {
+          "token": "notification",
+          "token_rank": 6,
+          "line": 2,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    },
+    {
+      "id": "GT-LX-05",
+      "query": "Q-EXPORT",
+      "file": "app/services/reports/csv_exporter.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 10,
+      "selected_by": "csv",
+      "retrievals": [
+        {
+          "token": "export",
+          "token_rank": 4,
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "token": "report",
+          "token_rank": 15,
+          "line": 2,
+          "kind": "content"
+        },
+        {
+          "token": "csv",
+          "token_rank": 3,
+          "line": 3,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    },
+    {
+      "id": "GT-LX-06",
+      "query": "Q-EXPORT",
+      "file": "app/jobs/exports/report_download_job.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 4,
+      "selected_by": "export",
+      "retrievals": [
+        {
+          "token": "export",
+          "token_rank": 1,
+          "line": 2,
+          "kind": "content"
+        },
+        {
+          "token": "report",
+          "token_rank": 3,
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "token": "download",
+          "token_rank": 1,
+          "line": 3,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    },
+    {
+      "id": "GT-LX-07",
+      "query": "Q-REFUND",
+      "file": "app/services/payments/refund_processor.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 11,
+      "selected_by": "refund",
+      "retrievals": [
+        {
+          "token": "process",
+          "token_rank": 17,
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "token": "refund",
+          "token_rank": 3,
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "token": "payment",
+          "token_rank": 22,
+          "line": 2,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    },
+    {
+      "id": "GT-LX-08",
+      "query": "Q-REFUND",
+      "file": "app/services/refunds/create.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 17,
+      "selected_by": "refund",
+      "retrievals": [
+        {
+          "token": "refund",
+          "token_rank": 5,
+          "line": 2,
+          "kind": "content"
+        },
+        {
+          "token": "payment",
+          "token_rank": 23,
+          "line": 4,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    },
+    {
+      "id": "GT-LX-09",
+      "query": "Q-ACCESS",
+      "file": "app/policies/users/access_policy.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 3,
+      "selected_by": "policy",
+      "retrievals": [
+        {
+          "token": "access",
+          "token_rank": 8,
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "token": "policy",
+          "token_rank": 0,
+          "line": 3,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    },
+    {
+      "id": "GT-LX-10",
+      "query": "Q-ACCESS",
+      "file": "app/services/authorization/permission_checker.rb",
+      "evaluable": true,
+      "found": true,
+      "selected_position": 4,
+      "selected_by": "permission",
+      "retrievals": [
+        {
+          "token": "permission",
+          "token_rank": 0,
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "token": "check",
+          "token_rank": 6,
+          "line": 3,
+          "kind": "content"
+        }
+      ],
+      "outcome": "found_in_top_30",
+      "missed_possibly_truncated": false
+    }
+  ],
+  "queries": [
+    {
+      "query": "Q-INVOICE",
+      "status": "complete",
+      "short_list": true,
+      "truncated_tokens": [],
+      "selected": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+          "selected_by": "generate",
+          "token_rank": 0,
+          "line": 30,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 2,
+          "path": "app/models/tax_document.rb",
+          "selected_by": "invoice",
+          "token_rank": 0,
+          "line": 48,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 3,
+          "path": "app/services/billing/invoice_service.rb",
+          "selected_by": "billing",
+          "token_rank": 0,
+          "line": 2,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 4,
+          "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+          "selected_by": "generate",
+          "token_rank": 1,
+          "line": 50,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 5,
+          "path": "app/controllers/api/v1/itr_filing_controller.rb",
+          "selected_by": "generate",
+          "token_rank": 2,
+          "line": 7,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 6,
+          "path": "app/services/invoice_generator.rb",
+          "selected_by": "invoice",
+          "token_rank": 2,
+          "line": 2,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 7,
+          "path": "app/controllers/api/v1/loans_controller.rb",
+          "selected_by": "generate",
+          "token_rank": 3,
+          "line": 22,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 8,
+          "path": "app/controllers/api/v1/sessions_controller.rb",
+          "selected_by": "generate",
+          "token_rank": 4,
+          "line": 18,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 9,
+          "path": "app/jobs/ocr_processing_job.rb",
+          "selected_by": "generate",
+          "token_rank": 5,
+          "line": 36,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 10,
+          "path": "app/models/loan.rb",
+          "selected_by": "generate",
+          "token_rank": 6,
+          "line": 16,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 11,
+          "path": "app/services/ai/prompt_builder.rb",
+          "selected_by": "generate",
+          "token_rank": 8,
+          "line": 22,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 12,
+          "path": "app/services/ai/tool_executor.rb",
+          "selected_by": "generate",
+          "token_rank": 9,
+          "line": 49,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 13,
+          "path": "app/services/ai/tool_registry.rb",
+          "selected_by": "generate",
+          "token_rank": 10,
+          "line": 137,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 14,
+          "path": "app/services/ai/tools/debt_handler.rb",
+          "selected_by": "generate",
+          "token_rank": 11,
+          "line": 166,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 15,
+          "path": "app/services/amortization_service.rb",
+          "selected_by": "generate",
+          "token_rank": 12,
+          "line": 6,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 16,
+          "path": "app/services/filing_readiness_service.rb",
+          "selected_by": "generate",
+          "token_rank": 13,
+          "line": 63,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 17,
+          "path": "app/services/itr_prefill_service.rb",
+          "selected_by": "generate",
+          "token_rank": 14,
+          "line": 2,
+          "kind": "content",
+          "phantom": false
+        }
+      ],
+      "irrelevant_top10": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb"
+        },
+        {
+          "position": 2,
+          "path": "app/models/tax_document.rb"
+        },
+        {
+          "position": 4,
+          "path": "app/controllers/api/v1/dhan/trades_controller.rb"
+        },
+        {
+          "position": 5,
+          "path": "app/controllers/api/v1/itr_filing_controller.rb"
+        },
+        {
+          "position": 7,
+          "path": "app/controllers/api/v1/loans_controller.rb"
+        },
+        {
+          "position": 8,
+          "path": "app/controllers/api/v1/sessions_controller.rb"
+        },
+        {
+          "position": 9,
+          "path": "app/jobs/ocr_processing_job.rb"
+        },
+        {
+          "position": 10,
+          "path": "app/models/loan.rb"
+        },
+        {
+          "position": 11,
+          "path": "app/services/ai/prompt_builder.rb"
+        },
+        {
+          "position": 12,
+          "path": "app/services/ai/tool_executor.rb"
+        }
+      ]
+    },
+    {
+      "query": "Q-NOTIFICATION",
+      "status": "complete",
+      "short_list": true,
+      "truncated_tokens": [],
+      "selected": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+          "selected_by": "send",
+          "token_rank": 0,
+          "line": 31,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 2,
+          "path": "app/controllers/api/v1/notifications_controller.rb",
+          "selected_by": "notification",
+          "token_rank": 0,
+          "line": 1,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 3,
+          "path": "app/controllers/api/v1/budgets_controller.rb",
+          "selected_by": "alert",
+          "token_rank": 0,
+          "line": 53,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 4,
+          "path": "app/models/trade.rb",
+          "selected_by": "delivery",
+          "token_rank": 0,
+          "line": 56,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 5,
+          "path": "app/controllers/api/v1/itr_filing_controller.rb",
+          "selected_by": "send",
+          "token_rank": 1,
+          "line": 17,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 6,
+          "path": "app/jobs/notification_analysis_job.rb",
+          "selected_by": "notification",
+          "token_rank": 1,
+          "line": 1,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 7,
+          "path": "app/models/budget.rb",
+          "selected_by": "alert",
+          "token_rank": 1,
+          "line": 7,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 8,
+          "path": "app/services/brokers/dhanhq_adapter.rb",
+          "selected_by": "delivery",
+          "token_rank": 1,
+          "line": 112,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 9,
+          "path": "app/models/broker_credential.rb",
+          "selected_by": "send",
+          "token_rank": 2,
+          "line": 97,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 10,
+          "path": "app/models/notification.rb",
+          "selected_by": "notification",
+          "token_rank": 2,
+          "line": 1,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 11,
+          "path": "app/services/brokers/zerodha_adapter.rb",
+          "selected_by": "delivery",
+          "token_rank": 2,
+          "line": 175,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 12,
+          "path": "app/services/ai/tool_executor.rb",
+          "selected_by": "send",
+          "token_rank": 3,
+          "line": 65,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 13,
+          "path": "app/models/user.rb",
+          "selected_by": "notification",
+          "token_rank": 3,
+          "line": 20,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 14,
+          "path": "app/services/ai/tool_registry.rb",
+          "selected_by": "alert",
+          "token_rank": 3,
+          "line": 113,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 15,
+          "path": "app/services/dhan_investment_import_service.rb",
+          "selected_by": "delivery",
+          "token_rank": 3,
+          "line": 9,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 16,
+          "path": "app/services/notification_intelligence_service.rb",
+          "selected_by": "notification",
+          "token_rank": 4,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 17,
+          "path": "app/services/ai/tools/core_handler.rb",
+          "selected_by": "alert",
+          "token_rank": 4,
+          "line": 199,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 18,
+          "path": "app/services/dhan_pnl_summary_service.rb",
+          "selected_by": "delivery",
+          "token_rank": 4,
+          "line": 6,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 19,
+          "path": "app/services/notifications/delivery_service.rb",
+          "selected_by": "notification",
+          "token_rank": 5,
+          "line": 2,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 20,
+          "path": "app/services/ai/tools/debt_handler.rb",
+          "selected_by": "alert",
+          "token_rank": 5,
+          "line": 160,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 21,
+          "path": "app/services/notifications/notification_dispatcher.rb",
+          "selected_by": "notification",
+          "token_rank": 6,
+          "line": 2,
+          "kind": "content",
+          "phantom": false
+        }
+      ],
+      "irrelevant_top10": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb"
+        },
+        {
+          "position": 2,
+          "path": "app/controllers/api/v1/notifications_controller.rb"
+        },
+        {
+          "position": 3,
+          "path": "app/controllers/api/v1/budgets_controller.rb"
+        },
+        {
+          "position": 4,
+          "path": "app/models/trade.rb"
+        },
+        {
+          "position": 5,
+          "path": "app/controllers/api/v1/itr_filing_controller.rb"
+        },
+        {
+          "position": 6,
+          "path": "app/jobs/notification_analysis_job.rb"
+        },
+        {
+          "position": 7,
+          "path": "app/models/budget.rb"
+        },
+        {
+          "position": 8,
+          "path": "app/services/brokers/dhanhq_adapter.rb"
+        },
+        {
+          "position": 9,
+          "path": "app/models/broker_credential.rb"
+        },
+        {
+          "position": 10,
+          "path": "app/models/notification.rb"
+        }
+      ]
+    },
+    {
+      "query": "Q-EXPORT",
+      "status": "complete",
+      "short_list": true,
+      "truncated_tokens": [],
+      "selected": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+          "selected_by": "export",
+          "token_rank": 0,
+          "line": 9,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 2,
+          "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+          "selected_by": "report",
+          "token_rank": 0,
+          "line": 31,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 3,
+          "path": "app/controllers/api/v1/itr_filing_controller.rb",
+          "selected_by": "download",
+          "token_rank": 0,
+          "line": 12,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 4,
+          "path": "app/jobs/exports/report_download_job.rb",
+          "selected_by": "export",
+          "token_rank": 1,
+          "line": 2,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 5,
+          "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+          "selected_by": "report",
+          "token_rank": 1,
+          "line": 35,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 6,
+          "path": "app/services/brokers/wazirx_adapter.rb",
+          "selected_by": "export",
+          "token_rank": 2,
+          "line": 50,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 7,
+          "path": "app/controllers/api/v1/reports_controller.rb",
+          "selected_by": "report",
+          "token_rank": 2,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 8,
+          "path": "app/services/document_checklist_service.rb",
+          "selected_by": "download",
+          "token_rank": 2,
+          "line": 83,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 9,
+          "path": "app/services/brokers/zerodha_adapter.rb",
+          "selected_by": "export",
+          "token_rank": 3,
+          "line": 106,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 10,
+          "path": "app/services/reports/csv_exporter.rb",
+          "selected_by": "csv",
+          "token_rank": 3,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 11,
+          "path": "app/services/document_parsers/ais_parser.rb",
+          "selected_by": "download",
+          "token_rank": 3,
+          "line": 8,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 12,
+          "path": "app/models/settlement_payment.rb",
+          "selected_by": "report",
+          "token_rank": 4,
+          "line": 6,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 13,
+          "path": "app/services/filing_readiness_service.rb",
+          "selected_by": "download",
+          "token_rank": 4,
+          "line": 88,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 14,
+          "path": "app/services/ai/tool_executor.rb",
+          "selected_by": "report",
+          "token_rank": 5,
+          "line": 5,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 15,
+          "path": "app/services/ai/tool_registry.rb",
+          "selected_by": "report",
+          "token_rank": 6,
+          "line": 42,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 16,
+          "path": "app/services/ai/tools/report_handler.rb",
+          "selected_by": "report",
+          "token_rank": 7,
+          "line": 5,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 17,
+          "path": "app/services/broker_import_service.rb",
+          "selected_by": "report",
+          "token_rank": 8,
+          "line": 125,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 18,
+          "path": "app/services/dhan_data_service.rb",
+          "selected_by": "report",
+          "token_rank": 9,
+          "line": 38,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 19,
+          "path": "app/services/document_parsers/form16_parser.rb",
+          "selected_by": "report",
+          "token_rank": 11,
+          "line": 47,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 20,
+          "path": "app/services/reconciliation_service.rb",
+          "selected_by": "report",
+          "token_rank": 13,
+          "line": 62,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 21,
+          "path": "app/services/report_service.rb",
+          "selected_by": "report",
+          "token_rank": 14,
+          "line": 1,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 22,
+          "path": "app/services/settlement_payment_service.rb",
+          "selected_by": "report",
+          "token_rank": 16,
+          "line": 10,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 23,
+          "path": "app/services/settlement_simulator.rb",
+          "selected_by": "report",
+          "token_rank": 17,
+          "line": 15,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 24,
+          "path": "lib/architecture_gate/checks/base.rb",
+          "selected_by": "report",
+          "token_rank": 18,
+          "line": 6,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 25,
+          "path": "lib/architecture_gate/checks/domain_purity.rb",
+          "selected_by": "report",
+          "token_rank": 19,
+          "line": 21,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 26,
+          "path": "lib/architecture_gate/checks/float_money.rb",
+          "selected_by": "report",
+          "token_rank": 20,
+          "line": 38,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 27,
+          "path": "lib/architecture_gate/checks/layer_violations.rb",
+          "selected_by": "report",
+          "token_rank": 21,
+          "line": 21,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 28,
+          "path": "lib/architecture_gate/report.rb",
+          "selected_by": "report",
+          "token_rank": 22,
+          "line": 7,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 29,
+          "path": "lib/architecture_gate/runner.rb",
+          "selected_by": "report",
+          "token_rank": 23,
+          "line": 4,
+          "kind": "content",
+          "phantom": false
+        }
+      ],
+      "irrelevant_top10": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb"
+        },
+        {
+          "position": 2,
+          "path": "app/controllers/api/v1/debt_accounts_controller.rb"
+        },
+        {
+          "position": 3,
+          "path": "app/controllers/api/v1/itr_filing_controller.rb"
+        },
+        {
+          "position": 5,
+          "path": "app/controllers/api/v1/dhan/trades_controller.rb"
+        },
+        {
+          "position": 6,
+          "path": "app/services/brokers/wazirx_adapter.rb"
+        },
+        {
+          "position": 7,
+          "path": "app/controllers/api/v1/reports_controller.rb"
+        },
+        {
+          "position": 8,
+          "path": "app/services/document_checklist_service.rb"
+        },
+        {
+          "position": 9,
+          "path": "app/services/brokers/zerodha_adapter.rb"
+        },
+        {
+          "position": 11,
+          "path": "app/services/document_parsers/ais_parser.rb"
+        },
+        {
+          "position": 12,
+          "path": "app/models/settlement_payment.rb"
+        }
+      ]
+    },
+    {
+      "query": "Q-REFUND",
+      "status": "complete",
+      "short_list": false,
+      "truncated_tokens": [],
+      "selected": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/base_controller.rb",
+          "selected_by": "process",
+          "token_rank": 0,
+          "line": 7,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 2,
+          "path": "app/services/filing_readiness_service.rb",
+          "selected_by": "refund",
+          "token_rank": 0,
+          "line": 42,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 3,
+          "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+          "selected_by": "payment",
+          "token_rank": 0,
+          "line": 51,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 4,
+          "path": "app/controllers/api/v1/brokers_controller.rb",
+          "selected_by": "process",
+          "token_rank": 1,
+          "line": 56,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 5,
+          "path": "app/services/itr_client_service.rb",
+          "selected_by": "refund",
+          "token_rank": 1,
+          "line": 286,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 6,
+          "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+          "selected_by": "payment",
+          "token_rank": 1,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 7,
+          "path": "app/controllers/api/v1/categories_controller.rb",
+          "selected_by": "process",
+          "token_rank": 2,
+          "line": 26,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 8,
+          "path": "app/services/itr_prefill_service.rb",
+          "selected_by": "refund",
+          "token_rank": 2,
+          "line": 23,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 9,
+          "path": "app/controllers/api/v1/emi_payments_controller.rb",
+          "selected_by": "payment",
+          "token_rank": 2,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 10,
+          "path": "app/controllers/api/v1/debt_planner_controller.rb",
+          "selected_by": "process",
+          "token_rank": 3,
+          "line": 17,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 11,
+          "path": "app/services/payments/refund_processor.rb",
+          "selected_by": "refund",
+          "token_rank": 3,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 12,
+          "path": "app/controllers/api/v1/expenses_controller.rb",
+          "selected_by": "payment",
+          "token_rank": 3,
+          "line": 52,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 13,
+          "path": "app/controllers/api/v1/dhan/investments_controller.rb",
+          "selected_by": "process",
+          "token_rank": 4,
+          "line": 38,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 14,
+          "path": "app/services/reconciliation_service.rb",
+          "selected_by": "refund",
+          "token_rank": 4,
+          "line": 153,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 15,
+          "path": "app/controllers/api/v1/settlement_cases_controller.rb",
+          "selected_by": "payment",
+          "token_rank": 4,
+          "line": 4,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 16,
+          "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+          "selected_by": "process",
+          "token_rank": 5,
+          "line": 28,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 17,
+          "path": "app/services/refunds/create.rb",
+          "selected_by": "refund",
+          "token_rank": 5,
+          "line": 2,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 18,
+          "path": "app/models/debt_strategy.rb",
+          "selected_by": "payment",
+          "token_rank": 5,
+          "line": 12,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 19,
+          "path": "app/controllers/api/v1/employments_controller.rb",
+          "selected_by": "process",
+          "token_rank": 6,
+          "line": 15,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 20,
+          "path": "app/models/emi_payment.rb",
+          "selected_by": "payment",
+          "token_rank": 6,
+          "line": 1,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 21,
+          "path": "app/controllers/api/v1/registrations_controller.rb",
+          "selected_by": "process",
+          "token_rank": 7,
+          "line": 13,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 22,
+          "path": "app/models/expense.rb",
+          "selected_by": "payment",
+          "token_rank": 7,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 23,
+          "path": "app/controllers/api/v1/salary_components_controller.rb",
+          "selected_by": "process",
+          "token_rank": 8,
+          "line": 16,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 24,
+          "path": "app/models/loan.rb",
+          "selected_by": "payment",
+          "token_rank": 8,
+          "line": 7,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 25,
+          "path": "app/models/settlement_case.rb",
+          "selected_by": "payment",
+          "token_rank": 9,
+          "line": 17,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 26,
+          "path": "app/controllers/api/v1/tax_deductions_controller.rb",
+          "selected_by": "process",
+          "token_rank": 10,
+          "line": 16,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 27,
+          "path": "app/models/settlement_document.rb",
+          "selected_by": "payment",
+          "token_rank": 10,
+          "line": 13,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 28,
+          "path": "app/controllers/api/v1/tax_documents_controller.rb",
+          "selected_by": "process",
+          "token_rank": 11,
+          "line": 21,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 29,
+          "path": "app/models/settlement_payment.rb",
+          "selected_by": "payment",
+          "token_rank": 11,
+          "line": 4,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 30,
+          "path": "app/jobs/document_decrypt_job.rb",
+          "selected_by": "process",
+          "token_rank": 12,
+          "line": 34,
+          "kind": "content",
+          "phantom": false
+        }
+      ],
+      "irrelevant_top10": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/base_controller.rb"
+        },
+        {
+          "position": 2,
+          "path": "app/services/filing_readiness_service.rb"
+        },
+        {
+          "position": 3,
+          "path": "app/controllers/api/v1/debt_accounts_controller.rb"
+        },
+        {
+          "position": 4,
+          "path": "app/controllers/api/v1/brokers_controller.rb"
+        },
+        {
+          "position": 5,
+          "path": "app/services/itr_client_service.rb"
+        },
+        {
+          "position": 6,
+          "path": "app/controllers/api/v1/debt_strategies_controller.rb"
+        },
+        {
+          "position": 7,
+          "path": "app/controllers/api/v1/categories_controller.rb"
+        },
+        {
+          "position": 8,
+          "path": "app/services/itr_prefill_service.rb"
+        },
+        {
+          "position": 9,
+          "path": "app/controllers/api/v1/emi_payments_controller.rb"
+        },
+        {
+          "position": 10,
+          "path": "app/controllers/api/v1/debt_planner_controller.rb"
+        }
+      ]
+    },
+    {
+      "query": "Q-ACCESS",
+      "status": "complete",
+      "short_list": false,
+      "truncated_tokens": [],
+      "selected": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/base_controller.rb",
+          "selected_by": "authorize",
+          "token_rank": 0,
+          "line": 68,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 2,
+          "path": "app/controllers/api/v1/dhan/base_controller.rb",
+          "selected_by": "access",
+          "token_rank": 0,
+          "line": 28,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 3,
+          "path": "app/policies/users/access_policy.rb",
+          "selected_by": "policy",
+          "token_rank": 0,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 4,
+          "path": "app/services/authorization/permission_checker.rb",
+          "selected_by": "permission",
+          "token_rank": 0,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 5,
+          "path": "app/controllers/api/v1/itr_filing_controller.rb",
+          "selected_by": "check",
+          "token_rank": 0,
+          "line": 28,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 6,
+          "path": "app/controllers/api/v1/sessions_controller.rb",
+          "selected_by": "authorize",
+          "token_rank": 1,
+          "line": 10,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 7,
+          "path": "app/controllers/api/v1/dhan/credential_controller.rb",
+          "selected_by": "access",
+          "token_rank": 1,
+          "line": 15,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 8,
+          "path": "app/controllers/api/v1/tax_documents_controller.rb",
+          "selected_by": "check",
+          "token_rank": 1,
+          "line": 41,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 9,
+          "path": "app/services/ai/tools/debt_handler.rb",
+          "selected_by": "authorize",
+          "token_rank": 2,
+          "line": 178,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 10,
+          "path": "app/controllers/api/v1/dhan/token_controller.rb",
+          "selected_by": "access",
+          "token_rank": 2,
+          "line": 8,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 11,
+          "path": "app/models/notification.rb",
+          "selected_by": "check",
+          "token_rank": 2,
+          "line": 38,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 12,
+          "path": "app/models/broker_access_token.rb",
+          "selected_by": "access",
+          "token_rank": 3,
+          "line": 3,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 13,
+          "path": "app/services/ai/tool_executor.rb",
+          "selected_by": "check",
+          "token_rank": 3,
+          "line": 55,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 14,
+          "path": "app/models/broker_credential.rb",
+          "selected_by": "access",
+          "token_rank": 4,
+          "line": 25,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 15,
+          "path": "app/services/ai/tool_registry.rb",
+          "selected_by": "check",
+          "token_rank": 4,
+          "line": 178,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 16,
+          "path": "app/models/current.rb",
+          "selected_by": "access",
+          "token_rank": 5,
+          "line": 4,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 17,
+          "path": "app/services/ai/tools/tax_handler.rb",
+          "selected_by": "check",
+          "token_rank": 5,
+          "line": 62,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 18,
+          "path": "app/models/user.rb",
+          "selected_by": "access",
+          "token_rank": 7,
+          "line": 15,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 19,
+          "path": "app/services/document_checklist_service.rb",
+          "selected_by": "check",
+          "token_rank": 7,
+          "line": 1,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 20,
+          "path": "app/services/filing_readiness_service.rb",
+          "selected_by": "check",
+          "token_rank": 8,
+          "line": 10,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 21,
+          "path": "app/services/brokers/coindcx_adapter.rb",
+          "selected_by": "access",
+          "token_rank": 9,
+          "line": 106,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 22,
+          "path": "app/services/income_projection_service.rb",
+          "selected_by": "check",
+          "token_rank": 9,
+          "line": 48,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 23,
+          "path": "app/services/brokers/delta_exchange_adapter.rb",
+          "selected_by": "access",
+          "token_rank": 10,
+          "line": 92,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 24,
+          "path": "app/services/itr_client_service.rb",
+          "selected_by": "check",
+          "token_rank": 10,
+          "line": 90,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 25,
+          "path": "app/services/brokers/dhanhq_adapter.rb",
+          "selected_by": "access",
+          "token_rank": 11,
+          "line": 152,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 26,
+          "path": "app/services/net_worth_service.rb",
+          "selected_by": "check",
+          "token_rank": 11,
+          "line": 82,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 27,
+          "path": "app/services/brokers/zerodha_adapter.rb",
+          "selected_by": "access",
+          "token_rank": 12,
+          "line": 8,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 28,
+          "path": "app/services/notification_intelligence_service.rb",
+          "selected_by": "check",
+          "token_rank": 12,
+          "line": 10,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 29,
+          "path": "app/services/dhan_data_service.rb",
+          "selected_by": "access",
+          "token_rank": 13,
+          "line": 4,
+          "kind": "content",
+          "phantom": false
+        },
+        {
+          "position": 30,
+          "path": "app/services/reconciliation_service.rb",
+          "selected_by": "check",
+          "token_rank": 13,
+          "line": 21,
+          "kind": "content",
+          "phantom": false
+        }
+      ],
+      "irrelevant_top10": [
+        {
+          "position": 1,
+          "path": "app/controllers/api/v1/base_controller.rb"
+        },
+        {
+          "position": 2,
+          "path": "app/controllers/api/v1/dhan/base_controller.rb"
+        },
+        {
+          "position": 5,
+          "path": "app/controllers/api/v1/itr_filing_controller.rb"
+        },
+        {
+          "position": 6,
+          "path": "app/controllers/api/v1/sessions_controller.rb"
+        },
+        {
+          "position": 7,
+          "path": "app/controllers/api/v1/dhan/credential_controller.rb"
+        },
+        {
+          "position": 8,
+          "path": "app/controllers/api/v1/tax_documents_controller.rb"
+        },
+        {
+          "position": 9,
+          "path": "app/services/ai/tools/debt_handler.rb"
+        },
+        {
+          "position": 10,
+          "path": "app/controllers/api/v1/dhan/token_controller.rb"
+        },
+        {
+          "position": 11,
+          "path": "app/models/notification.rb"
+        },
+        {
+          "position": 12,
+          "path": "app/models/broker_access_token.rb"
+        }
+      ]
+    }
+  ],
+  "token_calls": [
+    {
+      "seq": "001",
+      "name": "Q-INVOICE-generate",
+      "query": "Q-INVOICE",
+      "token": "generate",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 5219,
+      "raw_sha256": "c90405a74327a6b09328320caf30006684d79aa969def842d9d5f9b04366d337",
+      "count": {
+        "total": 51,
+        "shown": 51
+      },
+      "truncated": false,
+      "hit_lines": 51,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 7,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+          "line": 30,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+          "line": 50,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/itr_filing_controller.rb",
+          "line": 7,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/loans_controller.rb",
+          "line": 22,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/sessions_controller.rb",
+          "line": 18,
+          "kind": "content"
+        },
+        {
+          "path": "app/jobs/ocr_processing_job.rb",
+          "line": 36,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/loan.rb",
+          "line": 16,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/tax_document.rb",
+          "line": 63,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/prompt_builder.rb",
+          "line": 22,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tool_executor.rb",
+          "line": 49,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tool_registry.rb",
+          "line": 137,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tools/debt_handler.rb",
+          "line": 166,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/amortization_service.rb",
+          "line": 6,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/filing_readiness_service.rb",
+          "line": 63,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/itr_prefill_service.rb",
+          "line": 2,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "002",
+      "name": "Q-INVOICE-invoice",
+      "query": "Q-INVOICE",
+      "token": "invoice",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 448,
+      "raw_sha256": "0320658656d90aed69e1623c65aff1b01ea016bd916ea4454e567d8f9d1935ee",
+      "count": {
+        "total": 3,
+        "shown": 3
+      },
+      "truncated": false,
+      "hit_lines": 3,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 0,
+      "list": [
+        {
+          "path": "app/models/tax_document.rb",
+          "line": 48,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/billing/invoice_service.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/invoice_generator.rb",
+          "line": 2,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "003",
+      "name": "Q-INVOICE-generation",
+      "query": "Q-INVOICE",
+      "token": "generation",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 250,
+      "raw_sha256": "8d24d8861be0800ba24b49631f12d8bee9ecc82d624945fd94500634c41fc491",
+      "count": null,
+      "truncated": false,
+      "hit_lines": 0,
+      "path_only_lines": 0,
+      "unparsed_lines": 1,
+      "shape_error": "no_count_line",
+      "static_banner": false,
+      "excluded": 0,
+      "list": []
+    },
+    {
+      "seq": "004",
+      "name": "Q-INVOICE-billing",
+      "query": "Q-INVOICE",
+      "token": "billing",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 309,
+      "raw_sha256": "d6137905c0b3a8ed3e9f01bbdb7bf095d630181630bde1ee5d5a949312d3c53f",
+      "count": {
+        "total": 1,
+        "shown": 1
+      },
+      "truncated": false,
+      "hit_lines": 1,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 0,
+      "list": [
+        {
+          "path": "app/services/billing/invoice_service.rb",
+          "line": 2,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "005",
+      "name": "Q-NOTIFICATION-send",
+      "query": "Q-NOTIFICATION",
+      "token": "send",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 1100,
+      "raw_sha256": "cd662f6ceaf357c701c59062b5dbdec7ffaf6f75f12862e804490355b64a14a1",
+      "count": {
+        "total": 9,
+        "shown": 9
+      },
+      "truncated": false,
+      "hit_lines": 9,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 1,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+          "line": 31,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/itr_filing_controller.rb",
+          "line": 17,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/broker_credential.rb",
+          "line": 97,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tool_executor.rb",
+          "line": 65,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "006",
+      "name": "Q-NOTIFICATION-notification",
+      "query": "Q-NOTIFICATION",
+      "token": "notification",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 5991,
+      "raw_sha256": "c51a37c9a58c7432b8fe95f67aab4a8a40c1b8e3a1e24aa8f3d527cdf0409480",
+      "count": {
+        "total": 61,
+        "shown": 61
+      },
+      "truncated": false,
+      "hit_lines": 61,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 4,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/notifications_controller.rb",
+          "line": 1,
+          "kind": "content"
+        },
+        {
+          "path": "app/jobs/notification_analysis_job.rb",
+          "line": 1,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/notification.rb",
+          "line": 1,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/user.rb",
+          "line": 20,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/notification_intelligence_service.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/notifications/delivery_service.rb",
+          "line": 2,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/notifications/notification_dispatcher.rb",
+          "line": 2,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "007",
+      "name": "Q-NOTIFICATION-customer",
+      "query": "Q-NOTIFICATION",
+      "token": "customer",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 242,
+      "raw_sha256": "39d00c6648b6f9264ec9aba2bfe5eedc4e92c220d48a933b143e7f308ab117d6",
+      "count": null,
+      "truncated": false,
+      "hit_lines": 0,
+      "path_only_lines": 0,
+      "unparsed_lines": 1,
+      "shape_error": "no_count_line",
+      "static_banner": false,
+      "excluded": 0,
+      "list": []
+    },
+    {
+      "seq": "008",
+      "name": "Q-NOTIFICATION-alert",
+      "query": "Q-NOTIFICATION",
+      "token": "alert",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 2113,
+      "raw_sha256": "a4139f30b9ee41861f0392779326c556c2809a21dc7ab58ceb7cad288bbc1014",
+      "count": {
+        "total": 19,
+        "shown": 19
+      },
+      "truncated": false,
+      "hit_lines": 19,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 4,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/budgets_controller.rb",
+          "line": 53,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/budget.rb",
+          "line": 7,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/notification.rb",
+          "line": 18,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tool_registry.rb",
+          "line": 113,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tools/core_handler.rb",
+          "line": 199,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tools/debt_handler.rb",
+          "line": 160,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/notification_intelligence_service.rb",
+          "line": 96,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "009",
+      "name": "Q-NOTIFICATION-delivery",
+      "query": "Q-NOTIFICATION",
+      "token": "delivery",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 1928,
+      "raw_sha256": "8a5d86aa3a0e152a39c8e15c8c25e9604b4aec99fcc3533d13d041200ef5d1e4",
+      "count": {
+        "total": 16,
+        "shown": 16
+      },
+      "truncated": false,
+      "hit_lines": 16,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 3,
+      "list": [
+        {
+          "path": "app/models/trade.rb",
+          "line": 56,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/brokers/dhanhq_adapter.rb",
+          "line": 112,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/brokers/zerodha_adapter.rb",
+          "line": 175,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/dhan_investment_import_service.rb",
+          "line": 9,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/dhan_pnl_summary_service.rb",
+          "line": 6,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/notifications/delivery_service.rb",
+          "line": 3,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "010",
+      "name": "Q-EXPORT-export",
+      "query": "Q-EXPORT",
+      "token": "export",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 1128,
+      "raw_sha256": "21553b34dd103337c213d5ac453c9f8812f78ce32b790eab1131f01b715f243e",
+      "count": {
+        "total": 9,
+        "shown": 9
+      },
+      "truncated": false,
+      "hit_lines": 9,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 1,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+          "line": 9,
+          "kind": "content"
+        },
+        {
+          "path": "app/jobs/exports/report_download_job.rb",
+          "line": 2,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/brokers/wazirx_adapter.rb",
+          "line": 50,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/brokers/zerodha_adapter.rb",
+          "line": 106,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/reports/csv_exporter.rb",
+          "line": 3,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "011",
+      "name": "Q-EXPORT-report",
+      "query": "Q-EXPORT",
+      "token": "report",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 9413,
+      "raw_sha256": "87c4fbaa3ff480e6cafa4de5329d55c90cecab5a069df8a5ee43168dbe086c03",
+      "count": {
+        "total": 97,
+        "shown": 97
+      },
+      "truncated": false,
+      "hit_lines": 97,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 8,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+          "line": 31,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+          "line": 35,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/reports_controller.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/jobs/exports/report_download_job.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/settlement_payment.rb",
+          "line": 6,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tool_executor.rb",
+          "line": 5,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tool_registry.rb",
+          "line": 42,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tools/report_handler.rb",
+          "line": 5,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/broker_import_service.rb",
+          "line": 125,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/dhan_data_service.rb",
+          "line": 38,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/document_parsers/ais_parser.rb",
+          "line": 4,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/document_parsers/form16_parser.rb",
+          "line": 47,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/filing_readiness_service.rb",
+          "line": 19,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/reconciliation_service.rb",
+          "line": 62,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/report_service.rb",
+          "line": 1,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/reports/csv_exporter.rb",
+          "line": 2,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/settlement_payment_service.rb",
+          "line": 10,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/settlement_simulator.rb",
+          "line": 15,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/checks/base.rb",
+          "line": 6,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/checks/domain_purity.rb",
+          "line": 21,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/checks/float_money.rb",
+          "line": 38,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/checks/layer_violations.rb",
+          "line": 21,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/report.rb",
+          "line": 7,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/runner.rb",
+          "line": 4,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "012",
+      "name": "Q-EXPORT-csv",
+      "query": "Q-EXPORT",
+      "token": "csv",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 6078,
+      "raw_sha256": "24c0843c1eff3fdca4d7561942255bcd97a5aaa648b2adefa89c20b1babeee7a",
+      "count": {
+        "total": 45,
+        "shown": 45
+      },
+      "truncated": false,
+      "hit_lines": 45,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 1,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/debt_dashboard_controller.rb",
+          "line": 1,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+          "line": 1,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/brokers/wazirx_adapter.rb",
+          "line": 50,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/reports/csv_exporter.rb",
+          "line": 3,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "013",
+      "name": "Q-EXPORT-download",
+      "query": "Q-EXPORT",
+      "token": "download",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 1281,
+      "raw_sha256": "0a2ba00a1571ad43d1e7ef6f7c602954db6bee6056eccac6849d23c646f7dfa1",
+      "count": {
+        "total": 10,
+        "shown": 10
+      },
+      "truncated": false,
+      "hit_lines": 10,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 1,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/itr_filing_controller.rb",
+          "line": 12,
+          "kind": "content"
+        },
+        {
+          "path": "app/jobs/exports/report_download_job.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/document_checklist_service.rb",
+          "line": 83,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/document_parsers/ais_parser.rb",
+          "line": 8,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/filing_readiness_service.rb",
+          "line": 88,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "014",
+      "name": "Q-REFUND-process",
+      "query": "Q-REFUND",
+      "token": "process",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 5555,
+      "raw_sha256": "c941ed44dcdc765ee9efa22a9f6858f60ac95ee6faaae2cec0fdf0faa2bff1e0",
+      "count": {
+        "total": 49,
+        "shown": 49
+      },
+      "truncated": false,
+      "hit_lines": 49,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 6,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/base_controller.rb",
+          "line": 7,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/brokers_controller.rb",
+          "line": 56,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/categories_controller.rb",
+          "line": 26,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/debt_planner_controller.rb",
+          "line": 17,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/dhan/investments_controller.rb",
+          "line": 38,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/dhan/trades_controller.rb",
+          "line": 28,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/employments_controller.rb",
+          "line": 15,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/registrations_controller.rb",
+          "line": 13,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/salary_components_controller.rb",
+          "line": 16,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/settlement_cases_controller.rb",
+          "line": 70,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/tax_deductions_controller.rb",
+          "line": 16,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/tax_documents_controller.rb",
+          "line": 21,
+          "kind": "content"
+        },
+        {
+          "path": "app/jobs/document_decrypt_job.rb",
+          "line": 34,
+          "kind": "content"
+        },
+        {
+          "path": "app/jobs/ocr_processing_job.rb",
+          "line": 1,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/debt_account.rb",
+          "line": 7,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/settlement_case.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/tax_document.rb",
+          "line": 55,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/payments/refund_processor.rb",
+          "line": 3,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "015",
+      "name": "Q-REFUND-refund",
+      "query": "Q-REFUND",
+      "token": "refund",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 2071,
+      "raw_sha256": "1b5713524365a6ee11547f7860d5beeceb4bdb106c586f1e9a3ee2c6a3e0cab9",
+      "count": {
+        "total": 19,
+        "shown": 19
+      },
+      "truncated": false,
+      "hit_lines": 19,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 0,
+      "list": [
+        {
+          "path": "app/services/filing_readiness_service.rb",
+          "line": 42,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/itr_client_service.rb",
+          "line": 286,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/itr_prefill_service.rb",
+          "line": 23,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/payments/refund_processor.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/reconciliation_service.rb",
+          "line": 153,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/refunds/create.rb",
+          "line": 2,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "016",
+      "name": "Q-REFUND-payment",
+      "query": "Q-REFUND",
+      "token": "payment",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 12591,
+      "raw_sha256": "1fb2ec246e088ddad44ecb8708325d5df1e65ff02cefec16a964b2ef4a12484b",
+      "count": {
+        "total": 125,
+        "shown": 125
+      },
+      "truncated": false,
+      "hit_lines": 125,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 11,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/debt_accounts_controller.rb",
+          "line": 51,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/debt_strategies_controller.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/emi_payments_controller.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/expenses_controller.rb",
+          "line": 52,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/settlement_cases_controller.rb",
+          "line": 4,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/debt_strategy.rb",
+          "line": 12,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/emi_payment.rb",
+          "line": 1,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/expense.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/loan.rb",
+          "line": 7,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/settlement_case.rb",
+          "line": 17,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/settlement_document.rb",
+          "line": 13,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/settlement_payment.rb",
+          "line": 4,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/user.rb",
+          "line": 11,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tool_registry.rb",
+          "line": 76,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tools/core_handler.rb",
+          "line": 42,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tools/debt_handler.rb",
+          "line": 190,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tools/tax_handler.rb",
+          "line": 55,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/dashboard_service.rb",
+          "line": 45,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/debt_planning_service.rb",
+          "line": 35,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/debt_queue_ranker.rb",
+          "line": 40,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/itr_client_service.rb",
+          "line": 221,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/notification_intelligence_service.rb",
+          "line": 83,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/payments/refund_processor.rb",
+          "line": 2,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/refunds/create.rb",
+          "line": 4,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/report_service.rb",
+          "line": 10,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/settlement_capital_service.rb",
+          "line": 77,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/settlement_payment_service.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/tax_calculator_service.rb",
+          "line": 294,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "017",
+      "name": "Q-REFUND-reversal",
+      "query": "Q-REFUND",
+      "token": "reversal",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 242,
+      "raw_sha256": "5480df8a21ca08e6e355946e19f9ac2f0a20f7bae54b4dac52a83c69a3bd80c6",
+      "count": null,
+      "truncated": false,
+      "hit_lines": 0,
+      "path_only_lines": 0,
+      "unparsed_lines": 1,
+      "shape_error": "no_count_line",
+      "static_banner": false,
+      "excluded": 0,
+      "list": []
+    },
+    {
+      "seq": "018",
+      "name": "Q-ACCESS-authorize",
+      "query": "Q-ACCESS",
+      "token": "authorize",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 706,
+      "raw_sha256": "d19047bc90e0564497d0126c27c022028da369893223896d06f592278dd91336",
+      "count": {
+        "total": 4,
+        "shown": 4
+      },
+      "truncated": false,
+      "hit_lines": 4,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 0,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/base_controller.rb",
+          "line": 68,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/sessions_controller.rb",
+          "line": 10,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tools/debt_handler.rb",
+          "line": 178,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "019",
+      "name": "Q-ACCESS-access",
+      "query": "Q-ACCESS",
+      "token": "access",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 9937,
+      "raw_sha256": "fc2cc55534a7ee5175d8fe40dbc87ec1fb88fc6309754daa6cccc243a78b25ae",
+      "count": {
+        "total": 95,
+        "shown": 95
+      },
+      "truncated": false,
+      "hit_lines": 95,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 9,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/dhan/base_controller.rb",
+          "line": 28,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/dhan/credential_controller.rb",
+          "line": 15,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/dhan/token_controller.rb",
+          "line": 8,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/broker_access_token.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/broker_credential.rb",
+          "line": 25,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/current.rb",
+          "line": 4,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/notification.rb",
+          "line": 24,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/user.rb",
+          "line": 15,
+          "kind": "content"
+        },
+        {
+          "path": "app/policies/users/access_policy.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/brokers/coindcx_adapter.rb",
+          "line": 106,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/brokers/delta_exchange_adapter.rb",
+          "line": 92,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/brokers/dhanhq_adapter.rb",
+          "line": 152,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/brokers/zerodha_adapter.rb",
+          "line": 8,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/dhan_data_service.rb",
+          "line": 4,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/dhan_token_service.rb",
+          "line": 3,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "020",
+      "name": "Q-ACCESS-policy",
+      "query": "Q-ACCESS",
+      "token": "policy",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 1779,
+      "raw_sha256": "e00c25216f98013a407019afcb3ce7483bb40f1f6b045bad0ee208370de25fa9",
+      "count": {
+        "total": 15,
+        "shown": 15
+      },
+      "truncated": false,
+      "hit_lines": 15,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 1,
+      "list": [
+        {
+          "path": "app/policies/users/access_policy.rb",
+          "line": 3,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "021",
+      "name": "Q-ACCESS-permission",
+      "query": "Q-ACCESS",
+      "token": "permission",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 339,
+      "raw_sha256": "aa9f32711bdd1c3a8969575819054112af1ebac45b00afa86aa74b8b77515de7",
+      "count": {
+        "total": 1,
+        "shown": 1
+      },
+      "truncated": false,
+      "hit_lines": 1,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 0,
+      "list": [
+        {
+          "path": "app/services/authorization/permission_checker.rb",
+          "line": 3,
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "seq": "022",
+      "name": "Q-ACCESS-check",
+      "query": "Q-ACCESS",
+      "token": "check",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "ok",
+      "raw_bytes": 9857,
+      "raw_sha256": "45fa46419260d7a263810223d29539be7545a0f359baf5a90c817308af74f947",
+      "count": {
+        "total": 114,
+        "shown": 114
+      },
+      "truncated": false,
+      "hit_lines": 114,
+      "path_only_lines": 0,
+      "unparsed_lines": 0,
+      "shape_error": null,
+      "static_banner": false,
+      "excluded": 4,
+      "list": [
+        {
+          "path": "app/controllers/api/v1/itr_filing_controller.rb",
+          "line": 28,
+          "kind": "content"
+        },
+        {
+          "path": "app/controllers/api/v1/tax_documents_controller.rb",
+          "line": 41,
+          "kind": "content"
+        },
+        {
+          "path": "app/models/notification.rb",
+          "line": 38,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tool_executor.rb",
+          "line": 55,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tool_registry.rb",
+          "line": 178,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/ai/tools/tax_handler.rb",
+          "line": 62,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/authorization/permission_checker.rb",
+          "line": 3,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/document_checklist_service.rb",
+          "line": 1,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/filing_readiness_service.rb",
+          "line": 10,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/income_projection_service.rb",
+          "line": 48,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/itr_client_service.rb",
+          "line": 90,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/net_worth_service.rb",
+          "line": 82,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/notification_intelligence_service.rb",
+          "line": 10,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/reconciliation_service.rb",
+          "line": 21,
+          "kind": "content"
+        },
+        {
+          "path": "app/services/tax_calculator_service.rb",
+          "line": 358,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/checks/base.rb",
+          "line": 4,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/checks/domain_purity.rb",
+          "line": 6,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/checks/float_money.rb",
+          "line": 6,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/checks/layer_violations.rb",
+          "line": 6,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/report.rb",
+          "line": 8,
+          "kind": "content"
+        },
+        {
+          "path": "lib/architecture_gate/runner.rb",
+          "line": 5,
+          "kind": "content"
+        }
+      ]
+    }
+  ]
+}
