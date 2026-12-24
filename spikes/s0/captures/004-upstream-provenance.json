@@ -1,0 +1,29 @@
+{
+  "record": "004-upstream-provenance",
+  "experiment_id": "RFE-CAP-S0-v1",
+  "purpose": "Post-freeze provenance reference for the upstream gem and source commit. Does not modify 000-freeze.json, whose source_commit_verified remains false as frozen.",
+  "gem": {
+    "name": "rails-ai-context",
+    "version": "5.39.1",
+    "sha256_pin": "b758b670cb1736fab85b3b2c7b703a3c88aed8410c6293ec566953271dccf7f7",
+    "sha256_recomputed": "b758b670cb1736fab85b3b2c7b703a3c88aed8410c6293ec566953271dccf7f7",
+    "sha256_matches_pin": true,
+    "method": "gem fetch rails-ai-context -v 5.39.1 from RubyGems in this session, then sha256sum",
+    "gemspec_date_field": "1980-01-02 00:00:00 Z",
+    "gemspec_date_is_release_date": false,
+    "gemspec_date_note": "fixed placeholder timestamp in the gemspec; it does not establish a release date"
+  },
+  "source_tag_and_commit": {
+    "tag": "v5.39.1",
+    "target_commit": "df66773d26e83e0515dd233f2288116ae086cf46",
+    "status": "reviewer-reported in the review for this experiment; not reproduced in this session",
+    "reproduction_blocked_by": "the upstream repository crisnahine/rails-ai-context is outside this session's GitHub repository scope",
+    "owner_reproduction_command": "git ls-remote https://github.com/crisnahine/rails-ai-context refs/tags/v5.39.1"
+  },
+  "release_date_claim": {
+    "value": "2026-10-31",
+    "status": "reviewer-reported; not established by the gem metadata or by this session"
+  },
+  "source_commit_verified_by_this_record": false,
+  "frozen_record_unchanged": "spikes/s0/captures/000-freeze.json (source_commit_verified: false)"
+}

@@ -1,0 +1,255 @@
+{
+  "experiment": "002-definition-class",
+  "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+  "method": "git grep -n -E over tracked *.rb files of the fixture worktree; file and line only, no text stored",
+  "definitions": {
+    "sum_items": [
+      {
+        "file": "app/services/s0/visibility/bare_private.rb",
+        "line": 11
+      }
+    ],
+    "total": [
+      {
+        "file": "app/services/s0/visibility/bare_private.rb",
+        "line": 5
+      }
+    ],
+    "internal_call": [
+      {
+        "file": "app/services/s0/visibility/private_symbol.rb",
+        "line": 9
+      }
+    ],
+    "build": [
+      {
+        "file": "app/services/accounting/statement_builder.rb",
+        "line": 4
+      },
+      {
+        "file": "app/services/ai/prompt_builder.rb",
+        "line": 9
+      },
+      {
+        "file": "app/services/brokers/registry.rb",
+        "line": 17
+      },
+      {
+        "file": "app/services/s0/visibility/singleton_scope.rb",
+        "line": 6
+      }
+    ],
+    "hidden_factory": [
+      {
+        "file": "app/services/s0/visibility/singleton_scope.rb",
+        "line": 12
+      }
+    ],
+    "call": [
+      {
+        "file": "app/services/billing/invoice_service.rb",
+        "line": 4
+      },
+      {
+        "file": "app/services/debt_forecast_engine.rb",
+        "line": 31
+      },
+      {
+        "file": "app/services/debt_queue_ranker.rb",
+        "line": 39
+      },
+      {
+        "file": "app/services/dhan_investment_import_service.rb",
+        "line": 25
+      },
+      {
+        "file": "app/services/dhan_pnl_summary_service.rb",
+        "line": 22
+      },
+      {
+        "file": "app/services/dhan_trade_import_service.rb",
+        "line": 41
+      },
+      {
+        "file": "app/services/filing_readiness_service.rb",
+        "line": 7
+      },
+      {
+        "file": "app/services/fnf_settlement_service.rb",
+        "line": 6
+      },
+      {
+        "file": "app/services/hra_exemption_service.rb",
+        "line": 7
+      },
+      {
+        "file": "app/services/income_projection_service.rb",
+        "line": 15
+      },
+      {
+        "file": "app/services/invoice_generator.rb",
+        "line": 3
+      },
+      {
+        "file": "app/services/notifications/delivery_service.rb",
+        "line": 4
+      },
+      {
+        "file": "app/services/payments/refund_processor.rb",
+        "line": 4
+      },
+      {
+        "file": "app/services/reconciliation_service.rb",
+        "line": 16
+      },
+      {
+        "file": "app/services/refunds/create.rb",
+        "line": 4
+      },
+      {
+        "file": "app/services/reports/csv_exporter.rb",
+        "line": 4
+      },
+      {
+        "file": "app/services/s0/compact_style.rb",
+        "line": 3
+      },
+      {
+        "file": "app/services/s0/visibility/private_symbol.rb",
+        "line": 5
+      },
+      {
+        "file": "app/services/settlement_calculator.rb",
+        "line": 21
+      },
+      {
+        "file": "app/services/settlement_capital_service.rb",
+        "line": 16
+      },
+      {
+        "file": "app/services/settlement_simulator.rb",
+        "line": 22
+      },
+      {
+        "file": "app/services/tax_calculator_service.rb",
+        "line": 9
+      },
+      {
+        "file": "engines/s0_engine/app/services/s0_engine/engine_thing.rb",
+        "line": 4
+      },
+      {
+        "file": "packs/s0_pack/app/services/s0_pack/pack_thing.rb",
+        "line": 4
+      }
+    ]
+  },
+  "classes": {
+    "InvoiceService": [
+      {
+        "file": "app/services/billing/invoice_service.rb",
+        "line": 3
+      }
+    ],
+    "InvoiceGenerator": [
+      {
+        "file": "app/services/invoice_generator.rb",
+        "line": 2
+      }
+    ],
+    "DeliveryService": [
+      {
+        "file": "app/services/notifications/delivery_service.rb",
+        "line": 3
+      }
+    ],
+    "NotificationDispatcher": [
+      {
+        "file": "app/services/notifications/notification_dispatcher.rb",
+        "line": 3
+      }
+    ],
+    "CsvExporter": [
+      {
+        "file": "app/services/reports/csv_exporter.rb",
+        "line": 3
+      }
+    ],
+    "ReportDownloadJob": [
+      {
+        "file": "app/jobs/exports/report_download_job.rb",
+        "line": 3
+      }
+    ],
+    "RefundProcessor": [
+      {
+        "file": "app/services/payments/refund_processor.rb",
+        "line": 3
+      }
+    ],
+    "Create": [
+      {
+        "file": "app/services/refunds/create.rb",
+        "line": 3
+      }
+    ],
+    "AccessPolicy": [
+      {
+        "file": "app/policies/users/access_policy.rb",
+        "line": 3
+      }
+    ],
+    "PermissionChecker": [
+      {
+        "file": "app/services/authorization/permission_checker.rb",
+        "line": 3
+      }
+    ],
+    "StatementBuilder": [
+      {
+        "file": "app/services/accounting/statement_builder.rb",
+        "line": 3
+      }
+    ],
+    "BarePrivate": [
+      {
+        "file": "app/services/s0/visibility/bare_private.rb",
+        "line": 4
+      }
+    ],
+    "PrivateSymbol": [
+      {
+        "file": "app/services/s0/visibility/private_symbol.rb",
+        "line": 4
+      }
+    ],
+    "SingletonScope": [
+      {
+        "file": "app/services/s0/visibility/singleton_scope.rb",
+        "line": 4
+      }
+    ],
+    "Thing": [
+      {
+        "file": "app/services/s0/reopened/thing.rb",
+        "line": 4
+      },
+      {
+        "file": "lib/tasks/s0_reopened_thing_extension.rb",
+        "line": 4
+      }
+    ],
+    "CompactStyle": [
+      {
+        "file": "app/services/s0/compact_style.rb",
+        "line": 2
+      }
+    ],
+    "Billable": [
+      {
+        "file": "app/models/concerns/billable.rb",
+        "line": 2
+      }
+    ]
+  }
+}

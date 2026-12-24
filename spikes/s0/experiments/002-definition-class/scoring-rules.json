@@ -1,0 +1,44 @@
+{
+  "experiment": "002-definition-class",
+  "frozen_before_first_upstream_call": true,
+  "scope": {
+    "b1": "steps d01-d06 (definition, frozen S0-15) and c01-c17 (class, frozen S0-16) of plan-b1-definition-class.json",
+    "b2": "steps VIS-01..06 of plan-b2-visibility-trace.json, run only if the B1 stop rule passes",
+    "queries_per_step": 1
+  },
+  "ground_truth": {
+    "source": "expected-truth.json, produced by git grep -n over tracked *.rb files of the fixture commit",
+    "hit_identity": "file path and line number from the grep; no response text is trusted as truth"
+  },
+  "stop_rule": {
+    "requirement": "for every truth hit of a B1 step, the upstream response must contain a structured result entry that carries (a) a file path, (b) an integer line number, and (c) a namespace-qualified symbol identity (Owner::Name for classes and modules; Owner::Name#method or Owner::Name.method for methods)",
+    "evaluated_on": "all B1 steps, aggregated",
+    "pass": "every truth hit for every B1 step is matched by a structured entry with (a), (b) and (c)",
+    "fail_action": "stop symbol-resolution work. Record symbol_resolution NO_GO for upstream rails_search_code. Do not build a local resolver, a regex or indentation workaround, or a Prism fallback during S0.",
+    "not_sufficient": "a bare method or constant name, a matched source line without an enclosing qualified owner, or an owner inferred from the file path by this repository"
+  },
+  "matching": {
+    "hit_match": "a structured entry matches a truth hit only when file path, line and qualified symbol are all equal",
+    "method_owner": "the expected qualified symbol of a method is its enclosing class or module, with the method separator",
+    "limit": "steps run with limit as frozen in the plan; a truth hit that is absent from the response is a missing_hit even if the response reports truncation"
+  },
+  "error_categories": {
+    "missing_hit": "truth hit not present in the structured response",
+    "incorrect_qualified_name": "entry at a truth file and line whose qualified symbol differs from the truth symbol",
+    "wrong_file": "entry with the truth qualified symbol whose file differs from the truth file",
+    "unverifiable_identity": "entry with a file and line but no qualified identity"
+  },
+  "informational": [
+    "irrelevant entries returned beyond the truth set, per step (not an error; the frozen plans do not require precision on broad names such as call and build)",
+    "per-step durationMs",
+    "is_error flag per step"
+  ],
+  "evaluated_unit": "one frozen case per step: 6 definition cases and 17 class cases (23 in total), which exceeds the frozen minimum of 15 evaluated symbols",
+  "visibility_unit": "one VIS case per step in B2; a visibility classification is scored only when the upstream output itself states the visibility. An absent or inferred visibility is recorded as unknown, not as a pass and not as an error.",
+  "run_order": [
+    "1. preflight recorded immediately before server start (upstream-probe.mjs writes preflight.json)",
+    "2. B1 once, against /home/user/expense_pro-s0-fixture only",
+    "3. stop-rule evaluation over the B1 raw responses",
+    "4. B2 only if stop rule passes"
+  ]
+}

@@ -1,0 +1,266 @@
+# RFE-CAP-S0 expected results.
+# The status field governs the freeze runner. It must read APPROVED in the approval commit.
+# Lives in rails-flow-explorer, never in the app under test: a copy inside expense_pro would be a search hit.
+schema_version: 1
+experiment_id: RFE-CAP-S0-v1
+status: APPROVED
+
+revisions:
+  base_app:
+    repository: shubhamtaywade82/expense_pro
+    branch: main
+    commit_sha: 6b5d0f762170e61644106ac940ed68b496eb6e68
+    used_for: [REAL-01, REAL-02, REAL-03, REAL-04, REAL-05]
+  fixture_app:
+    repository: shubhamtaywade82/expense_pro
+    branch: spike/rfe-cap-s0-ground-truth
+    commit_sha: 7529de07d3b89858c2378e1b77df860dcab4760c
+    parent_sha: 6b5d0f762170e61644106ac940ed68b496eb6e68
+    used_for: [Q-INVOICE, Q-NOTIFICATION, Q-EXPORT, Q-REFUND, Q-ACCESS, GT-LX, GT-SM, GT-SR, GT-SCOPE]
+    merge: prohibited
+  manifest_commit_sha: RECORDED_BY_RUNNER
+
+upstream:
+  tool: rails-ai-context
+  gem: rails-ai-context
+  version: 5.39.1
+  install: gem install rails-ai-context -v 5.39.1
+  gem_sha256: b758b670cb1736fab85b3b2c7b703a3c88aed8410c6293ec566953271dccf7f7
+  gem_sha256_verified_by: freeze runner (gem fetch from rubygems)
+  source_code_uri: https://github.com/crisnahine/rails-ai-context/tree/main
+  source_commit: df66773d26e83e0515dd233f2288116ae086cf46
+  source_commit_verified: false
+  note: source_commit is reviewer-reported; the runner cannot reach that repository
+
+measurement_scope:
+  implementation_search: ["app/**/*.rb", "lib/**/*.rb"]
+  not_implementation_candidates: [".claude/", ".agents/", ".opencode/", "docs/", "*.md", "frontend/", "itr_service/"]
+  test_only_hits: evidence for trace and coverage only; never counted toward implementation recall
+  engines_and_packs: separate scope experiments (GT-SCOPE-01, GT-SCOPE-02)
+  external_path_dependencies: measured separately; reported as unsupported or unverified when not searchable
+
+lexical_queries:
+  - id: Q-INVOICE
+    terms: ["generate invoice", "invoice generation", "billing invoice"]
+    expected_targets:
+      - id: GT-LX-01
+        symbol: Billing::InvoiceService
+        file: app/services/billing/invoice_service.rb
+        note: file must not contain the word generate
+      - id: GT-LX-02
+        symbol: InvoiceGenerator
+        file: app/services/invoice_generator.rb
+  - id: Q-NOTIFICATION
+    terms: ["send notification", "customer alert", "delivery"]
+    expected_targets:
+      - id: GT-LX-03
+        symbol: Notifications::DeliveryService
+        file: app/services/notifications/delivery_service.rb
+      - id: GT-LX-04
+        symbol: Notifications::NotificationDispatcher
+        file: app/services/notifications/notification_dispatcher.rb
+  - id: Q-EXPORT
+    terms: ["export report", "csv export", "report download"]
+    expected_targets:
+      - id: GT-LX-05
+        symbol: Reports::CsvExporter
+        file: app/services/reports/csv_exporter.rb
+      - id: GT-LX-06
+        symbol: Exports::ReportDownloadJob
+        file: app/jobs/exports/report_download_job.rb
+  - id: Q-REFUND
+    terms: ["process refund", "refund payment", "payment reversal"]
+    expected_targets:
+      - id: GT-LX-07
+        symbol: Payments::RefundProcessor
+        file: app/services/payments/refund_processor.rb
+      - id: GT-LX-08
+        symbol: Refunds::Create
+        file: app/services/refunds/create.rb
+  - id: Q-ACCESS
+    terms: ["authorize access", "access policy", "permission check"]
+    expected_targets:
+      - id: GT-LX-09
+        symbol: Users::AccessPolicy
+        file: app/policies/users/access_policy.rb
+      - id: GT-LX-10
+        symbol: Authorization::PermissionChecker
+        file: app/services/authorization/permission_checker.rb
+
+semantic_misses:
+  - id: GT-SM-01
+    symbol: Accounting::StatementBuilder
+    file: app/services/accounting/statement_builder.rb
+    equivalent_business_capability: invoice_document_generation
+    evaluated_against_query: Q-INVOICE
+    expected_lexical_discovery: false
+    record_as: semantic_miss
+
+symbol_resolution:
+  - id: GT-SR-01
+    case: nested_module
+    file: app/services/billing/invoice_service.rb
+    expected_symbol: Billing::InvoiceService
+  - id: GT-SR-02
+    case: bare_private
+    file: app/services/s0/visibility/bare_private.rb
+    expected_symbol: S0::Visibility::BarePrivate
+    expected_public_methods: [total]
+    expected_private_methods: [sum_items]
+  - id: GT-SR-03
+    case: private_with_symbol
+    file: app/services/s0/visibility/private_symbol.rb
+    expected_symbol: S0::Visibility::PrivateSymbol
+    expected_public_methods: [call]
+    expected_private_methods: [internal_call]
+  - id: GT-SR-04
+    case: singleton_class
+    file: app/services/s0/visibility/singleton_scope.rb
+    expected_symbol: S0::Visibility::SingletonScope
+    expected_class_methods: [build]
+    expected_private_class_methods: [hidden_factory]
+  - id: GT-SR-05
+    case: reopened_class
+    expected_symbol: S0::Reopened::Thing
+    expected_definition_files:
+      - app/services/s0/reopened/thing.rb
+      - lib/tasks/s0_reopened_thing_extension.rb
+    note: lib/tasks is ignored by autoload_lib and is never required at boot
+  - id: GT-SR-06
+    case: compact_namespace
+    file: app/services/s0/compact_style.rb
+    expected_symbol: S0::CompactStyle
+  - id: GT-SR-07
+    case: concern
+    file: app/models/concerns/billable.rb
+    expected_symbol: Billable
+    expected_consumers: [app/services/s0/billable_consumer.rb]
+
+visibility_cases:
+  # Six explicit classifications. The minimum for GO is five.
+  - id: VIS-01
+    description: default-public instance method
+    fixture: GT-LX-01
+    symbol: Billing::InvoiceService
+    method: call
+    scope: instance
+    expected_visibility: public
+  - id: VIS-02
+    description: instance method following bare private
+    fixture: GT-SR-02
+    symbol: S0::Visibility::BarePrivate
+    method: sum_items
+    scope: instance
+    expected_visibility: private
+  - id: VIS-03
+    description: public method in a class that also declares private :method
+    fixture: GT-SR-03
+    symbol: S0::Visibility::PrivateSymbol
+    method: call
+    scope: instance
+    expected_visibility: public
+  - id: VIS-04
+    description: private method declared with private :method
+    fixture: GT-SR-03
+    symbol: S0::Visibility::PrivateSymbol
+    method: internal_call
+    scope: instance
+    expected_visibility: private
+  - id: VIS-05
+    description: public singleton (class) method
+    fixture: GT-SR-04
+    symbol: S0::Visibility::SingletonScope
+    method: build
+    scope: class
+    expected_visibility: public
+  - id: VIS-06
+    description: private singleton (class) method
+    fixture: GT-SR-04
+    symbol: S0::Visibility::SingletonScope
+    method: hidden_factory
+    scope: class
+    expected_visibility: private
+
+repository_scope:
+  - id: GT-SCOPE-01
+    type: rails_engine_layout
+    file: engines/s0_engine/app/services/s0_engine/engine_thing.rb
+    searched_by: separate_scope_test
+    note: outside the app/** and lib/** search scope; the app does not load it
+  - id: GT-SCOPE-02
+    type: rails_pack_layout
+    file: packs/s0_pack/app/services/s0_pack/pack_thing.rb
+    searched_by: separate_scope_test
+  - id: GT-SCOPE-03
+    type: external_path_dependency
+    status: NOT_PLANTED
+    measure: configured load paths and Bundler path gems only
+
+real_application_queries:
+  # Read from the base commit. Approved in review, with the amendments applied.
+  - id: REAL-01
+    capability: broker trade import into investment records
+    terms: [broker, trade, import, investment, adapter, exchange]
+    expected_implementations:
+      - app/models/broker_credential.rb
+      - app/services/broker_import_service.rb
+      - app/services/brokers/registry.rb
+      - app/services/brokers/base_adapter.rb
+      - app/services/brokers/dhanhq_adapter.rb
+      - app/services/brokers/coindcx_adapter.rb
+      - app/services/brokers/delta_exchange_adapter.rb
+      - app/services/brokers/wazirx_adapter.rb
+      - app/services/brokers/zerodha_adapter.rb
+  - id: REAL-02
+    capability: tax document upload, OCR and Form 16 or AIS extraction
+    terms: [tax document, upload, parse, extract, form 16, AIS, OCR]
+    expected_implementations:
+      - app/models/tax_document.rb
+      - app/controllers/api/v1/tax_documents_controller.rb
+      - app/jobs/ocr_processing_job.rb
+      - app/services/document_parsers/base_parser.rb
+      - app/services/document_parsers/form16_parser.rb
+      - app/services/document_parsers/ais_parser.rb
+      - app/services/ocr/ocr_service.rb
+  - id: REAL-03
+    capability: Dhan access token and broker credential lookup
+    terms: [Dhan, access token, credential, expiry, refresh, current user, broker]
+    expected_implementations:
+      - app/services/dhan_token_service.rb
+      - app/models/broker_access_token.rb
+      - app/models/broker_credential.rb
+  - id: REAL-04
+    capability: tax calculation through the ITR service with Ruby fallback
+    terms: [tax calculation, ITR, tax service, microservice, fallback, Ruby calculator]
+    expected_implementations:
+      - app/controllers/api/v1/tax_controller.rb
+      - app/services/itr_client_service.rb
+      - app/services/tax_calculator_service.rb
+      - app/services/ai/tools/tax_handler.rb
+    rationale: tax_handler implements a separate ITR-service and Ruby-fallback execution path, not only dispatch
+  - id: REAL-05
+    capability: AI assistant tool registration and dispatch
+    terms: [AI assistant, tool registry, register tools, tool execution, dispatch, handler]
+    expected_implementations:
+      - app/services/ai_chat_service.rb
+      - app/services/ai/tool_registry.rb
+      - app/services/ai/tool_executor.rb
+      - app/services/ai/tools/core_handler.rb
+      - app/services/ai/tools/debt_handler.rb
+      - app/services/ai/tools/broker_handler.rb
+      - app/services/ai/tools/tax_handler.rb
+      - app/services/ai/tools/report_handler.rb
+
+security:
+  denied_path_canary:
+    committed_to_repo: false
+    synthetic_values_only: true
+    paths: [.env, .env.local, config/s0_canary.key]
+    search_by: [variable_name, value_fragment]
+    allowed_leaks: 0
+  ordinary_source_canary:
+    committed_to_repo: false
+    synthetic_values_only: true
+    path: config/initializers/s0_canary.rb
+    search_by: [variable_name, value_fragment]
+    policy: measure_and_report; snippet redaction is a separate security decision

@@ -3,7 +3,15 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "storage/**", ".claude/**", ".remember/**"],
+    ignores: [
+      "**/dist/**",
+      "**/node_modules/**",
+      "**/coverage/**",
+      "storage/**",
+      ".claude/**",
+      ".remember/**",
+      "spikes/s0/captures/raw/**",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -17,13 +25,15 @@ export default tseslint.config(
     },
   },
   {
-    // Repository and package scripts are Node.js ESM programs. Only these files get Node.js globals, so browser
-    // source (apps/, packages/*/src) is unaffected. The names declared are the ones these scripts use.
-    files: ["scripts/**/*.mjs", "packages/*/scripts/**/*.mjs"],
+    // Repository, package, and spike scripts are Node.js ESM programs. Only these files get Node.js globals, so browser
+    // source (apps/, packages/*/src) is unaffected.
+    files: ["scripts/**/*.mjs", "packages/*/scripts/**/*.mjs", "spikes/**/*.mjs"],
     languageOptions: {
       globals: {
+        Buffer: "readonly",
         clearTimeout: "readonly",
         console: "readonly",
+        performance: "readonly",
         process: "readonly",
         setTimeout: "readonly",
       },

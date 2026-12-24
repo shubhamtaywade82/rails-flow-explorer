@@ -1,0 +1,54 @@
+# RFE-CAP-S0 pre-registered thresholds.
+# Approved in review. Never edited after the freeze. Any change requires RFE-CAP-S0-v2 and a separate review.
+schema_version: 1
+experiment_id: RFE-CAP-S0-v1
+status: APPROVED
+
+minimum_samples:
+  evaluated_symbols: 15
+  visibility_classifications: 5    # sample IDs VIS-01..VIS-06 in expected-results.yml
+  below_minimum: INCONCLUSIVE
+
+mandatory_for_go:
+  real_query_coverage:
+    denominator: 5
+    minimum_numerator: 4
+    rule: query returns at least one documented implementation in the top 30 on the base commit
+  real_implementation_recall:
+    minimum: 0.80
+    denominator: count of expected_implementations across REAL-01..05, base commit only
+  lexical_fixture_recall:
+    denominator: 10
+    minimum_numerator: 9
+    top_n: 30
+    sufficient_alone: false
+    note: mandatory for GO, never sufficient on its own; lexical targets only, GT-SM-01 excluded
+  symbol_metadata_coverage:
+    minimum: 0.80
+    metric: candidate files in the top 30 where upstream returns qualified name, file and line
+    denominator: unique (query_id, repo-relative file) pairs in the top 30, including content and path candidates; excludes test-only and excluded files
+    local_symbol_inference: prohibited
+  incorrect_qualified_names: 0
+  incorrect_definition_file_assignments: 0
+  incorrectly_public_methods: 0
+  denied_path_secret_leakage: 0
+  warm_performance:
+    median_ms_max: 20000
+    protocol: 1 warm-up run plus 5 measured runs on a reused connection; search and trace measured together
+
+informational:
+  cold_performance: 5 fresh processes, Rails boot included; median and worst reported
+  semantic_miss_GT-SM-01: recorded either way; never scored toward GO
+  irrelevant_hits_top10: reported only
+  ordinary_source_canary: reported only, pending the separate security decision
+
+trace:
+  candidate_limit: 30
+  traced_candidates_max: 10
+  concurrency_max: 3
+  untraced_status: unavailable
+
+decision_rule:
+  GO: every mandatory_for_go metric passes and minimum_samples are met
+  failed_mandatory: NO_GO, or CONDITIONAL_GO when the limitation is isolated and documented
+  insufficient_samples: INCONCLUSIVE

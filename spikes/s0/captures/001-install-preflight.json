@@ -1,0 +1,40 @@
+{
+  "record": "001-install-preflight",
+  "experiment_id": "RFE-CAP-S0-v1",
+  "freeze_commit": "ee6015b",
+  "upstream_search_invocations": 0,
+  "gem": {
+    "name": "rails-ai-context",
+    "version": "5.39.1",
+    "install_command": "gem install rails-ai-context -v 5.39.1 --no-document",
+    "gems_installed": 29,
+    "gem_file_sha256": "b758b670cb1736fab85b3b2c7b703a3c88aed8410c6293ec566953271dccf7f7",
+    "gem_file_sha256_matches_pin": true,
+    "executable": "/opt/rbenv/bin/rails-ai-context",
+    "version_output": "rails-ai-context v5.39.1",
+    "serve_contract_seen_in_help": "serve: Start MCP server (stdio transport); --app-path=APP_PATH",
+    "ruby": "ruby 3.3.6"
+  },
+  "source_commit": {
+    "value": "df66773d26e83e0515dd233f2288116ae086cf46",
+    "verified_by_this_record": false,
+    "note": "reported as checked against the v5.39.1 tag in review; not re-checked here"
+  },
+  "worktrees": {
+    "base": {
+      "path": "/home/user/expense_pro-s0-base",
+      "head": "6b5d0f762170e61644106ac940ed68b496eb6e68",
+      "origin_ok": true,
+      "clean": true,
+      "fixture_files_leaked": 0
+    },
+    "fixture": {
+      "path": "/home/user/expense_pro-s0-fixture",
+      "head": "7529de07d3b89858c2378e1b77df860dcab4760c",
+      "origin_ok": true,
+      "clean": true,
+      "fixture_files_missing": 0
+    }
+  },
+  "next_gate": "first definition/class experiment, pending explicit go-ahead"
+}

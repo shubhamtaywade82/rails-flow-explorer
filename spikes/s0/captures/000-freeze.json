@@ -1,0 +1,52 @@
+{
+  "experiment_id": "RFE-CAP-S0-v1",
+  "status": "frozen",
+  "rfe_head_sha": "5e5b264d59639f73d9533224e6871f7e9c586079",
+  "manifest_commit_sha": "5e5b264d59639f73d9533224e6871f7e9c586079",
+  "application": {
+    "repository": "shubhamtaywade82/expense_pro",
+    "app_path": "/home/user/expense_pro",
+    "base_branch": "main",
+    "base_commit_sha": "6b5d0f762170e61644106ac940ed68b496eb6e68",
+    "fixture_branch": "spike/rfe-cap-s0-ground-truth",
+    "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+    "fixture_remote_verified": true
+  },
+  "upstream": {
+    "tool": "rails-ai-context",
+    "gem": "rails-ai-context",
+    "version": "5.39.1",
+    "install": "gem install rails-ai-context -v 5.39.1",
+    "gem_sha256": "b758b670cb1736fab85b3b2c7b703a3c88aed8410c6293ec566953271dccf7f7",
+    "gem_sha256_verified_by": "freeze runner (gem fetch from rubygems)",
+    "source_code_uri": "https://github.com/crisnahine/rails-ai-context/tree/main",
+    "source_commit": "df66773d26e83e0515dd233f2288116ae086cf46",
+    "source_commit_verified": false,
+    "note": "source_commit is reviewer-reported; the runner cannot reach that repository",
+    "gem_sha256_verified": true
+  },
+  "manifests": {
+    "expected_results": {
+      "path": "spikes/s0/ground-truth/expected-results.yml",
+      "sha256": "5c1ae70bf3c99d815bdda6c76c2b9f09e9c1b3e0635dfdb92b3b1484275490c3",
+      "tracked": true,
+      "clean": true
+    },
+    "thresholds": {
+      "path": "spikes/s0/ground-truth/thresholds.yml",
+      "sha256": "20d473194dcc27bf81509ccdcc09a3ac3536fcf931ce24b2e236e5a9db8f4c9a",
+      "tracked": true,
+      "clean": true
+    }
+  },
+  "placeholder_validation": {
+    "passed": true,
+    "remaining_placeholders": []
+  },
+  "pre_search_validation": {
+    "passed": true,
+    "first_capture": true,
+    "upstream_search_invocations": 0
+  },
+  "frozen_at": "2026-12-05T14:35:08.016Z"
+}

@@ -1,0 +1,48 @@
+{
+  "experiment_id": "003-booted-b1",
+  "parent_experiment": "002-definition-class",
+  "objective": "Determine whether a successfully booted Rails application changes definition/class response metadata (file, line, qualified-owner identity) for the frozen B1 cases.",
+  "approval_scope": "Isolated dependency installation in the fixture worktree and one B1 rerun. Not authorized: B2 visibility traces, resolver implementation, CAP-001, broad search campaign, production changes, edits to experiments 000, 001 or 002.",
+  "application": {
+    "repository": "shubhamtaywade82/expense_pro",
+    "fixture_commit_sha": "7529de07d3b89858c2378e1b77df860dcab4760c",
+    "worktree": "/home/user/expense_pro-s0-fixture"
+  },
+  "upstream": {
+    "gem": "rails-ai-context",
+    "version": "5.39.1",
+    "executable": "/opt/rbenv/bin/rails-ai-context",
+    "executable_runtime": "/opt/rbenv/versions/3.3.6/bin/ruby"
+  },
+  "frozen_inputs_sha256": {
+    "spikes/s0/experiments/003-booted-b1/plan-b1-definition-class.json": "b931e47bc2072eda4fb2ad368051bfc3e4e5f0cace65859f19a0807637457fb1",
+    "spikes/s0/experiments/003-booted-b1/expected-truth.json": "323acd517d1466760ff79d2ec89b4967ee67a99f90436b5b0741901894ea9e78",
+    "spikes/s0/experiments/003-booted-b1/scoring-rules.json": "8c4b9b6993b8bde28009c97fa5c5ed3a2af4f6948794985ff0e661b0c9b2760d",
+    "spikes/s0/experiments/003-booted-b1/score-b1.mjs": "0130edd914db5e5368e9a32206366f2d93bde08271d91ea983cae050b971e4fb"
+  },
+  "inputs_provenance": "plan, truth and scoring-rules are byte-identical to experiment 002; score-b1.mjs differs from 002 only in its experiment label and decision wording",
+  "install": {
+    "declared_ruby": "3.4.9 (.ruby-version)",
+    "ruby_used": "3.3.6 (/opt/ruby-3.3.6, the runtime the installed rails-ai-context executes under). 3.4.9 is not installed on this machine and is not built in this experiment.",
+    "declared_bundler": "2.6.9 (Gemfile.lock BUNDLED WITH)",
+    "bundler_used": "recorded at install time; no Bundler is installed into the shared gem path by this experiment",
+    "lockfile_and_gemfile": "must be byte-identical before and after install (sha256 33d3128c... Gemfile, 65307f99... Gemfile.lock); BUNDLE_FROZEN=true",
+    "isolation": "BUNDLE_PATH and BUNDLE_APP_CONFIG under the session scratchpad; no .bundle directory written into the worktree",
+    "forbidden": ["migrations", "manual initializer execution", "seed tasks", "background jobs", "copying .env, credentials or master key files", "editing tracked dependency declarations or the lockfile"],
+    "stop_conditions": ["any change to Gemfile or Gemfile.lock", "install requires a Ruby other than 3.3.6 or a build of 3.4.9", "install requires a database service or credentials to boot"]
+  },
+  "boot_definition": "booted = bundle install exits 0 with the frozen lockfile AND every B1 response is free of the 'App boot failed' static banner. Anything else is not booted.",
+  "thresholds_applied_unchanged": {
+    "symbol_metadata_coverage": ">= 0.80 (cases fully identified / cases)",
+    "incorrect_qualified_names": "0",
+    "incorrect_definition_file_assignments": "0",
+    "stop_rule": "every required hit must be found at file+line AND carry a qualified identity; otherwise stop symbol-resolution work"
+  },
+  "outcome_table": {
+    "booted and all B1 thresholds met": "reconsider symbol-resolution feasibility in booted mode only. Does not authorize a custom resolver or RFE architecture change.",
+    "boot fails, metadata insufficient, or mandatory check fails": "NO_GO for this upstream integration path"
+  },
+  "capture_target": "spikes/s0/captures/003-booted-b1.json",
+  "raw_location": "spikes/s0/captures/raw/003-booted-b1/ (git-ignored)",
+  "result_status": "NOT YET EVALUATED"
+}
