@@ -73,11 +73,12 @@ Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `r
 | `rfe_health` | yes | Whether `rails-ai-context` actually runs (its version, or the error), the cache status and the repository count |
 | `rfe_get_capabilities` | yes | The provider version, supported tools, graph kinds and limits |
 | `rfe_list_repositories` | yes | Registered repositories with branch and revision |
+| `rfe_get_repository` | yes | One registered repository's path, branch, revision, and freshness state |
 | `rfe_search_feature` | yes | Symbols for a feature query; each match has `matchedBy`: `label`, `file` or `entrypoint` |
 | `rfe_get_feature_graph` | yes | Bounded, evidence-annotated graph slice and a UI deep link |
 | `rfe_get_symbol` | yes | One symbol with incoming and outgoing edges |
 | `rfe_get_source` | yes | Bounded source range with line numbers (secret files and paths outside the repository are refused) |
-| `rfe_find_path` | yes | Shortest directed path between two symbol ids. `[]` means both exist and no path connects them; an unknown id is an error |
+| `rfe_find_path` | yes | Shortest directed path between two symbol ids or labels (retries alternate endpoint-derived queries when one graph lacks both). `[]` means both exist and no path connects them; an unknown id is an error |
 | `rfe_impact_analysis` | yes | Direct and transitive callers, data dependents and related tests for a symbol |
 | `rfe_explain_edge` | yes | Confidence and evidence for one edge |
 | `rfe_get_changed_impact` | yes | Blast radius for changed files (given, or from `git diff` when omitted) |

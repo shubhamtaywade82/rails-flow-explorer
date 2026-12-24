@@ -43,7 +43,7 @@ The flag takes precedence over the environment variable.
 
 ## Tools
 
-Eleven tools are read-only: `rfe_list_repositories`, `rfe_health`, `rfe_get_capabilities`, `rfe_search_feature`, `rfe_get_feature_graph`, `rfe_get_symbol`, `rfe_get_source`, `rfe_find_path`, `rfe_impact_analysis`, `rfe_explain_edge` and `rfe_get_changed_impact`.
+Twelve tools are read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get_capabilities`, `rfe_search_feature`, `rfe_get_feature_graph`, `rfe_get_symbol`, `rfe_get_source`, `rfe_find_path`, `rfe_impact_analysis`, `rfe_explain_edge` and `rfe_get_changed_impact`.
 
 `rfe_refresh_graph` is the one exception. It rewrites the cached index for a repository. The kit grants it under its own capability, `code_index.refresh`, and never as a read-only tool.
 
