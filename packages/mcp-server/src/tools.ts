@@ -188,11 +188,12 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
       repoId: z.string().min(1), query: z.string().min(1),
       kinds: z.array(z.string()).optional().describe("Node kinds to include, e.g. model, service, controller."),
       limit: z.number().int().positive().max(50).optional(),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
     },
     annotations: RO,
-  }, async ({ repoId, query, kinds, limit }) => {
+  }, async ({ repoId, query, kinds, limit, refresh }) => {
     try {
-      const explored = await repoService.exploreGraph({ repoId, query, mode: "feature_flow" });
+      const explored = await repoService.exploreGraph({ repoId, query, mode: "feature_flow", ...(refresh ? { refresh: true } : {}) });
       const kindSet = kinds?.length ? new Set(kinds) : null;
       const scored = rankSearchMatches(explored.graph.nodes, query)
         .filter((node) => !kindSet || kindSet.has(node.kind));
