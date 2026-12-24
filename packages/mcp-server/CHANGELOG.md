@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.5.0...v0.6.0) (2026-12-24)
+
+
+### Features
+
+* **rfe:** retry alternate endpoint-derived queries in rfe_find_path ([ed39a09](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/ed39a0948fdceb067765fd13760b0d0e51776561))
+
 ## [0.5.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
