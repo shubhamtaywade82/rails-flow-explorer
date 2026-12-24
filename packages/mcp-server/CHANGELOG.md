@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.5.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* **rfe:** add refresh support to impact and changed-impact analysis ([4899da9](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/4899da9046b12c4cca4f7cd8afa594db25842a8a))
+* **rfe:** add refresh support to rfe_search_feature ([9ebccdf](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/9ebccdf31392f13e57269a10678d7dbf0072af72))
+* **rfe:** add refresh support to source, symbol, path, and edge tools ([a41d354](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/a41d3545e439b04c9d113d449f9f35115722a4e8))
+* **rfe:** add rfe_get_repository for single-repo freshness details ([8612af0](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/8612af0ac72c569226091610e3d83f4ab5c629df))
+* **rfe:** add stale-revision notes to search, symbol, source, path, and edge tools ([3c31287](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/3c312875a13b5d8230cb3eeb69e5f37fae0252d7))
+* **rfe:** allow forcing a fresh graph build in rfe_get_feature_graph ([34e4d15](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/34e4d1593a371bddf95a5fd0fc6fffab9c71419e))
+* **rfe:** filter rfe_search_feature results by node kind ([f1b3e28](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/f1b3e280ebce936506033ea2333f0314615ded00))
+* **rfe:** make query optional and unify symbol/focus aliases in MCP tools ([1cb155e](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/1cb155ecd0087283bffbeb38798f10e6b0e50074))
+* **rfe:** report repository refresh in feature graph and impact analysis ([deac001](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/deac001f47d60cf4791a4f0da2ee3d477552533d))
+* **rfe:** resolve rfe_explain_edge by endpoints and kind ([ad27d3d](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/ad27d3d39e1df5fa4d71dfcf11ee1539767b89b7))
+* **rfe:** resolve rfe_find_path endpoints from labels ([714ae3c](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/714ae3c2fa4a1c21eed1f25d0e85324edc84d64f))
+* **rfe:** resolve rfe_get_source file and lines from a symbol ([72d80a2](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/72d80a27db39c98c3a60f76ee5d0e3b065be58df))
+* **rfe:** resolve rfe_impact_analysis focus from labels ([e771a01](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/e771a01b1c1c5eaa03b3c00345e7ea510bf4e8f6))
+
 ## [0.4.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.3.0...v0.4.0) (2026-12-17)
 
 
