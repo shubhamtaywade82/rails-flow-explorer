@@ -9,6 +9,7 @@ export * from "./runtime.js";
 export * from "./sourceReader.js";
 export * from "./complexityAnalyzer.js";
 export * from "./complexityReport.js";
+export * from "./complexityEnrichment.js";
 export * from "./couplingAnalyzer.js";
 export * from "./deadCodeAnalyzer.js";
 export * from "./cycleDetector.js";
