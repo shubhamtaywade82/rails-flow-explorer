@@ -1,0 +1,84 @@
+import type { QualityGateReport, QualityViolation } from "./qualityGate.js";
+
+export interface SarifLog {
+  $schema: string;
+  version: string;
+  runs: SarifRun[];
+}
+
+export interface SarifRun {
+  tool: { driver: { name: string; version: string; rules: SarifRule[] } };
+  results: SarifResult[];
+}
+
+export interface SarifRule {
+  id: string;
+  name: string;
+  shortDescription: { text: string };
+  defaultConfiguration: { level: "error" | "warning" | "note" };
+}
+
+export interface SarifResult {
+  ruleId: string;
+  level: "error" | "warning" | "note";
+  message: { text: string };
+  locations: Array<{
+    physicalLocation: {
+      artifactLocation: { uri: string };
+      region?: { startLine: number };
+    };
+  }>;
+}
+
+const RULE_DESCRIPTIONS: Record<string, string> = {
+  method_lines: "Method exceeds line limit",
+  class_lines: "Class exceeds line limit",
+  cyclomatic: "Cyclomatic complexity exceeds threshold",
+  parameters: "Too many parameters",
+  nesting: "Nesting depth exceeds threshold",
+  dead_code_unused_method: "Potentially unused method",
+  dead_code_unreferenced_class: "Potentially unreferenced class",
+  dead_code_orphaned_test: "Orphaned test (no linked source)",
+  dead_code_unrouted_controller: "Controller with no route",
+  circular_dependency: "Circular dependency detected",
+  srp_violation: "Single Responsibility Principle violation",
+  high_coupling: "High afferent coupling",
+};
+
+export function toSarif(report: QualityGateReport, toolVersion = "0.6.0"): SarifLog {
+  const ruleIds = [...new Set(report.violations.map((v) => v.rule))];
+
+  const rules: SarifRule[] = ruleIds.map((id) => ({
+    id,
+    name: id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+    shortDescription: { text: RULE_DESCRIPTIONS[id] ?? id },
+    defaultConfiguration: {
+      level: report.violations.find((v) => v.rule === id)?.severity === "error" ? "error" : "warning",
+    },
+  }));
+
+  const results: SarifResult[] = report.violations.map((v) => ({
+    ruleId: v.rule,
+    level: v.severity === "error" ? "error" : "warning",
+    message: { text: v.message },
+    locations: [
+      {
+        physicalLocation: {
+          artifactLocation: { uri: v.file },
+          ...(v.line ? { region: { startLine: v.line } } : {}),
+        },
+      },
+    ],
+  }));
+
+  return {
+    $schema: "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1.0/schema/sarif-schema-2.1.0.json",
+    version: "2.1.0",
+    runs: [
+      {
+        tool: { driver: { name: "rails-flow-explorer", version: toolVersion, rules } },
+        results,
+      },
+    ],
+  };
+}
