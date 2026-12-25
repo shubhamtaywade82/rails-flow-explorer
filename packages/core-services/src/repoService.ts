@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, realpath } from "node:fs/promises";
+import { access, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import {
@@ -16,6 +16,7 @@ import type { SourceReader } from "@rails-flow-explorer/mcp-adapters";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
 import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
 import { analyzeComplexity, type ComplexityReport, type ComplexityThresholds } from "./complexityReport.js";
+import { buildRubyGraph } from "./rubyGraphBuilder.js";
 import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
 import { detectCycles, type CycleReport } from "./cycleDetector.js";
 import { runQualityGate, type QualityGateReport } from "./qualityGate.js";
@@ -101,9 +102,8 @@ async function detectRepoKind(repoPath: string): Promise<{ kind: RepoKind; real:
   } catch { /* not rails */ }
   try {
     await access(path.join(real, "lib"));
-    const gemspec = (await import("node:fs/promises")).readdir(real);
-    const files = await gemspec;
-    if (files.some((f: string) => f.endsWith(".gemspec"))) return { kind: "ruby_gem", real };
+    const files = await readdir(real);
+    if (files.some((f) => f.endsWith(".gemspec"))) return { kind: "ruby_gem", real };
   } catch { /* no lib */ }
   try {
     await access(path.join(real, "Gemfile"));
@@ -217,8 +217,11 @@ export class RepoService {
     const hit = refresh ? undefined : this.cache.getGraph(repo.id, query, repo.revision, variant);
     if (hit) return { graph: hit, cached: true };
     const readSource: SourceReader = (file) => tryReadRepositoryText(repo.path, file);
-    const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query, readSource });
-    const enriched = await enrichGraphFromRubySource(repo.path, fetched);
+    const railsRepo = !repo.kind || repo.kind === "rails";
+    const fetched = railsRepo
+      ? await this.fetchGraph({ repository: repo.path, revision: repo.revision, query, readSource })
+      : await buildRubyGraph(repo.path, { repository: repo.path, revision: repo.revision, query });
+    const enriched = railsRepo ? await enrichGraphFromRubySource(repo.path, fetched) : fetched;
     const documented = await enrichGraphWithYard(repo.path, enriched, this.yard);
     // Summarised from the final graph, after every enrichment, so the counts describe what is cached and served.
     const graph: FeatureGraph = {

@@ -44,6 +44,12 @@ describe("loadConfig", () => {
     });
   });
 
+  it("loads max_params as an alias for max_parameters", async () => {
+    await writeFile(path.join(repoRoot, ".rfe.yml"), "quality:\n  max_params: 2\n");
+    const config = await loadConfig(repoRoot);
+    expect(config.maxParameters).toBe(2);
+  });
+
   it("loads camelCase values from .rfe.json", async () => {
     await writeFile(
       path.join(repoRoot, ".rfe.json"),

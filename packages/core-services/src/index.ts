@@ -19,3 +19,5 @@ export * from "./configLoader.js";
 export * from "./qualityGate.js";
 export * from "./sarifExporter.js";
 export * from "./testQualityAnalyzer.js";
+export * from "./rubyGraphAssembler.js";
+export * from "./rubyGraphBuilder.js";

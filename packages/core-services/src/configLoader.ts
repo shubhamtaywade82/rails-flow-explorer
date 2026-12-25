@@ -93,7 +93,7 @@ function toConfig(parsed: Record<string, unknown>): RfeQualityConfig {
     maxMethodLines: num("max_method_lines", "maxMethodLines", DEFAULT_CONFIG.maxMethodLines),
     maxClassLines: num("max_class_lines", "maxClassLines", DEFAULT_CONFIG.maxClassLines),
     maxCyclomatic: num("max_cyclomatic", "maxCyclomatic", DEFAULT_CONFIG.maxCyclomatic),
-    maxParameters: num("max_parameters", "maxParameters", DEFAULT_CONFIG.maxParameters),
+    maxParameters: (quality.max_params as number | undefined) ?? num("max_parameters", "maxParameters", DEFAULT_CONFIG.maxParameters),
     maxNesting: num("max_nesting", "maxNesting", DEFAULT_CONFIG.maxNesting),
     maxCouplingAfferent: num("max_coupling_afferent", "maxCouplingAfferent", DEFAULT_CONFIG.maxCouplingAfferent),
     forbiddenPatterns: list("forbidden_patterns", "forbiddenPatterns", DEFAULT_CONFIG.forbiddenPatterns),
