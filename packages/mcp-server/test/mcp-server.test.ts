@@ -86,7 +86,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it("exposes all 18 rfe_* tools (17 read-only) over MCP with versioned envelopes and bounds", async () => {
+  it("exposes all 19 rfe_* tools (18 read-only) over MCP with versioned envelopes and bounds", async () => {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
     const registered = await repoService.registerRepo(repoDir, "shop");
     const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173", probeRailsAiContext: async () => "rails-ai-context test" });
@@ -111,6 +111,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_health",
       "rfe_impact_analysis",
       "rfe_list_repositories",
+      "rfe_quality_gate",
       "rfe_refresh_graph",
       "rfe_search_feature",
       "rfe_solid_audit",

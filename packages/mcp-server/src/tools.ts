@@ -602,6 +602,25 @@ function registerComplexityTool(server: McpServer, repoService: RepoService): vo
   });
 }
 
+function registerQualityGateTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_quality_gate", {
+    description: "Run all quality checks (complexity, dead code, cycles, SOLID, coupling) and return pass/fail with violations. Reads .rfe.yml config if present.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, refresh }) => {
+    try {
+      const report = await repoService.runQualityGate(repoId, query, refresh);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
 function registerRefreshTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_refresh_graph", {
     description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
@@ -635,6 +654,7 @@ export function registerRfeTools(server: McpServer, repoService: RepoService, ui
   registerDeadCodeTool(server, repoService);
   registerCycleTool(server, repoService);
   registerSolidAuditTool(server, repoService);
+  registerQualityGateTool(server, repoService);
   registerDesignPatternsTool(server, repoService);
   registerRefreshTool(server, repoService);
   registerSystemTools(server, repoService, health);

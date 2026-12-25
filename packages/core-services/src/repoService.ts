@@ -18,6 +18,7 @@ import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "
 import { analyzeComplexity, type ComplexityReport, type ComplexityThresholds } from "./complexityReport.js";
 import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
 import { detectCycles, type CycleReport } from "./cycleDetector.js";
+import { runQualityGate, type QualityGateReport } from "./qualityGate.js";
 import { analyzeSolidAudit, type SolidAuditReport } from "./solidReport.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
@@ -292,6 +293,14 @@ export class RepoService {
     await this.syncSnapshot(stored);
     const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
     return analyzeSolidAudit(explored.graph);
+  }
+
+  async runQualityGate(repoId: string, query?: string, refresh?: boolean): Promise<QualityGateReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return runQualityGate(stored.path, explored.graph);
   }
 
   async analyzeDeadCode(repoId: string, query?: string, refresh?: boolean): Promise<DeadCodeReport> {

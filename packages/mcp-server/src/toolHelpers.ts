@@ -30,6 +30,7 @@ export const RFE_TOOL_NAMES = [
   "rfe_get_changed_impact",
   "rfe_complexity_report",
   "rfe_dead_code",
+  "rfe_quality_gate",
   "rfe_design_patterns",
   "rfe_dependency_cycles",
   "rfe_refresh_graph",

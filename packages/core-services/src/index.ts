@@ -15,3 +15,5 @@ export * from "./cycleDetector.js";
 export * from "./patternDetector.js";
 export * from "./solidAnalyzer.js";
 export * from "./solidReport.js";
+export * from "./configLoader.js";
+export * from "./qualityGate.js";
