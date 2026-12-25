@@ -1,4 +1,4 @@
-import type { FeatureGraph, GraphNode } from "@rails-flow-explorer/graph-core";
+import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 import { scanComplexity } from "./complexityAnalyzer.js";
 
 /**
