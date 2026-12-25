@@ -48,10 +48,27 @@ describe("computeCoupling", () => {
   it("computes summary correctly", () => {
     const report = computeCoupling(GRAPH);
     expect(report.summary.totalNodes).toBe(4);
+    expect(report.summary.abstractness).toBe(0);
+    const billing = report.nodes.find((n) => n.node.id === "service:Billing")!;
+    expect(billing.metrics.abstract).toBe(false);
+    const concernNode = report.nodes.find((n) => n.node.id === "isolated:Foo")!;
+    // isolated:Foo is not a concern, so it stays concrete
+    expect(concernNode.metrics.abstract).toBe(false);
     const allIds = report.summary.mostCoupled.map((n) => n.id);
     expect(allIds).toContain("controller:Orders");
     expect(allIds).toContain("model:Order");
     expect(allIds).toContain("service:Billing");
+  });
+
+  it("marks concerns as abstract and reports abstractness", () => {
+    const g: FeatureGraph = {
+      ...GRAPH,
+      nodes: [...GRAPH.nodes, { id: "concern:Auditable", kind: "concern", label: "Auditable", metadata: {}, evidence: [] }],
+    };
+    const report = computeCoupling(g);
+    const concern = report.nodes.find((n) => n.node.id === "concern:Auditable")!;
+    expect(concern.metrics.abstract).toBe(true);
+    expect(report.summary.abstractness).toBeGreaterThan(0);
   });
 
   it("handles empty graph", () => {
