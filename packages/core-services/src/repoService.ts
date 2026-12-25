@@ -324,8 +324,52 @@ export class RepoService {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     await this.syncSnapshot(stored);
-    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
-    return runQualityGate(stored.path, explored.graph, configPath);
+    const resolvedQuery = (query ?? "routes").trim() || "routes";
+    const graph = resolvedQuery === "routes"
+      ? await this.fullAppGraph(stored, refresh === true)
+      : (await this.baseGraph(stored, resolvedQuery, refresh === true)).graph;
+    return runQualityGate(stored.path, graph, configPath);
+  }
+
+  /** Build one merged graph for a whole Rails app by exploring each controller/service feature. */
+  private async fullAppGraph(repo: RepoRecord, refresh: boolean): Promise<FeatureGraph> {
+    const variant = yardVariant(this.yard);
+    const hit = refresh ? undefined : this.cache.getGraph(repo.id, "routes", repo.revision, variant);
+    if (hit) return hit;
+    const terms = await this.featureTerms(repo.path);
+    const graphs: FeatureGraph[] = [];
+    for (const term of terms) {
+      const { graph } = await this.baseGraph(repo, term, refresh);
+      graphs.push(graph);
+    }
+    const merged = graphs.length > 0 ? mergeFeatureGraphs(graphs) : await this.baseGraph(repo, "routes", refresh).then((r) => r.graph);
+    const graph: FeatureGraph = {
+      ...merged,
+      repository: repo.path,
+      revision: repo.revision,
+      query: "routes",
+      sourceLocations: summarizeSourceLocations(merged),
+    };
+    this.cache.saveGraph(repo.id, graph, variant);
+    return graph;
+  }
+
+  /** Derive feature terms from controller and service file names. */
+  private async featureTerms(repoPath: string): Promise<string[]> {
+    const terms = new Set<string>();
+    for (const dir of ["app/controllers", "app/services", "app/jobs", "app/mailers"]) {
+      const full = path.join(repoPath, dir);
+      let entries: string[] = [];
+      try { entries = await readdir(full); } catch { continue; }
+      for (const entry of entries) {
+        if (!entry.endsWith(".rb")) continue;
+        const base = entry.replace(/\.rb$/, "");
+        const term = base.replace(/_(controller|service|job|mailer)$/, "");
+        const camel = term.split("_").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("");
+        if (camel) terms.add(camel);
+      }
+    }
+    return [...terms].slice(0, 30);
   }
 
   async analyzeTestQuality(repoId: string, query?: string, refresh?: boolean, focus?: string): Promise<TestQualityReport> {
