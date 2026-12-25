@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_CONFIG, loadConfig } from "../src/configLoader.js";
+import { DEFAULT_CONFIG, isExcludedPath, loadConfig } from "../src/configLoader.js";
 
 describe("loadConfig", () => {
   let repoRoot: string;
@@ -74,5 +74,16 @@ describe("loadConfig", () => {
 
   it("throws for an explicit config path that cannot be read", async () => {
     await expect(loadConfig(repoRoot, "missing.yml")).rejects.toThrow(/Unable to read RFE config/);
+  });
+
+  it("matches excluded_paths prefixes, nested directories, and globs", () => {
+    expect(isExcludedPath("vendor/bundle/x.rb", ["vendor/"])).toBe(true);
+    expect(isExcludedPath("engines/a/vendor/x.rb", ["vendor/"])).toBe(true);
+    expect(isExcludedPath("app/generated/foo.rb", ["generated/"])).toBe(true);
+    expect(isExcludedPath("app/generated_helpers/foo.rb", ["generated/"])).toBe(false);
+    expect(isExcludedPath("app/generated/foo.rb", ["app/generated/"])).toBe(true);
+    expect(isExcludedPath("app/models/order.rb", ["**/*.generated.rb"])).toBe(false);
+    expect(isExcludedPath("app/models/order.generated.rb", ["**/*.generated.rb"])).toBe(true);
+    expect(isExcludedPath("app/models/order.rb", ["app/models/order.rb"])).toBe(true);
   });
 });

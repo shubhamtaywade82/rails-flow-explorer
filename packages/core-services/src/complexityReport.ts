@@ -16,14 +16,31 @@ export const DEFAULT_COMPLEXITY_THRESHOLDS: ComplexityThresholds = {
   maxNesting: 3,
 };
 
+export type ComplexitySortBy = "cyclomatic" | "lines" | "parameters" | "nesting";
+
 export interface ComplexityViolation {
   file: string;
+  line?: number;
   className: string;
   methodName: string;
   metric: string;
   value: number;
   threshold: number;
   message: string;
+}
+
+function metricValue(metric: ComplexitySortBy, metrics: MethodComplexity): number {
+  if (metric === "lines") return metrics.lines;
+  if (metric === "parameters") return metrics.parameters;
+  if (metric === "nesting") return metrics.nesting;
+  return metrics.cyclomatic;
+}
+
+function sortHotspots(hotspots: ComplexityReport["hotspots"], sortBy: ComplexitySortBy): void {
+  hotspots.sort((a, b) =>
+    metricValue(sortBy, b.metrics) - metricValue(sortBy, a.metrics)
+    || b.metrics.cyclomatic - a.metrics.cyclomatic
+    || b.metrics.lines - a.metrics.lines);
 }
 
 export interface ComplexityReport {
@@ -50,6 +67,7 @@ export interface ComplexityReport {
 export async function analyzeComplexity(
   repoPath: string,
   thresholds?: Partial<ComplexityThresholds>,
+  sortBy: ComplexitySortBy = "cyclomatic",
 ): Promise<ComplexityReport> {
   const scan = await scanComplexity(repoPath);
 
@@ -81,6 +99,7 @@ export async function analyzeComplexity(
       if (classData.lines > t.maxClassLines) {
         violations.push({
           file,
+          ...(classData.startLine !== undefined ? { line: classData.startLine } : {}),
           className,
           methodName: "<class>",
           metric: "class_lines",
@@ -98,10 +117,11 @@ export async function analyzeComplexity(
         maxLines = Math.max(maxLines, metrics.lines);
 
         const methodViolations: string[] = [];
+        const line = metrics.startLine;
         if (metrics.lines > t.maxMethodLines) {
           methodViolations.push("method_lines");
           violations.push({
-            file, className, methodName, metric: "method_lines",
+            file, ...(line !== undefined ? { line } : {}), className, methodName, metric: "method_lines",
             value: metrics.lines, threshold: t.maxMethodLines,
             message: `${className}#${methodName} has ${metrics.lines} lines (threshold: ${t.maxMethodLines})`,
           });
@@ -109,7 +129,7 @@ export async function analyzeComplexity(
         if (metrics.cyclomatic > t.maxCyclomatic) {
           methodViolations.push("cyclomatic");
           violations.push({
-            file, className, methodName, metric: "cyclomatic",
+            file, ...(line !== undefined ? { line } : {}), className, methodName, metric: "cyclomatic",
             value: metrics.cyclomatic, threshold: t.maxCyclomatic,
             message: `${className}#${methodName} has cyclomatic complexity ${metrics.cyclomatic} (threshold: ${t.maxCyclomatic})`,
           });
@@ -117,7 +137,7 @@ export async function analyzeComplexity(
         if (metrics.parameters > t.maxParameters) {
           methodViolations.push("parameters");
           violations.push({
-            file, className, methodName, metric: "parameters",
+            file, ...(line !== undefined ? { line } : {}), className, methodName, metric: "parameters",
             value: metrics.parameters, threshold: t.maxParameters,
             message: `${className}#${methodName} has ${metrics.parameters} parameters (threshold: ${t.maxParameters})`,
           });
@@ -125,7 +145,7 @@ export async function analyzeComplexity(
         if (metrics.nesting > t.maxNesting) {
           methodViolations.push("nesting");
           violations.push({
-            file, className, methodName, metric: "nesting",
+            file, ...(line !== undefined ? { line } : {}), className, methodName, metric: "nesting",
             value: metrics.nesting, threshold: t.maxNesting,
             message: `${className}#${methodName} has nesting depth ${metrics.nesting} (threshold: ${t.maxNesting})`,
           });
@@ -138,8 +158,8 @@ export async function analyzeComplexity(
     }
   }
 
-  // Sort hotspots by cyclomatic complexity descending
-  hotspots.sort((a, b) => b.metrics.cyclomatic - a.metrics.cyclomatic || b.metrics.lines - a.metrics.lines);
+  // Sort hotspots by the requested metric descending
+  sortHotspots(hotspots, sortBy);
 
   return {
     status: "ok",

@@ -7,10 +7,14 @@ export interface MethodComplexity {
   parameters: number;
   nesting: number;
   assignments: number;
+  startLine?: number;
+  endLine?: number;
 }
 
 export interface ClassComplexity {
   lines: number;
+  startLine?: number;
+  endLine?: number;
   methods: Record<string, MethodComplexity>;
   instanceVariables: number;
 }

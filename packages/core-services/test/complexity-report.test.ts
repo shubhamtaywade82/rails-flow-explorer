@@ -17,7 +17,7 @@ describe("analyzeComplexity", () => {
             Foo: {
               lines: 50,
               methods: {
-                bar: { lines: 40, cyclomatic: 15, parameters: 6, nesting: 4, assignments: 2 },
+                bar: { lines: 40, cyclomatic: 15, parameters: 6, nesting: 4, assignments: 2, startLine: 12 },
                 baz: { lines: 5, cyclomatic: 1, parameters: 0, nesting: 0, assignments: 0 },
               },
               instanceVariables: 2,
@@ -45,6 +45,8 @@ describe("analyzeComplexity", () => {
     expect(report.violations.map((v) => v.metric)).toContain("nesting");
     expect(report.hotspots.length).toBe(1);
     expect(report.hotspots[0].methodName).toBe("bar");
+    expect(report.hotspots[0].metrics.startLine).toBe(12);
+    expect(report.violations.find((v) => v.metric === "cyclomatic")?.line).toBe(12);
     expect(report.summary.maxCyclomatic).toBe(15);
     expect(report.summary.avgLines).toBe(22.5);
   });
@@ -80,6 +82,47 @@ describe("analyzeComplexity", () => {
     const report = await analyzeComplexity("/tmp/testrepo");
     expect(report.status).toBe("unavailable");
     expect(report.reason).toBe("ruby not found");
+  });
+
+  it("sorts hotspots by the requested metric", async () => {
+    vi.mocked(scanComplexity).mockResolvedValueOnce({
+      status: "ok",
+      files: {
+        "app/a.rb": {
+          classes: {
+            A: {
+              lines: 20,
+              methods: {
+                long_and_simple: { lines: 35, cyclomatic: 2, parameters: 0, nesting: 0, assignments: 0 },
+                short_and_branchy: { lines: 5, cyclomatic: 12, parameters: 0, nesting: 0, assignments: 0 },
+              },
+              instanceVariables: 0,
+            },
+          },
+        },
+      },
+    });
+    const byLines = await analyzeComplexity("/tmp/testrepo", undefined, "lines");
+    expect(byLines.hotspots.map((h) => h.methodName)).toEqual(["long_and_simple", "short_and_branchy"]);
+    vi.mocked(scanComplexity).mockResolvedValueOnce({
+      status: "ok",
+      files: {
+        "app/a.rb": {
+          classes: {
+            A: {
+              lines: 20,
+              methods: {
+                long_and_simple: { lines: 35, cyclomatic: 2, parameters: 0, nesting: 0, assignments: 0 },
+                short_and_branchy: { lines: 5, cyclomatic: 12, parameters: 0, nesting: 0, assignments: 0 },
+              },
+              instanceVariables: 0,
+            },
+          },
+        },
+      },
+    });
+    const byCyclomatic = await analyzeComplexity("/tmp/testrepo", undefined, "cyclomatic");
+    expect(byCyclomatic.hotspots.map((h) => h.methodName)).toEqual(["short_and_branchy", "long_and_simple"]);
   });
 
   it("flags class-level violations", async () => {

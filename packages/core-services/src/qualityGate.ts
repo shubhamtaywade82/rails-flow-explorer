@@ -1,8 +1,8 @@
-import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
-import { loadConfig } from "./configLoader.js";
+import type { FeatureGraph, GraphNode } from "@rails-flow-explorer/graph-core";
+import { isExcludedPath, loadConfig, type RfeQualityConfig } from "./configLoader.js";
 import { analyzeComplexity } from "./complexityReport.js";
 import { detectDeadCode } from "./deadCodeAnalyzer.js";
-import { detectCycles } from "./cycleDetector.js";
+import { detectCycles, type Cycle } from "./cycleDetector.js";
 import { analyzeSolid } from "./solidAnalyzer.js";
 import { detectPatterns } from "./patternDetector.js";
 import { computeCoupling } from "./couplingAnalyzer.js";
@@ -31,85 +31,151 @@ export interface QualityGateReport {
   };
 }
 
-export async function runQualityGate(
-  repoPath: string,
-  graph: FeatureGraph,
-  configPath?: string,
-): Promise<QualityGateReport> {
-  const config = await loadConfig(repoPath, configPath);
-  const violations: QualityViolation[] = [];
+function nodeLine(node: GraphNode): number | undefined {
+  return node.startLine
+    ?? node.evidence.find((e) => e.file === node.file && e.startLine !== undefined)?.startLine
+    ?? node.evidence.find((e) => e.startLine !== undefined)?.startLine;
+}
 
-  // Complexity
-  const complexity = await analyzeComplexity(repoPath, {
+function isExcludedFile(file: string | undefined, config: RfeQualityConfig): boolean {
+  return file !== undefined && isExcludedPath(file, config.excludedPaths);
+}
+
+function cycleLocation(
+  graph: FeatureGraph,
+  cycle: Cycle,
+  config: RfeQualityConfig,
+): { file: string; line?: number } | null {
+  const node = cycle.nodes.find((n) => n.file !== undefined && !isExcludedFile(n.file, config));
+  if (!node?.file) return null;
+  const edge = graph.edges.find((e) => cycle.edges.includes(e.id)
+    && e.evidence.some((ev) => ev.file === node.file && ev.startLine !== undefined));
+  const line = edge?.evidence.find((ev) => ev.file === node.file && ev.startLine !== undefined)?.startLine
+    ?? nodeLine(node);
+  return { file: node.file, ...(line !== undefined ? { line } : {}) };
+}
+
+async function collectComplexity(
+  repoPath: string,
+  config: RfeQualityConfig,
+): Promise<QualityViolation[]> {
+  const report = await analyzeComplexity(repoPath, {
     maxMethodLines: config.maxMethodLines,
     maxClassLines: config.maxClassLines,
     maxCyclomatic: config.maxCyclomatic,
     maxParameters: config.maxParameters,
     maxNesting: config.maxNesting,
   });
-  for (const v of complexity.violations) {
-    violations.push({ rule: v.metric, file: v.file, message: v.message, severity: "warning" });
-  }
+  return report.violations
+    .filter((v) => !isExcludedFile(v.file, config))
+    .map((v) => ({
+      rule: v.metric,
+      file: v.file,
+      ...(v.line !== undefined ? { line: v.line } : {}),
+      message: v.message,
+      severity: "warning" as const,
+    }));
+}
 
-  // Dead code
-  const deadCode = detectDeadCode(graph);
-  for (const item of deadCode.items) {
-    violations.push({
-      rule: `dead_code_${item.kind}`,
-      file: item.node.file ?? "unknown",
-      message: item.reason,
-      severity: item.confidence === "high" ? "error" : "warning",
+function collectDeadCode(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
+  const report = detectDeadCode(graph);
+  return report.items
+    .filter((item) => !isExcludedFile(item.node.file, config))
+    .map((item) => {
+      const line = nodeLine(item.node);
+      return {
+        rule: `dead_code_${item.kind}`,
+        file: item.node.file ?? "unknown",
+        ...(line !== undefined ? { line } : {}),
+        message: item.reason,
+        severity: item.confidence === "high" ? ("error" as const) : ("warning" as const),
+      };
     });
-  }
+}
 
-  // Cycles
-  const cycles = detectCycles(graph);
-  for (const cycle of cycles.cycles) {
+function collectCycles(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
+  const report = detectCycles(graph);
+  const violations: QualityViolation[] = [];
+  for (const cycle of report.cycles) {
+    const location = cycleLocation(graph, cycle, config);
+    if (!location) continue;
     violations.push({
       rule: "circular_dependency",
-      file: cycle.nodes[0]?.file ?? "unknown",
+      ...location,
       message: `Circular dependency: ${cycle.nodes.map((n) => n.label).join(" -> ")}`,
       severity: "error",
     });
   }
+  return violations;
+}
 
-  // SOLID
-  const solid = analyzeSolid(graph);
-  for (const v of solid.violations) {
+function collectSolid(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
+  const report = analyzeSolid(graph);
+  return report.violations
+    .filter((v) => !isExcludedFile(v.node.file, config))
+    .map((v) => {
+      const line = nodeLine(v.node);
+      return {
+        rule: "srp_violation",
+        file: v.node.file ?? "unknown",
+        ...(line !== undefined ? { line } : {}),
+        message: v.reason,
+        severity: v.severity,
+      };
+    });
+}
+
+function collectCoupling(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
+  const report = computeCoupling(graph);
+  const violations: QualityViolation[] = [];
+  for (const { node, metrics } of report.nodes) {
+    if (isExcludedFile(node.file, config)) continue;
+    if (metrics.afferent <= config.maxCouplingAfferent) continue;
+    const line = nodeLine(node);
     violations.push({
-      rule: "srp_violation",
-      file: v.node.file ?? "unknown",
-      message: v.reason,
-      severity: v.severity,
+      rule: "high_coupling",
+      file: node.file ?? "unknown",
+      ...(line !== undefined ? { line } : {}),
+      message: `${node.label} has afferent coupling ${metrics.afferent} (threshold: ${config.maxCouplingAfferent})`,
+      severity: "warning",
     });
   }
+  return violations;
+}
 
-  // Coupling
-  const coupling = computeCoupling(graph);
-  for (const { node, metrics } of coupling.nodes) {
-    if (metrics.afferent > config.maxCouplingAfferent) {
-      violations.push({
-        rule: "high_coupling",
-        file: node.file ?? "unknown",
-        message: `${node.label} has afferent coupling ${metrics.afferent} (threshold: ${config.maxCouplingAfferent})`,
-        severity: "warning",
-      });
-    }
-  }
-
-  // Forbidden patterns
-  const patterns = detectPatterns(graph);
+function collectForbiddenPatterns(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
+  const report = detectPatterns(graph);
+  const violations: QualityViolation[] = [];
   for (const forbidden of config.forbiddenPatterns) {
-    const matches = patterns.matches.filter((m) => m.pattern === forbidden);
-    for (const m of matches) {
+    const matches = report.matches.filter((m) => m.pattern === forbidden);
+    for (const match of matches) {
+      if (isExcludedFile(match.node.file, config)) continue;
+      const line = nodeLine(match.node);
       violations.push({
         rule: `forbidden_pattern_${forbidden}`,
-        file: m.node.file ?? "unknown",
-        message: `Forbidden pattern "${forbidden}" detected in ${m.node.label}`,
+        file: match.node.file ?? "unknown",
+        ...(line !== undefined ? { line } : {}),
+        message: `Forbidden pattern "${forbidden}" detected in ${match.node.label}`,
         severity: "error",
       });
     }
   }
+  return violations;
+}
+
+export async function runQualityGate(
+  repoPath: string,
+  graph: FeatureGraph,
+  configPath?: string,
+): Promise<QualityGateReport> {
+  const config = await loadConfig(repoPath, configPath);
+  const complexity = await collectComplexity(repoPath, config);
+  const deadCode = collectDeadCode(graph, config);
+  const cycles = collectCycles(graph, config);
+  const solid = collectSolid(graph, config);
+  const coupling = collectCoupling(graph, config);
+  const forbidden = collectForbiddenPatterns(graph, config);
+  const violations = [...complexity, ...deadCode, ...cycles, ...solid, ...coupling, ...forbidden];
 
   const errors = violations.filter((v) => v.severity === "error").length;
   const warnings = violations.filter((v) => v.severity === "warning").length;
@@ -123,11 +189,11 @@ export async function runQualityGate(
     warnings,
     violations,
     summary: {
-      complexityViolations: complexity.totalViolations,
-      deadCodeItems: deadCode.deadCount,
-      cycles: cycles.cycleCount,
-      solidViolations: solid.violationCount,
-      couplingViolations: violations.filter((v) => v.rule === "high_coupling").length,
+      complexityViolations: complexity.length,
+      deadCodeItems: deadCode.length,
+      cycles: cycles.length,
+      solidViolations: solid.length,
+      couplingViolations: coupling.length,
     },
   };
 }

@@ -72,4 +72,55 @@ describe("detectPatterns", () => {
     expect(report.totalNodes).toBe(0);
     expect(report.matches).toHaveLength(0);
   });
+
+  it("reports high confidence when kind, path, method, and edge evidence agree", () => {
+    const graph: FeatureGraph = {
+      ...GRAPH,
+      nodes: [
+        { id: "service:OrderService", kind: "service", label: "OrderService", file: "app/services/order_service.rb", metadata: {}, evidence: [] },
+        { id: "method:OrderService#call", kind: "method", label: "call", file: "app/services/order_service.rb", metadata: {}, evidence: [] },
+        { id: "model:Order", kind: "model", label: "Order", file: "app/models/order.rb", metadata: {}, evidence: [] },
+      ],
+      edges: [{
+        id: "e1", source: "service:OrderService", target: "model:Order", kind: "calls",
+        confidence: "inferred", evidence: [{ provider: "test", kind: "static_analysis", description: "call" }],
+      }],
+    };
+    const match = detectPatterns(graph).matches.find((m) => m.pattern === "service_object");
+    expect(match).toMatchObject({ confidence: "high", structuralEvidence: true });
+    expect(match?.evidence).toContain("kind=service");
+    expect(match?.evidence).toContain("methods call");
+  });
+
+  it("distinguishes naming-only matches and honors includeUndocumented", () => {
+    const graph: FeatureGraph = {
+      ...GRAPH,
+      nodes: [{
+        id: "file:app/services/checkout.rb", kind: "file", label: "checkout",
+        file: "app/services/checkout.rb", metadata: {}, evidence: [],
+      }],
+      edges: [],
+    };
+    expect(detectPatterns(graph).matches).toHaveLength(0);
+    const undocumented = detectPatterns(graph, { includeUndocumented: true }).matches;
+    expect(undocumented).toHaveLength(1);
+    expect(undocumented[0]).toMatchObject({ pattern: "service_object", confidence: "low", structuralEvidence: false });
+  });
+
+  it("filters by pattern and recognizes value object equality methods", () => {
+    const graph: FeatureGraph = {
+      ...GRAPH,
+      nodes: [
+        { id: "model:Money", kind: "model", label: "Money", file: "app/models/money.rb", metadata: {}, evidence: [] },
+        { id: "method:Money#==", kind: "method", label: "==", file: "app/models/money.rb", metadata: {}, evidence: [] },
+        { id: "method:Money#eql?", kind: "method", label: "eql?", file: "app/models/money.rb", metadata: {}, evidence: [] },
+      ],
+      edges: [],
+    };
+    const report = detectPatterns(graph, { pattern: "value_object" });
+    expect(report.matches).toHaveLength(1);
+    expect(report.matches[0]?.evidence).toEqual(expect.arrayContaining(["defines ==, eql?"]));
+    expect(report.summary.value_object).toBe(1);
+    expect(report.summary.service_object).toBe(0);
+  });
 });

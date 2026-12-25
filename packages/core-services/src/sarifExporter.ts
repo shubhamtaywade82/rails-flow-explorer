@@ -45,13 +45,18 @@ const RULE_DESCRIPTIONS: Record<string, string> = {
   high_coupling: "High afferent coupling",
 };
 
+function describeRule(id: string): string {
+  if (id.startsWith("forbidden_pattern_")) return `Forbidden design pattern: ${id.slice("forbidden_pattern_".length)}`;
+  return RULE_DESCRIPTIONS[id] ?? id;
+}
+
 export function toSarif(report: QualityGateReport, toolVersion = "0.6.0"): SarifLog {
   const ruleIds = [...new Set(report.violations.map((v) => v.rule))];
 
   const rules: SarifRule[] = ruleIds.map((id) => ({
     id,
     name: id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-    shortDescription: { text: RULE_DESCRIPTIONS[id] ?? id },
+    shortDescription: { text: describeRule(id) },
     defaultConfiguration: {
       level: report.violations.find((v) => v.rule === id)?.severity === "error" ? "error" : "warning",
     },

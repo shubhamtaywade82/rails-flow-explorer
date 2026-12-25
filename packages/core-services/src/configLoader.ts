@@ -25,6 +25,35 @@ export const DEFAULT_CONFIG: RfeQualityConfig = {
   failOnError: true,
 };
 
+function normalizePath(value: string): string {
+  return value.trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, "");
+}
+
+function globToRegExp(pattern: string): RegExp {
+  const token = "@@DOUBLE_STAR@@";
+  const escaped = pattern
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*\*/g, token)
+    .replace(/\*/g, "[^/]*")
+    .replace(/\?/g, "[^/]")
+    .split(token).join(".*");
+  return new RegExp(`^${escaped}$`);
+}
+
+function matchesExcludedPattern(file: string, rawPattern: string): boolean {
+  const pattern = normalizePath(rawPattern);
+  if (!pattern) return false;
+  if (pattern.includes("*") || pattern.includes("?")) return globToRegExp(pattern).test(file);
+  const dir = pattern.endsWith("/") ? pattern.slice(0, -1) : pattern;
+  return file === dir || file.startsWith(`${dir}/`) || file.includes(`/${dir}/`);
+}
+
+/** Whether a repository-relative file path matches any configured `excluded_paths` pattern. */
+export function isExcludedPath(file: string, patterns: string[]): boolean {
+  const normalized = normalizePath(file);
+  return patterns.some((pattern) => matchesExcludedPattern(normalized, pattern));
+}
+
 const CONFIG_FILENAMES = [".rfe.yml", ".rfe.yaml", ".rfe.json", "rfe.yml", "rfe.yaml", "rfe.json"];
 
 function parseScalar(raw: string): string | number | boolean {

@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { RepoService } from "@rails-flow-explorer/core-services";
+import type { ComplexityThresholds, RepoService } from "@rails-flow-explorer/core-services";
 import { isDirtyRevision, readRepositorySource } from "@rails-flow-explorer/core-services";
 import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
 import { z } from "zod";
@@ -573,11 +573,38 @@ function registerDeadCodeTool(server: McpServer, repoService: RepoService): void
   });
 }
 
+const COMPLEXITY_THRESHOLDS = z.object({
+  maxMethodLines: z.number().int().positive().optional(),
+  maxClassLines: z.number().int().positive().optional(),
+  maxCyclomatic: z.number().int().positive().optional(),
+  maxParameters: z.number().int().positive().optional(),
+  maxNesting: z.number().int().positive().optional(),
+});
+
+type ThresholdOverrides = { [K in keyof ComplexityThresholds]?: number | undefined };
+const THRESHOLD_KEYS: Array<keyof ComplexityThresholds> = [
+  "maxMethodLines", "maxClassLines", "maxCyclomatic", "maxParameters", "maxNesting",
+];
+
+function mergeComplexityThresholds(
+  base: ThresholdOverrides | undefined,
+  top: ThresholdOverrides,
+): Partial<ComplexityThresholds> {
+  const merged: Partial<ComplexityThresholds> = {};
+  for (const key of THRESHOLD_KEYS) {
+    const value = top[key] ?? base?.[key];
+    if (value !== undefined) merged[key] = value;
+  }
+  return merged;
+}
+
 function registerComplexityTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_complexity_report", {
-    description: "Report complexity hotspots: methods over 30 lines, cyclomatic > 10, params > 4, nesting > 3, classes over 300 lines. Sorted by cyclomatic complexity.",
+    description: "Report complexity hotspots: methods over 30 lines, cyclomatic > 10, params > 4, nesting > 3, classes over 300 lines. Sortable by metric.",
     inputSchema: {
       repoId: z.string().min(1),
+      thresholds: COMPLEXITY_THRESHOLDS.optional().describe("Optional threshold overrides."),
+      sortBy: z.enum(["cyclomatic", "lines", "parameters", "nesting"]).optional().describe("Hotspot sort metric (default cyclomatic)."),
       maxMethodLines: z.number().int().positive().optional(),
       maxClassLines: z.number().int().positive().optional(),
       maxCyclomatic: z.number().int().positive().optional(),
@@ -585,16 +612,12 @@ function registerComplexityTool(server: McpServer, repoService: RepoService): vo
       maxNesting: z.number().int().positive().optional(),
     },
     annotations: RO,
-  }, async ({ repoId, maxMethodLines, maxClassLines, maxCyclomatic, maxParameters, maxNesting }) => {
+  }, async ({ repoId, thresholds, sortBy, maxMethodLines, maxClassLines, maxCyclomatic, maxParameters, maxNesting }) => {
     try {
-      const thresholds = {
-        ...(maxMethodLines !== undefined ? { maxMethodLines } : {}),
-        ...(maxClassLines !== undefined ? { maxClassLines } : {}),
-        ...(maxCyclomatic !== undefined ? { maxCyclomatic } : {}),
-        ...(maxParameters !== undefined ? { maxParameters } : {}),
-        ...(maxNesting !== undefined ? { maxNesting } : {}),
-      };
-      const report = await repoService.analyzeComplexity(repoId, Object.keys(thresholds).length > 0 ? thresholds : undefined);
+      const merged = mergeComplexityThresholds(thresholds, {
+        maxMethodLines, maxClassLines, maxCyclomatic, maxParameters, maxNesting,
+      });
+      const report = await repoService.analyzeComplexity(repoId, Object.keys(merged).length > 0 ? merged : undefined, sortBy);
       return envelopeResult(report, { repository: repoId, revision: null });
     } catch (err) {
       return errorResult(err);

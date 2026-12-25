@@ -19,7 +19,7 @@ class ComplexityVisitor < Prism::Visitor
 
   def visit_class_node(node)
     name = constant_name(node.constant_path)
-    @classes[name] ||= { lines: line_count(node), methods: {}, instance_variables: 0 }
+    @classes[name] ||= { lines: line_count(node), startLine: node.location.start_line, endLine: node.location.end_line, methods: {}, instanceVariables: 0 }
     prev = @current_class
     @current_class = name
     node.body&.accept(self)
@@ -28,7 +28,7 @@ class ComplexityVisitor < Prism::Visitor
 
   def visit_module_node(node)
     name = constant_name(node.constant_path)
-    @classes[name] ||= { lines: line_count(node), methods: {}, instance_variables: 0 }
+    @classes[name] ||= { lines: line_count(node), startLine: node.location.start_line, endLine: node.location.end_line, methods: {}, instanceVariables: 0 }
     prev = @current_class
     @current_class = name
     node.body&.accept(self)
@@ -43,6 +43,8 @@ class ComplexityVisitor < Prism::Visitor
       parameters: count_parameters(node.parameters),
       nesting: 0,
       assignments: 0,
+      startLine: node.location.start_line,
+      endLine: node.location.end_line,
     }
     @method_stack.push(metric)
     prev_depth = @nesting_depth
@@ -50,10 +52,10 @@ class ComplexityVisitor < Prism::Visitor
     node.body&.accept(self) if node.body
     finished = @method_stack.pop
     @nesting_depth = prev_depth
-    target = @current_class ? @classes[@current_class][:methods] : (@classes["<top>"] ||= { lines: 0, methods: {}, instance_variables: 0 })[:methods]
+    target = @current_class ? @classes[@current_class][:methods] : (@classes["<top>"] ||= { lines: 0, methods: {}, instanceVariables: 0 })[:methods]
     target[name] = finished
     if @current_class && finished[:assignments] > 0
-      @classes[@current_class][:instance_variables] += finished[:assignments]
+      @classes[@current_class][:instanceVariables] += finished[:assignments]
     end
   end
 

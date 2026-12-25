@@ -52,4 +52,19 @@ describe("runQualityGate", () => {
     expect(report.errors).toBeGreaterThanOrEqual(1);
     expect(report.passed).toBe(true);
   });
+
+  it("excludes configured paths and keeps evidence line numbers", async () => {
+    const graph = graphWithDeadService();
+    graph.nodes[0]!.startLine = 12;
+    await writeFile(path.join(repoRoot, ".rfe.yml"), "quality:\n  excluded_paths:\n    - app/services/\n");
+    const report = await runQualityGate(repoRoot, graph);
+    expect(report.violations.some((v) => v.rule === "dead_code_unreferenced_class")).toBe(false);
+    expect(report.summary.deadCodeItems).toBe(0);
+    expect(report.totalViolations).toBe(0);
+
+    await writeFile(path.join(repoRoot, ".rfe.yml"), "quality:\n  excluded_paths:\n    - vendor/\n");
+    const included = await runQualityGate(repoRoot, graph);
+    const violation = included.violations.find((v) => v.rule === "dead_code_unreferenced_class");
+    expect(violation?.line).toBe(12);
+  });
 });

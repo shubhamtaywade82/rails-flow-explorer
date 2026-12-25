@@ -63,6 +63,20 @@ describe("toSarif", () => {
     expect(run.results[1]?.locations[0]?.physicalLocation.region).toBeUndefined();
   });
 
+  it("describes forbidden-pattern rules derived from the pattern name", () => {
+    const sarif = toSarif({
+      ...REPORT,
+      violations: [{
+        rule: "forbidden_pattern_service_object",
+        file: "app/services/order_service.rb",
+        message: "Forbidden pattern",
+        severity: "error",
+      }],
+    });
+    expect(sarif.runs[0]!.tool.driver.rules[0]?.shortDescription.text)
+      .toBe("Forbidden design pattern: service_object");
+  });
+
   it("emits zero results for a clean report", () => {
     const sarif = toSarif({ ...REPORT, violations: [], totalViolations: 0, errors: 0, warnings: 0 });
     expect(sarif.runs[0]!.results).toEqual([]);

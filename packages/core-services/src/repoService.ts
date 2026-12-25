@@ -15,7 +15,7 @@ import {
 import type { SourceReader } from "@rails-flow-explorer/mcp-adapters";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
 import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
-import { analyzeComplexity, type ComplexityReport, type ComplexityThresholds } from "./complexityReport.js";
+import { analyzeComplexity, type ComplexityReport, type ComplexitySortBy, type ComplexityThresholds } from "./complexityReport.js";
 import { buildRubyGraph } from "./rubyGraphBuilder.js";
 import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
 import { detectCycles, type CycleReport } from "./cycleDetector.js";
@@ -323,11 +323,11 @@ export class RepoService {
     return detectDeadCode(explored.graph);
   }
 
-  async analyzeComplexity(repoId: string, thresholds?: Partial<ComplexityThresholds>): Promise<ComplexityReport> {
+  async analyzeComplexity(repoId: string, thresholds?: Partial<ComplexityThresholds>, sortBy?: ComplexitySortBy): Promise<ComplexityReport> {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     const repo = await this.syncSnapshot(stored);
-    return analyzeComplexity(repo.path, thresholds);
+    return analyzeComplexity(repo.path, thresholds, sortBy);
   }
 
   private async graphCoveringChange(repoId: string, graph: FeatureGraph, changed: string[], refresh: boolean): Promise<{ graph: FeatureGraph; widened: boolean }> {
