@@ -9,6 +9,8 @@ import { computeCoupling } from "./couplingAnalyzer.js";
 
 export interface QualityViolation {
   rule: string;
+  /** Graph node id or class/method identifier the finding points at. */
+  node?: string;
   file: string;
   line?: number;
   message: string;
@@ -23,6 +25,7 @@ export interface QualityGateReport {
   warnings: number;
   violations: QualityViolation[];
   summary: {
+    total: number;
     complexityViolations: number;
     deadCodeItems: number;
     cycles: number;
@@ -45,14 +48,14 @@ function cycleLocation(
   graph: FeatureGraph,
   cycle: Cycle,
   config: RfeQualityConfig,
-): { file: string; line?: number } | null {
+): { node: string; file: string; line?: number } | null {
   const node = cycle.nodes.find((n) => n.file !== undefined && !isExcludedFile(n.file, config));
   if (!node?.file) return null;
   const edge = graph.edges.find((e) => cycle.edges.includes(e.id)
     && e.evidence.some((ev) => ev.file === node.file && ev.startLine !== undefined));
   const line = edge?.evidence.find((ev) => ev.file === node.file && ev.startLine !== undefined)?.startLine
     ?? nodeLine(node);
-  return { file: node.file, ...(line !== undefined ? { line } : {}) };
+  return { node: node.id, file: node.file, ...(line !== undefined ? { line } : {}) };
 }
 
 async function collectComplexity(
@@ -70,6 +73,7 @@ async function collectComplexity(
     .filter((v) => !isExcludedFile(v.file, config))
     .map((v) => ({
       rule: v.metric,
+      node: v.methodName === "<class>" ? v.className : `${v.className}#${v.methodName}`,
       file: v.file,
       ...(v.line !== undefined ? { line: v.line } : {}),
       message: v.message,
@@ -85,6 +89,7 @@ function collectDeadCode(graph: FeatureGraph, config: RfeQualityConfig): Quality
       const line = nodeLine(item.node);
       return {
         rule: `dead_code_${item.kind}`,
+        node: item.node.id,
         file: item.node.file ?? "unknown",
         ...(line !== undefined ? { line } : {}),
         message: item.reason,
@@ -117,6 +122,7 @@ function collectSolid(graph: FeatureGraph, config: RfeQualityConfig): QualityVio
       const line = nodeLine(v.node);
       return {
         rule: "srp_violation",
+        node: v.node.id,
         file: v.node.file ?? "unknown",
         ...(line !== undefined ? { line } : {}),
         message: v.reason,
@@ -134,6 +140,7 @@ function collectCoupling(graph: FeatureGraph, config: RfeQualityConfig): Quality
     const line = nodeLine(node);
     violations.push({
       rule: "high_coupling",
+      node: node.id,
       file: node.file ?? "unknown",
       ...(line !== undefined ? { line } : {}),
       message: `${node.label} has afferent coupling ${metrics.afferent} (threshold: ${config.maxCouplingAfferent})`,
@@ -153,6 +160,7 @@ function collectForbiddenPatterns(graph: FeatureGraph, config: RfeQualityConfig)
       const line = nodeLine(match.node);
       violations.push({
         rule: `forbidden_pattern_${forbidden}`,
+        node: match.node.id,
         file: match.node.file ?? "unknown",
         ...(line !== undefined ? { line } : {}),
         message: `Forbidden pattern "${forbidden}" detected in ${match.node.label}`,
@@ -189,6 +197,7 @@ export async function runQualityGate(
     warnings,
     violations,
     summary: {
+      total: violations.length,
       complexityViolations: complexity.length,
       deadCodeItems: deadCode.length,
       cycles: cycles.length,
