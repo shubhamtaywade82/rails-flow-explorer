@@ -55,7 +55,7 @@ Read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get
 rfe-mcp --quality-gate --repo /path/to/app --format sarif --output rfe.sarif
 ```
 
-`--format` accepts `json` (default) or `sarif` (SARIF 2.1.0); `--config-path` selects an explicit `.rfe.yml`/`.rfe.yaml`/`.rfe.json`; `--allow-failures` makes the command exit 0 even when the gate reports errors. Thresholds default to the code-quality guide and can be overridden in the repository's `.rfe.yml`.
+`--format` accepts `json` (default) or `sarif` (SARIF 2.1.0); `--config-path` selects an explicit `.rfe.yml`/`.rfe.yaml`/`.rfe.json`; `--markdown-output` writes the Markdown summary (also appended to `GITHUB_STEP_SUMMARY` when set); `--allow-failures` makes the command exit 0 even when the gate reports errors. Thresholds default to the code-quality guide and can be overridden in the repository's `.rfe.yml`.
 
 ## Security
 

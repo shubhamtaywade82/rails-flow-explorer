@@ -23,6 +23,7 @@ describe("analyzeSolid", () => {
     const orderService = report.violations.find((v) => v.node.label === "OrderService");
     expect(orderService).toBeDefined();
     expect(orderService!.responsibilityCount).toBeGreaterThanOrEqual(3);
+    expect(orderService!.principle).toBe("S");
     expect(orderService!.responsibilities).toContain("persistence");
     expect(orderService!.responsibilities).toContain("validation");
     expect(orderService!.responsibilities).toContain("notification");
@@ -48,6 +49,19 @@ describe("analyzeSolid", () => {
     const report = analyzeSolid(GRAPH);
     expect(report.totalClasses).toBe(2);
     expect(report.summary.maxResponsibilities).toBeGreaterThanOrEqual(3);
+  });
+
+  it("filters by SOLID principle and reports what is implemented", () => {
+    const report = analyzeSolid(GRAPH, { principles: ["O", "D"] });
+    expect(report.violations).toEqual([]);
+    expect(report.violationCount).toBe(0);
+    expect(report.requestedPrinciples).toEqual(["O", "D"]);
+    expect(report.implementedPrinciples).toEqual(["S"]);
+    expect(report.totalClasses).toBe(2);
+
+    const srp = analyzeSolid(GRAPH, { principles: ["S", "D"] });
+    expect(srp.violations.length).toBeGreaterThanOrEqual(1);
+    expect(srp.requestedPrinciples).toEqual(["S", "D"]);
   });
 
   it("handles empty graph", () => {

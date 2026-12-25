@@ -264,6 +264,32 @@ describe("@rails-flow-explorer/mcp-server", () => {
     await close();
   });
 
+  it("passes SOLID principle, pattern, and test-quality focus filters through the tools", async () => {
+    const { call, close } = await connectClient();
+    const solid = parseJsonResult<Envelope<{
+      solid: { violations: unknown[]; requestedPrinciples: string[]; implementedPrinciples: string[] };
+    }>>(await call("rfe_solid_audit", { principles: ["O", "D"] }));
+    expect(solid.data.solid.violations).toEqual([]);
+    expect(solid.data.solid.requestedPrinciples).toEqual(["O", "D"]);
+    expect(solid.data.solid.implementedPrinciples).toEqual(["S"]);
+
+    const patterns = parseJsonResult<Envelope<{
+      summary: Record<string, number>;
+      matches: Array<{ pattern: string }>;
+    }>>(await call("rfe_design_patterns", { pattern: "service_object", includeUndocumented: true }));
+    expect(patterns.data.matches.length).toBeGreaterThanOrEqual(1);
+    expect(patterns.data.matches.every((m) => m.pattern === "service_object")).toBe(true);
+    expect(patterns.data.summary.service_object).toBeGreaterThanOrEqual(1);
+    expect(patterns.data.summary.form_object).toBe(0);
+
+    const testQuality = parseJsonResult<Envelope<{
+      status: string;
+      focus?: string;
+    }>>(await call("rfe_test_quality", { focus: "checkout" }));
+    if (testQuality.data.status === "ok") expect(testQuality.data.focus).toBe("checkout");
+    await close();
+  });
+
   it("finds a path without a prior graph exploration", async () => {
     const { call, close } = await connectClient();
     const res = parseJsonResult<Envelope<{ path: string[] }>>(await call("rfe_find_path", { sourceId: "route:POST:/orders", targetId: "model:Order" }));

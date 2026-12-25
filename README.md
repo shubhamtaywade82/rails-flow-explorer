@@ -85,10 +85,10 @@ Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `r
 | `rfe_complexity_report` | yes | Method/class complexity hotspots (lines, cyclomatic, parameters, nesting) against configurable thresholds |
 | `rfe_dead_code` | yes | Potentially unused methods, unreferenced classes, orphaned tests and unrouted controllers |
 | `rfe_dependency_cycles` | yes | Circular dependencies between components using strongly connected components |
-| `rfe_solid_audit` | yes | SRP and dependency-direction violations derived from the graph |
-| `rfe_design_patterns` | yes | Recognized Ruby/Rails patterns with confidence and evidence |
-| `rfe_quality_gate` | yes | Aggregated quality gate with `.rfe.yml` thresholds, error/warning counts and pass/fail |
-| `rfe_test_quality` | yes | Test-to-code coverage, assertion density, mock counts and heuristic test smells |
+| `rfe_solid_audit` | yes | SOLID violations from the graph (SRP implemented; `principles` filters by letter and `implementedPrinciples` reports coverage) |
+| `rfe_design_patterns` | yes | Recognized Ruby/Rails patterns with confidence, multi-signal evidence, pattern filter and `includeUndocumented` |
+| `rfe_quality_gate` | yes | Aggregated quality gate with `.rfe.yml` thresholds, excluded paths, error/warning counts and pass/fail |
+| `rfe_test_quality` | yes | Test-to-code coverage, assertion density, mock counts and heuristic test smells, optionally narrowed by `focus` |
 | `rfe_refresh_graph` | **no** | Re-reads Git state and invalidates cached graphs. It writes only the RFE cache, never repository files |
 
 Tools that take a symbol, file, or edge id default `query` to a term derived from it when omitted. `symbolId` is accepted as an alias for `symbol`, and `focus`/`focusNodeId` are interchangeable on the feature-graph and impact tools.
@@ -110,13 +110,15 @@ quality:
   fail_on_error: true
 ```
 
+`excluded_paths` accepts directory prefixes (for example `vendor/` or `app/generated/`) and `*`/`**` globs, and filters every quality-gate check. Findings carry repository-relative file paths and line numbers when the graph or Prism scan provides them.
+
 ## Quality gate in CI
 
 ```bash
 rfe-mcp --quality-gate --repo . --format sarif --output rfe-quality-gate.sarif
 ```
 
-`--format json|sarif` selects the report format (SARIF 2.1.0 for GitHub Code Scanning), `--config-path` points at an explicit config file, and `--allow-failures` exits 0 even when the gate fails. When `GITHUB_STEP_SUMMARY` is set, a Markdown summary is appended. The composite GitHub Action in `action.yml` wraps this command and exposes `sarif-file` and `passed` outputs.
+`--format json|sarif` selects the report format (SARIF 2.1.0 for GitHub Code Scanning), `--config-path` points at an explicit config file, `--markdown-output` writes the Markdown summary to a file, and `--allow-failures` exits 0 even when the gate fails. When `GITHUB_STEP_SUMMARY` is set, the same Markdown summary is appended. The composite GitHub Action in `action.yml` wraps this command, exposes `sarif-file` and `passed` outputs, and posts or updates a pull request comment with the summary when `comment-on-pr` is enabled (default).
 
 ## Configuration
 

@@ -122,6 +122,65 @@ describe("analyzeTestQuality", () => {
     expect(report.metrics[0]?.smells).toContain("too_many_tests");
   });
 
+  it("filters metrics, coverage, and summary by focus", async () => {
+    vi.mocked(scanTestQuality).mockResolvedValueOnce({
+      status: "ok",
+      files: {
+        "spec/services/order_service_spec.rb": signal({ testMethods: 2, assertions: 4 }),
+        "spec/models/order_spec.rb": signal({ testMethods: 1, assertions: 0 }),
+      },
+    });
+
+    const report = await analyzeTestQuality("/repo", GRAPH, {}, "app/services/order_service.rb");
+    expect(report.focus).toBe("app/services/order_service.rb");
+    expect(report.totalTestFiles).toBe(1);
+    expect(report.metrics.map((m) => m.testFile)).toEqual(["spec/services/order_service_spec.rb"]);
+    expect(report.coverage.tested).toEqual(["app/services/order_service.rb"]);
+    expect(report.coverage.untested).toEqual([]);
+    expect(report.coverage.ratio).toBe(1);
+    expect(report.totalSourceFiles).toBe(1);
+    expect(report.summary.totalTests).toBe(2);
+    expect(report.summary.smellCount).toBe(0);
+    expect(report.untestedSources).toEqual([]);
+  });
+
+  it("matches camelCase symbol focus and test file focus", async () => {
+    vi.mocked(scanTestQuality).mockResolvedValueOnce({
+      status: "ok",
+      files: {
+        "spec/services/order_service_spec.rb": signal({ assertions: 0 }),
+        "spec/models/order_spec.rb": signal({ assertions: 2 }),
+      },
+    });
+    const symbol = await analyzeTestQuality("/repo", GRAPH, {}, "OrderService");
+    expect(symbol.metrics.map((m) => m.testFile)).toEqual(["spec/services/order_service_spec.rb"]);
+    expect(symbol.smells).toHaveLength(1);
+    expect(symbol.coverage.tested).toEqual(["app/services/order_service.rb"]);
+
+    vi.mocked(scanTestQuality).mockResolvedValueOnce({
+      status: "ok",
+      files: {
+        "spec/services/order_service_spec.rb": signal({ assertions: 2 }),
+        "spec/models/order_spec.rb": signal({ assertions: 0 }),
+      },
+    });
+    const testFile = await analyzeTestQuality("/repo", GRAPH, {}, "spec/models/order_spec.rb");
+    expect(testFile.metrics.map((m) => m.testFile)).toEqual(["spec/models/order_spec.rb"]);
+    expect(testFile.coverage.untested).toEqual(["app/models/order.rb"]);
+  });
+
+  it("returns an empty focused report when nothing matches", async () => {
+    vi.mocked(scanTestQuality).mockResolvedValueOnce({
+      status: "ok",
+      files: { "spec/services/order_service_spec.rb": signal() },
+    });
+    const report = await analyzeTestQuality("/repo", GRAPH, {}, "nonexistent");
+    expect(report.totalTestFiles).toBe(0);
+    expect(report.totalSourceFiles).toBe(0);
+    expect(report.coverage).toEqual({ tested: [], untested: [], ratio: 0 });
+    expect(report.smells).toEqual([]);
+  });
+
   it("propagates scanner status and failure reason", async () => {
     vi.mocked(scanTestQuality).mockResolvedValueOnce({
       status: "unavailable",

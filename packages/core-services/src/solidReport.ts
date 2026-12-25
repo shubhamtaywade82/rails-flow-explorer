@@ -1,9 +1,9 @@
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
-import { analyzeSolid, type SolidReport } from "./solidAnalyzer.js";
+import { analyzeSolid, type SolidOptions, type SolidReport } from "./solidAnalyzer.js";
 import { detectPatterns, type PatternReport } from "./patternDetector.js";
 
-export { analyzeSolid, type SolidReport, type SrViolation } from "./solidAnalyzer.js";
-export { detectPatterns, type PatternReport, type PatternMatch, type DesignPattern } from "./patternDetector.js";
+export { analyzeSolid, IMPLEMENTED_SOLID_PRINCIPLES, type SolidOptions, type SolidPrinciple, type SolidReport, type SrViolation } from "./solidAnalyzer.js";
+export { detectPatterns, type PatternOptions, type PatternReport, type PatternMatch, type DesignPattern } from "./patternDetector.js";
 
 export interface SolidAuditReport {
   status: "ok";
@@ -16,8 +16,8 @@ export interface SolidAuditReport {
   };
 }
 
-export function analyzeSolidAudit(graph: FeatureGraph): SolidAuditReport {
-  const solid = analyzeSolid(graph);
+export function analyzeSolidAudit(graph: FeatureGraph, options: SolidOptions = {}): SolidAuditReport {
+  const solid = analyzeSolid(graph, options);
   const patterns = detectPatterns(graph);
   return {
     status: "ok",

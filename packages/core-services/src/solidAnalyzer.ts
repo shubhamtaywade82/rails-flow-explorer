@@ -1,6 +1,18 @@
 import type { FeatureGraph, GraphNode } from "@rails-flow-explorer/graph-core";
 
+/** SOLID principle letters accepted by the audit filter. */
+export type SolidPrinciple = "S" | "O" | "L" | "I" | "D";
+
+/** Principles RFE currently detects from the graph. Only SRP is implemented. */
+export const IMPLEMENTED_SOLID_PRINCIPLES: readonly SolidPrinciple[] = ["S"];
+
+export interface SolidOptions {
+  /** Restrict findings to these principles. Defaults to all implemented principles. */
+  principles?: SolidPrinciple[];
+}
+
 export interface SrViolation {
+  principle: "S";
   node: GraphNode;
   responsibilityCount: number;
   responsibilities: string[];
@@ -13,6 +25,8 @@ export interface SolidReport {
   totalClasses: number;
   violationCount: number;
   violations: SrViolation[];
+  implementedPrinciples: SolidPrinciple[];
+  requestedPrinciples: SolidPrinciple[];
   summary: {
     avgResponsibilities: number;
     maxResponsibilities: number;
@@ -54,7 +68,11 @@ function isSuspiciousName(label: string): boolean {
  * (derived from node id prefix or file), counts responsibilities, and flags
  * classes with multiple distinct responsibility clusters.
  */
-export function analyzeSolid(graph: FeatureGraph): SolidReport {
+export function analyzeSolid(graph: FeatureGraph, options: SolidOptions = {}): SolidReport {
+  const requestedPrinciples = options.principles && options.principles.length > 0
+    ? [...new Set(options.principles)]
+    : [...IMPLEMENTED_SOLID_PRINCIPLES];
+  const includeSrp = requestedPrinciples.includes("S");
   // Group nodes by class (using file as the class key, or node id prefix)
   const classMethods = new Map<string, GraphNode[]>();
   const classNodes = new Map<string, GraphNode>();
@@ -80,7 +98,7 @@ export function analyzeSolid(graph: FeatureGraph): SolidReport {
   let maxResponsibilities = 0;
   let classesWithMultiple = 0;
 
-  for (const [classKey, methods] of classMethods) {
+  for (const [classKey, methods] of includeSrp ? classMethods : []) {
     const classNode = classNodes.get(classKey) ?? methods[0];
     if (!classNode) continue;
 
@@ -117,6 +135,7 @@ export function analyzeSolid(graph: FeatureGraph): SolidReport {
       }
 
       violations.push({
+        principle: "S",
         node: classNode,
         responsibilityCount,
         responsibilities,
@@ -132,6 +151,8 @@ export function analyzeSolid(graph: FeatureGraph): SolidReport {
     totalClasses: classCount,
     violationCount: violations.length,
     violations,
+    implementedPrinciples: [...IMPLEMENTED_SOLID_PRINCIPLES],
+    requestedPrinciples,
     summary: {
       avgResponsibilities: classCount > 0 ? Math.round((totalResponsibilities / classCount) * 100) / 100 : 0,
       maxResponsibilities,

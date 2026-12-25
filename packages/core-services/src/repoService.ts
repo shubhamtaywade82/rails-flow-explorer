@@ -21,7 +21,8 @@ import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
 import { detectCycles, type CycleReport } from "./cycleDetector.js";
 import { runQualityGate, type QualityGateReport } from "./qualityGate.js";
 import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyzer.js";
-import { analyzeSolidAudit, type SolidAuditReport } from "./solidReport.js";
+import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
+import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
@@ -291,12 +292,30 @@ export class RepoService {
     return detectCycles(explored.graph);
   }
 
-  async analyzeSolidAudit(repoId: string, query?: string, refresh?: boolean): Promise<SolidAuditReport> {
+  async analyzeSolidAudit(
+    repoId: string,
+    query?: string,
+    refresh?: boolean,
+    principles?: SolidPrinciple[],
+  ): Promise<SolidAuditReport> {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     await this.syncSnapshot(stored);
     const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
-    return analyzeSolidAudit(explored.graph);
+    return analyzeSolidAudit(explored.graph, principles && principles.length > 0 ? { principles } : {});
+  }
+
+  async detectDesignPatterns(
+    repoId: string,
+    query?: string,
+    refresh?: boolean,
+    options: PatternOptions = {},
+  ): Promise<PatternReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return detectPatterns(explored.graph, options);
   }
 
   async runQualityGate(repoId: string, query?: string, refresh?: boolean, configPath?: string): Promise<QualityGateReport> {
@@ -307,12 +326,12 @@ export class RepoService {
     return runQualityGate(stored.path, explored.graph, configPath);
   }
 
-  async analyzeTestQuality(repoId: string, query?: string, refresh?: boolean): Promise<TestQualityReport> {
+  async analyzeTestQuality(repoId: string, query?: string, refresh?: boolean, focus?: string): Promise<TestQualityReport> {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     await this.syncSnapshot(stored);
     const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
-    return analyzeTestQuality(stored.path, explored.graph);
+    return analyzeTestQuality(stored.path, explored.graph, {}, focus);
   }
 
   async analyzeDeadCode(repoId: string, query?: string, refresh?: boolean): Promise<DeadCodeReport> {

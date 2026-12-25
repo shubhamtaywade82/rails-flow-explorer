@@ -514,16 +514,18 @@ function registerCycleTool(server: McpServer, repoService: RepoService): void {
 
 function registerSolidAuditTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_solid_audit", {
-    description: "Audit SOLID principle violations (SRP focus): classes with multiple responsibility clusters, suspicious names, too many methods.",
+    description: "Audit SOLID principle violations derived from the graph (SRP implemented): classes with multiple responsibility clusters, suspicious names, too many methods. Use principles to filter by SOLID letter; implementedPrinciples reports what RFE can currently detect.",
     inputSchema: {
       repoId: z.string().min(1),
       query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      principles: z.array(z.enum(["S", "O", "L", "I", "D"])).optional()
+        .describe("Filter findings to these SOLID principles (only S/SRP is currently implemented)."),
       refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
     },
     annotations: RO,
-  }, async ({ repoId, query, refresh }) => {
+  }, async ({ repoId, query, principles, refresh }) => {
     try {
-      const report = await repoService.analyzeSolidAudit(repoId, query, refresh);
+      const report = await repoService.analyzeSolidAudit(repoId, query, refresh, principles);
       return envelopeResult(report, { repository: repoId, revision: null });
     } catch (err) {
       return errorResult(err);
@@ -531,23 +533,29 @@ function registerSolidAuditTool(server: McpServer, repoService: RepoService): vo
   });
 }
 
+const DESIGN_PATTERN_NAMES = [
+  "service_object", "form_object", "query_object", "value_object", "repository",
+  "poro", "strategy", "observer", "decorator", "factory",
+] as const;
+
 function registerDesignPatternsTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_design_patterns", {
-    description: "Detect design patterns (service object, form object, query object, value object, repository, PORO, strategy, observer, decorator, factory) in the feature graph.",
+    description: "Detect design patterns (service object, form object, query object, value object, repository, PORO, strategy, observer, decorator, factory) with confidence and multi-signal evidence. Single-signal naming matches are hidden unless includeUndocumented is true.",
     inputSchema: {
       repoId: z.string().min(1),
       query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
-      pattern: z.string().min(1).optional().describe("Filter to a specific pattern name."),
+      pattern: z.enum(DESIGN_PATTERN_NAMES).optional().describe("Filter to a specific pattern name."),
+      includeUndocumented: z.boolean().optional().describe("Include low-confidence matches backed by only one naming/path signal."),
       refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
     },
     annotations: RO,
-  }, async ({ repoId, query, pattern, refresh }) => {
+  }, async ({ repoId, query, pattern, includeUndocumented, refresh }) => {
     try {
-      const report = await repoService.analyzeSolidAudit(repoId, query, refresh);
-      const filtered = pattern
-        ? { ...report.patterns, matches: report.patterns.matches.filter((m) => m.pattern === pattern) }
-        : report.patterns;
-      return envelopeResult(filtered, { repository: repoId, revision: null });
+      const report = await repoService.detectDesignPatterns(repoId, query, refresh, {
+        ...(pattern ? { pattern } : {}),
+        ...(includeUndocumented !== undefined ? { includeUndocumented } : {}),
+      });
+      return envelopeResult(report, { repository: repoId, revision: null });
     } catch (err) {
       return errorResult(err);
     }
@@ -647,16 +655,17 @@ function registerQualityGateTool(server: McpServer, repoService: RepoService): v
 
 function registerTestQualityTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_test_quality", {
-    description: "Analyze test quality: test-to-code ratio, assertion density, untested sources, test smells.",
+    description: "Analyze test quality: test-to-code ratio, assertion density, untested sources, test smells. Optional focus narrows the report by test/source path or symbol name.",
     inputSchema: {
       repoId: z.string().min(1),
       query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      focus: z.string().min(1).optional().describe("Path, file name, or symbol name to focus test metrics and coverage on."),
       refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
     },
     annotations: RO,
-  }, async ({ repoId, query, refresh }) => {
+  }, async ({ repoId, query, focus, refresh }) => {
     try {
-      const report = await repoService.analyzeTestQuality(repoId, query, refresh);
+      const report = await repoService.analyzeTestQuality(repoId, query, refresh, focus);
       return envelopeResult(report, { repository: repoId, revision: null });
     } catch (err) {
       return errorResult(err);

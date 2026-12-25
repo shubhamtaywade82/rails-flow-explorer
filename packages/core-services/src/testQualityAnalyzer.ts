@@ -42,6 +42,8 @@ export interface TestSmellFinding {
 export interface TestQualityReport {
   status: "ok" | "failed" | "unavailable";
   reason?: string;
+  /** Normalized focus filter applied to test and source paths, when one was given. */
+  focus?: string;
   totalTestFiles: number;
   totalSourceFiles: number;
   testToCodeRatio: number;
@@ -180,39 +182,70 @@ function average(values: number[]): number {
   return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
 }
 
-/** Analyze test quality signals against graph coverage and configurable smell thresholds. */
-export async function analyzeTestQuality(
-  repoPath: string,
-  graph: FeatureGraph,
-  thresholds: Partial<TestQualityThresholds> = {},
-): Promise<TestQualityReport> {
-  const scan = await scanTestQuality(repoPath);
-  if (scan.status !== "ok") return emptyReport(scan.status, scan.reason);
+function snakeCase(value: string): string {
+  return value.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+}
 
-  const limits = { ...DEFAULT_TEST_QUALITY_THRESHOLDS, ...thresholds };
-  const metrics = Object.entries(scan.files)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([file, signal]) => buildMetric(file, signal, limits));
-  const findings = buildFindings(metrics);
-  const coverage = collectCoverage(graph);
+function fileStem(file: string): string {
+  const base = (file.split("/").pop() ?? file).toLowerCase();
+  return base.replace(/\.(rb|rake)$/, "").replace(/_(spec|test)$/, "");
+}
+
+function buildFocusMatcher(focus: string | undefined): ((file: string) => boolean) | undefined {
+  const normalized = (focus ?? "").trim().replace(/\\/g, "/").replace(/^\.\//, "");
+  if (!normalized) return undefined;
+  const pathNeedles = [...new Set([normalized.toLowerCase(), snakeCase(normalized)])];
+  if (normalized.includes("/")) {
+    const endsWithSeparator = normalized.endsWith("/");
+    const stem = endsWithSeparator ? "" : fileStem(normalized);
+    return (file: string) => {
+      const lower = file.toLowerCase();
+      if (pathNeedles.some((needle) => lower.includes(needle))) return true;
+      return !endsWithSeparator && stem.length >= 2 && fileStem(file) === stem;
+    };
+  }
+  const stem = fileStem(normalized);
+  const needles = new Set(pathNeedles);
+  if (stem.length >= 2) {
+    needles.add(stem);
+    needles.add(snakeCase(stem));
+  }
+  const needleList = [...needles];
+  return (file: string) => {
+    const lower = file.toLowerCase();
+    return needleList.some((needle) => lower.includes(needle));
+  };
+}
+
+/** Analyze test quality signals against graph coverage and configurable smell thresholds. */
+interface ReportInput {
+  metrics: TestQualityMetric[];
+  findings: TestSmellFinding[];
+  tested: string[];
+  untested: string[];
+  sourceCount: number;
+  focus?: string;
+}
+
+function buildReport({ metrics, findings, tested, untested, sourceCount, focus }: ReportInput): TestQualityReport {
   const totalTests = metrics.reduce((sum, m) => sum + m.testMethodCount, 0);
   const totalAssertions = metrics.reduce((sum, m) => sum + m.assertionCount, 0);
   const totalMocks = metrics.reduce((sum, m) => sum + m.mockCount, 0);
-
   return {
     status: "ok",
+    ...(focus ? { focus } : {}),
     totalTestFiles: metrics.length,
-    totalSourceFiles: coverage.sourceCount,
-    testToCodeRatio: coverage.sourceCount > 0 ? round2(metrics.length / coverage.sourceCount) : 0,
+    totalSourceFiles: sourceCount,
+    testToCodeRatio: sourceCount > 0 ? round2(metrics.length / sourceCount) : 0,
     coverage: {
-      tested: coverage.tested,
-      untested: coverage.untested,
-      ratio: coverage.sourceCount > 0 ? round2(coverage.tested.length / coverage.sourceCount) : 0,
+      tested,
+      untested,
+      ratio: sourceCount > 0 ? round2(tested.length / sourceCount) : 0,
     },
     metrics,
     smells: findings,
     suggestions: [...new Set(findings.map((f) => f.suggestion))],
-    untestedSources: coverage.untested,
+    untestedSources: untested,
     summary: {
       totalTests,
       totalAssertions,
@@ -220,7 +253,34 @@ export async function analyzeTestQuality(
       avgAssertionDensity: round2(average(metrics.map((m) => m.assertionDensity))),
       testsWithSmells: metrics.filter((m) => m.smells.length > 0).length,
       smellCount: findings.length,
-      untestedCount: coverage.untested.length,
+      untestedCount: untested.length,
     },
   };
+}
+
+export async function analyzeTestQuality(
+  repoPath: string,
+  graph: FeatureGraph,
+  thresholds: Partial<TestQualityThresholds> = {},
+  focus?: string,
+): Promise<TestQualityReport> {
+  const scan = await scanTestQuality(repoPath);
+  if (scan.status !== "ok") return emptyReport(scan.status, scan.reason);
+
+  const limits = { ...DEFAULT_TEST_QUALITY_THRESHOLDS, ...thresholds };
+  const allMetrics = Object.entries(scan.files)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([file, signal]) => buildMetric(file, signal, limits));
+  const matcher = buildFocusMatcher(focus);
+  const metrics = matcher ? allMetrics.filter((m) => matcher(m.testFile)) : allMetrics;
+  const findings = buildFindings(metrics);
+  const coverage = collectCoverage(graph);
+  const tested = matcher ? coverage.tested.filter(matcher) : coverage.tested;
+  const untested = matcher ? coverage.untested.filter(matcher) : coverage.untested;
+  const sourceCount = matcher ? tested.length + untested.length : coverage.sourceCount;
+  const normalizedFocus = matcher ? (focus ?? "").trim().replace(/\\/g, "/").replace(/^\.\//, "") : undefined;
+  return buildReport({
+    metrics, findings, tested, untested, sourceCount,
+    ...(normalizedFocus ? { focus: normalizedFocus } : {}),
+  });
 }

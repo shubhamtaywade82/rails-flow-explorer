@@ -10,10 +10,13 @@ export interface QualityGateCliOptions {
   configPath?: string;
   format: "json" | "sarif";
   outputPath?: string;
+  markdownOutput?: string;
   allowFailures: boolean;
   dbPath: string;
   timeoutMs: number;
 }
+
+const MAX_SUMMARY_VIOLATIONS = 20;
 
 export function parseQualityGateOptions(
   argv: readonly string[],
@@ -26,11 +29,13 @@ export function parseQualityGateOptions(
   }
   const configPath = flagValue(argv, "--config-path");
   const output = flagValue(argv, "--output");
+  const markdownOutput = flagValue(argv, "--markdown-output");
   return {
     repoPath: runtime.repo ?? cwd,
     ...(configPath ? { configPath } : {}),
     format,
     ...(output ? { outputPath: path.resolve(cwd, output) } : {}),
+    ...(markdownOutput ? { markdownOutput: path.resolve(cwd, markdownOutput) } : {}),
     allowFailures: argv.includes("--allow-failures"),
     dbPath: runtime.dbPath,
     timeoutMs: runtime.mcpTimeoutMs,
@@ -41,11 +46,48 @@ function summaryLine(report: QualityGateReport): string {
   return `RFE quality gate: ${report.passed ? "passed" : "failed"} (${report.errors} errors, ${report.warnings} warnings, ${report.totalViolations} violations)\n`;
 }
 
-async function appendStepSummary(env: NodeJS.ProcessEnv, report: QualityGateReport): Promise<void> {
+function mdCell(value: string): string {
+  return value.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+}
+
+function violationRows(report: QualityGateReport): string[] {
+  if (report.violations.length === 0) return ["No violations reported."];
+  const rows = ["| Severity | Rule | Location | Message |", "| --- | --- | --- | --- |"];
+  for (const violation of report.violations.slice(0, MAX_SUMMARY_VIOLATIONS)) {
+    const location = violation.line ? `${violation.file}:${violation.line}` : violation.file;
+    rows.push(`| ${violation.severity} | ${mdCell(violation.rule)} | ${mdCell(location)} | ${mdCell(violation.message)} |`);
+  }
+  if (report.violations.length > MAX_SUMMARY_VIOLATIONS) {
+    rows.push(`\n_Showing the first ${MAX_SUMMARY_VIOLATIONS} of ${report.violations.length} violations._`);
+  }
+  return rows;
+}
+
+/** Markdown summary used for GitHub step summaries, PR comments, and `--markdown-output`. */
+export function renderGateSummary(report: QualityGateReport): string {
+  const status = report.passed ? "Passed" : "Failed";
+  const summary = report.summary;
+  return [
+    "## RFE Quality Gate",
+    "",
+    `**${status}**: ${report.errors} errors, ${report.warnings} warnings, ${report.totalViolations} violations.`,
+    "",
+    "| Check | Findings |",
+    "| --- | --- |",
+    `| Complexity | ${summary.complexityViolations} |`,
+    `| Dead code | ${summary.deadCodeItems} |`,
+    `| Cycles | ${summary.cycles} |`,
+    `| SOLID | ${summary.solidViolations} |`,
+    `| Coupling | ${summary.couplingViolations} |`,
+    "",
+    ...violationRows(report),
+    "",
+  ].join("\n");
+}
+
+async function appendStepSummary(env: NodeJS.ProcessEnv, markdown: string): Promise<void> {
   const summaryPath = env.GITHUB_STEP_SUMMARY;
   if (!summaryPath) return;
-  const status = report.passed ? "Passed" : "Failed";
-  const markdown = `## RFE Quality Gate\n\n**${status}**: ${report.errors} errors, ${report.warnings} warnings, ${report.totalViolations} violations.\n`;
   await appendFile(summaryPath, markdown, "utf8").catch(() => undefined);
 }
 
@@ -69,7 +111,9 @@ export async function runQualityGateCli(
     } else {
       process.stdout.write(serialized);
     }
-    await appendStepSummary(env, report);
+    const markdown = renderGateSummary(report);
+    if (options.markdownOutput) await writeFile(options.markdownOutput, markdown, "utf8");
+    await appendStepSummary(env, markdown);
     return report.passed || options.allowFailures ? 0 : 1;
   } finally {
     cache.close();

@@ -17,6 +17,10 @@ inputs:
     description: "Path to write the SARIF report (absolute or relative to the workspace)"
     required: false
     default: "rfe-quality-gate.sarif"
+  comment-on-pr:
+    description: "Post or update a pull request comment with the quality gate summary"
+    required: false
+    default: "true"
 outputs:
   sarif-file:
     description: "Path to the generated SARIF report"
@@ -54,7 +58,8 @@ runs:
           /*) ;;
           *) sarif_file="$GITHUB_WORKSPACE/$sarif_file" ;;
         esac
-        args=(--quality-gate --repo "$repo_path" --format sarif --output "$sarif_file")
+        markdown_file="$RUNNER_TEMP/rfe-quality-gate.md"
+        args=(--quality-gate --repo "$repo_path" --format sarif --output "$sarif_file" --markdown-output "$markdown_file")
         if [ -n "${RFE_CONFIG_PATH:-}" ]; then args+=(--config-path "$RFE_CONFIG_PATH"); fi
         if [ "${RFE_FAIL_ON_ERROR:-true}" = "false" ]; then args+=(--allow-failures); fi
         set +e
@@ -66,3 +71,30 @@ runs:
         echo "sarif-file=$sarif_file" >> "$GITHUB_OUTPUT"
         echo "passed=$passed" >> "$GITHUB_OUTPUT"
         exit "$code"
+    - name: Comment quality gate summary on PR
+      if: ${{ always() && inputs.comment-on-pr != 'false' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RFE_COMMENT_FILE: ${{ runner.temp }}/rfe-quality-gate.md
+        RFE_PR_NUMBER: ${{ github.event.pull_request.number }}
+        RFE_REPOSITORY: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        [ -f "$RFE_COMMENT_FILE" ] || exit 0
+        [ -n "${RFE_PR_NUMBER:-}" ] || exit 0
+        if ! command -v gh >/dev/null 2>&1; then
+          echo "::warning::gh CLI not available; skipping RFE PR comment"
+          exit 0
+        fi
+        marker="<!-- rfe-quality-gate -->"
+        body="$marker"$'\n'"$(cat "$RFE_COMMENT_FILE")"
+        existing_id=$(gh api "repos/$RFE_REPOSITORY/issues/$RFE_PR_NUMBER/comments" --paginate \
+          --jq '.[] | select(.body | contains("<!-- rfe-quality-gate -->")) | .id' 2>/dev/null | head -n 1 || true)
+        if [ -n "$existing_id" ]; then
+          gh api -X PATCH "repos/$RFE_REPOSITORY/issues/comments/$existing_id" -f body="$body" >/dev/null \
+            || echo "::warning::Unable to update RFE PR comment"
+        else
+          gh api -X POST "repos/$RFE_REPOSITORY/issues/$RFE_PR_NUMBER/comments" -f body="$body" >/dev/null \
+            || echo "::warning::Unable to create RFE PR comment"
+        fi
