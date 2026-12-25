@@ -3,8 +3,8 @@ import type { FeatureGraph, GraphNode } from "@rails-flow-explorer/graph-core";
 /** SOLID principle letters accepted by the audit filter. */
 export type SolidPrinciple = "S" | "O" | "L" | "I" | "D";
 
-/** Principles RFE currently detects from the graph. Only SRP is implemented. */
-export const IMPLEMENTED_SOLID_PRINCIPLES: readonly SolidPrinciple[] = ["S"];
+/** Principles RFE currently detects from the graph. SRP and a graph-based dependency-inversion heuristic are implemented. */
+export const IMPLEMENTED_SOLID_PRINCIPLES: readonly SolidPrinciple[] = ["S", "D"];
 
 export interface SolidOptions {
   /** Restrict findings to these principles. Defaults to all implemented principles. */
@@ -12,7 +12,7 @@ export interface SolidOptions {
 }
 
 export interface SrViolation {
-  principle: "S";
+  principle: SolidPrinciple;
   node: GraphNode;
   responsibilityCount: number;
   responsibilities: string[];
@@ -31,6 +31,7 @@ export interface SolidReport {
     avgResponsibilities: number;
     maxResponsibilities: number;
     classesWithMultipleResponsibilities: number;
+    dipViolations: number;
   };
 }
 
@@ -73,6 +74,7 @@ export function analyzeSolid(graph: FeatureGraph, options: SolidOptions = {}): S
     ? [...new Set(options.principles)]
     : [...IMPLEMENTED_SOLID_PRINCIPLES];
   const includeSrp = requestedPrinciples.includes("S");
+  const includeDip = requestedPrinciples.includes("D");
   // Group nodes by class (using file as the class key, or node id prefix)
   const classMethods = new Map<string, GraphNode[]>();
   const classNodes = new Map<string, GraphNode>();
@@ -95,6 +97,7 @@ export function analyzeSolid(graph: FeatureGraph, options: SolidOptions = {}): S
 
   const violations: SrViolation[] = [];
   let totalResponsibilities = 0;
+  let dipViolations = 0;
   let maxResponsibilities = 0;
   let classesWithMultiple = 0;
 
@@ -145,6 +148,37 @@ export function analyzeSolid(graph: FeatureGraph, options: SolidOptions = {}): S
     }
   }
 
+  // Dependency inversion: high-level modules depending on too many concrete components.
+  if (includeDip) {
+    const highLevelKinds = new Set(["controller", "service", "job", "mailer", "callback"]);
+    const concreteKinds = new Set(["model", "service", "concern", "job", "mailer", "controller"]);
+    const concreteDependencyCount = (node: GraphNode): number => {
+      const targets = new Set<string>();
+      for (const edge of graph.edges) {
+        if (edge.source !== node.id) continue;
+        if (!["calls", "writes", "reads", "depends_on", "enqueues", "renders"].includes(edge.kind)) continue;
+        const target = graph.nodes.find((n) => n.id === edge.target);
+        if (target && concreteKinds.has(target.kind) && target.id !== node.id) targets.add(target.id);
+      }
+      return targets.size;
+    };
+    const threshold = 3;
+    for (const node of graph.nodes) {
+      if (!highLevelKinds.has(node.kind)) continue;
+      const count = concreteDependencyCount(node);
+      if (count < threshold) continue;
+      violations.push({
+        principle: "D",
+        node,
+        responsibilityCount: 0,
+        responsibilities: [],
+        reason: `${node.label} depends directly on ${count} concrete components (threshold: ${threshold}) — depend on abstractions/interfaces instead of concrete implementations`,
+        severity: count >= threshold + 2 ? "error" : "warning",
+      });
+      dipViolations++;
+    }
+  }
+
   const classCount = classMethods.size;
   return {
     status: "ok",
@@ -157,6 +191,7 @@ export function analyzeSolid(graph: FeatureGraph, options: SolidOptions = {}): S
       avgResponsibilities: classCount > 0 ? Math.round((totalResponsibilities / classCount) * 100) / 100 : 0,
       maxResponsibilities,
       classesWithMultipleResponsibilities: classesWithMultiple,
+      dipViolations,
     },
   };
 }

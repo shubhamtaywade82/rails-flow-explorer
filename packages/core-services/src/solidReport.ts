@@ -13,6 +13,7 @@ export interface SolidAuditReport {
     totalViolations: number;
     totalPatterns: number;
     srpViolations: number;
+    dipViolations: number;
   };
 }
 
@@ -26,7 +27,8 @@ export function analyzeSolidAudit(graph: FeatureGraph, options: SolidOptions = {
     summary: {
       totalViolations: solid.violationCount,
       totalPatterns: patterns.matches.length,
-      srpViolations: solid.violationCount,
+      srpViolations: solid.violations.filter((v) => v.principle === "S").length,
+      dipViolations: solid.violations.filter((v) => v.principle === "D").length,
     },
   };
 }

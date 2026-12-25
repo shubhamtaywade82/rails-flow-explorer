@@ -271,7 +271,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
     }>>(await call("rfe_solid_audit", { principles: ["O", "D"] }));
     expect(solid.data.solid.violations).toEqual([]);
     expect(solid.data.solid.requestedPrinciples).toEqual(["O", "D"]);
-    expect(solid.data.solid.implementedPrinciples).toEqual(["S"]);
+    expect(solid.data.solid.implementedPrinciples).toEqual(["S", "D"]);
 
     const patterns = parseJsonResult<Envelope<{
       summary: Record<string, number>;

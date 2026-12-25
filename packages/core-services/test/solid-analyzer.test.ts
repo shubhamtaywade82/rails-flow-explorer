@@ -56,12 +56,37 @@ describe("analyzeSolid", () => {
     expect(report.violations).toEqual([]);
     expect(report.violationCount).toBe(0);
     expect(report.requestedPrinciples).toEqual(["O", "D"]);
-    expect(report.implementedPrinciples).toEqual(["S"]);
+    expect(report.implementedPrinciples).toEqual(["S", "D"]);
     expect(report.totalClasses).toBe(2);
 
     const srp = analyzeSolid(GRAPH, { principles: ["S", "D"] });
     expect(srp.violations.length).toBeGreaterThanOrEqual(1);
     expect(srp.requestedPrinciples).toEqual(["S", "D"]);
+  });
+
+  it("detects dependency-inversion violations for concrete-heavy modules", () => {
+    const graph: FeatureGraph = {
+      repository: "test", revision: "abc", query: "routes",
+      generatedAt: "2026-01-01T00:00:00.000Z", providers: ["test"],
+      nodes: [
+        { id: "service:OrderService", kind: "service", label: "OrderService", file: "app/services/order_service.rb", metadata: {}, evidence: [] },
+        { id: "model:Order", kind: "model", label: "Order", file: "app/models/order.rb", metadata: {}, evidence: [] },
+        { id: "model:Customer", kind: "model", label: "Customer", file: "app/models/customer.rb", metadata: {}, evidence: [] },
+        { id: "service:Mailer", kind: "service", label: "Mailer", file: "app/services/mailer.rb", metadata: {}, evidence: [] },
+      ],
+      edges: [
+        { id: "e1", source: "service:OrderService", target: "model:Order", kind: "calls", confidence: "explicit", evidence: [{ provider: "test", kind: "source_reference", description: "t" }] },
+        { id: "e2", source: "service:OrderService", target: "model:Customer", kind: "calls", confidence: "explicit", evidence: [{ provider: "test", kind: "source_reference", description: "t" }] },
+        { id: "e3", source: "service:OrderService", target: "service:Mailer", kind: "calls", confidence: "explicit", evidence: [{ provider: "test", kind: "source_reference", description: "t" }] },
+      ],
+    };
+    const report = analyzeSolid(graph, { principles: ["D"] });
+    const dip = report.violations.find((v) => v.principle === "D");
+    expect(dip).toBeDefined();
+    expect(dip!.node.id).toBe("service:OrderService");
+    expect(dip!.reason).toContain("depends directly on 3 concrete components");
+    expect(report.summary.dipViolations).toBe(1);
+    expect(report.requestedPrinciples).toEqual(["D"]);
   });
 
   it("handles empty graph", () => {

@@ -28,12 +28,10 @@ export interface CycleReport {
 function findCyclePath(start: string, sccSet: Set<string>, adjacency: Map<string, string[]>): string[] {
   const path: string[] = [start];
   const visited = new Set<string>([start]);
-  let found = false;
   function dfs(v: string): boolean {
     for (const w of adjacency.get(v) ?? []) {
       if (!sccSet.has(w)) continue;
-      if (w === start && path.length > 1) {
-        found = true;
+  if (w === start && path.length > 1) {
         return true;
       }
       if (!visited.has(w)) {
