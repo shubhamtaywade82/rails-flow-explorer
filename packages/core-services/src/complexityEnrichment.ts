@@ -26,6 +26,7 @@ export async function enrichGraphWithComplexity(repoPath: string, graph: Feature
           complexity: {
             lines: classData.lines,
             methodCount: methodMetrics.length,
+            methods: Object.keys(classData.methods),
             maxCyclomatic,
             instanceVariables: classData.instanceVariables,
             ...(classData.startLine !== undefined ? { startLine: classData.startLine } : {}),

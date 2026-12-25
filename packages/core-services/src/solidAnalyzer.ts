@@ -78,6 +78,7 @@ export function analyzeSolid(graph: FeatureGraph, options: SolidOptions = {}): S
   // Group nodes by class (using file as the class key, or node id prefix)
   const classMethods = new Map<string, GraphNode[]>();
   const classNodes = new Map<string, GraphNode>();
+  const methodLabels = new Map<string, string[]>();
 
   for (const node of graph.nodes) {
     if (node.kind === "route" || node.kind === "test" || node.kind === "database_table") continue;
@@ -88,6 +89,15 @@ export function analyzeSolid(graph: FeatureGraph, options: SolidOptions = {}): S
       classMethods.set(classKey, []);
     }
     classMethods.get(classKey)!.push(node);
+
+    const labels = node.kind === "method"
+      ? [node.label]
+      : (Array.isArray((node.metadata as { complexity?: { methods?: unknown } })?.complexity?.methods)
+          ? ((node.metadata as { complexity: { methods: string[] } }).complexity.methods)
+          : []);
+    if (labels.length > 0) {
+      methodLabels.set(classKey, [...(methodLabels.get(classKey) ?? []), ...labels]);
+    }
 
     // Track the primary class node (first non-method node, or the node itself)
     if (!classNodes.has(classKey) && node.kind !== "method") {
@@ -107,8 +117,9 @@ export function analyzeSolid(graph: FeatureGraph, options: SolidOptions = {}): S
 
     // Count distinct responsibilities from method names
     const responsibilitySet = new Set<string>();
-    for (const method of methods) {
-      responsibilitySet.add(inferResponsibility(method.label));
+    const labels = methodLabels.get(classKey) ?? methods.map((m) => m.label);
+    for (const label of labels) {
+      responsibilitySet.add(inferResponsibility(label));
     }
 
     // Remove "general" if there are other responsibilities
@@ -133,8 +144,8 @@ export function analyzeSolid(graph: FeatureGraph, options: SolidOptions = {}): S
       if (suspicious) {
         reasons.push(`Class name "${classNode.label}" suggests multiple responsibilities`);
       }
-      if (methods.length > 10) {
-        reasons.push(`${methods.length} methods — consider splitting`);
+      if (labels.length > 10) {
+        reasons.push(`${labels.length} methods — consider splitting`);
       }
 
       violations.push({
