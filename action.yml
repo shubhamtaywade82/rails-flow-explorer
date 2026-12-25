@@ -1,0 +1,68 @@
+name: "RFE Quality Gate"
+description: "Run rails-flow-explorer quality analysis and export a SARIF 2.1.0 report for GitHub Code Scanning."
+inputs:
+  repo-path:
+    description: "Path to the repository to analyze (absolute or relative to the workspace)"
+    required: false
+    default: "."
+  config-path:
+    description: "Path to an RFE config file relative to the repository root (.rfe.yml)"
+    required: false
+    default: ""
+  fail-on-error:
+    description: "Fail the step when the quality gate reports errors"
+    required: false
+    default: "true"
+  sarif-file:
+    description: "Path to write the SARIF report (absolute or relative to the workspace)"
+    required: false
+    default: "rfe-quality-gate.sarif"
+outputs:
+  sarif-file:
+    description: "Path to the generated SARIF report"
+    value: ${{ steps.gate.outputs.sarif-file }}
+  passed:
+    description: "Whether the quality gate passed"
+    value: ${{ steps.gate.outputs.passed }}
+runs:
+  using: "composite"
+  steps:
+    - name: Build RFE
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_ACTION_PATH"
+        if ! command -v pnpm >/dev/null 2>&1; then
+          npm install --global pnpm@10
+        fi
+        pnpm install --frozen-lockfile
+        pnpm build:packages
+    - name: Run RFE quality gate
+      id: gate
+      shell: bash
+      env:
+        RFE_REPO_PATH: ${{ inputs.repo-path }}
+        RFE_CONFIG_PATH: ${{ inputs.config-path }}
+        RFE_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+        RFE_SARIF_FILE: ${{ inputs.sarif-file }}
+      run: |
+        set -euo pipefail
+        repo_path="$RFE_REPO_PATH"
+        if [ ! -d "$repo_path" ]; then repo_path="$GITHUB_WORKSPACE/$repo_path"; fi
+        sarif_file="$RFE_SARIF_FILE"
+        case "$sarif_file" in
+          /*) ;;
+          *) sarif_file="$GITHUB_WORKSPACE/$sarif_file" ;;
+        esac
+        args=(--quality-gate --repo "$repo_path" --format sarif --output "$sarif_file")
+        if [ -n "${RFE_CONFIG_PATH:-}" ]; then args+=(--config-path "$RFE_CONFIG_PATH"); fi
+        if [ "${RFE_FAIL_ON_ERROR:-true}" = "false" ]; then args+=(--allow-failures); fi
+        set +e
+        node "$GITHUB_ACTION_PATH/packages/mcp-server/dist/rfe-mcp.mjs" "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/rfe-quality-gate.log"
+        code=${PIPESTATUS[0]}
+        set -e
+        passed=true
+        if [ "$code" -ne 0 ]; then passed=false; fi
+        echo "sarif-file=$sarif_file" >> "$GITHUB_OUTPUT"
+        echo "passed=$passed" >> "$GITHUB_OUTPUT"
+        exit "$code"

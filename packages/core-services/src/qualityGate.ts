@@ -34,8 +34,9 @@ export interface QualityGateReport {
 export async function runQualityGate(
   repoPath: string,
   graph: FeatureGraph,
+  configPath?: string,
 ): Promise<QualityGateReport> {
-  const config = await loadConfig(repoPath);
+  const config = await loadConfig(repoPath, configPath);
   const violations: QualityViolation[] = [];
 
   // Complexity

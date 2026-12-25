@@ -609,11 +609,31 @@ function registerQualityGateTool(server: McpServer, repoService: RepoService): v
       repoId: z.string().min(1),
       query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
       refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+      configPath: z.string().min(1).optional().describe("Path to an RFE config file relative to the repository root."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, refresh, configPath }) => {
+    try {
+      const report = await repoService.runQualityGate(repoId, query, refresh, configPath);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerTestQualityTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_test_quality", {
+    description: "Analyze test quality: test-to-code ratio, assertion density, untested sources, test smells.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
     },
     annotations: RO,
   }, async ({ repoId, query, refresh }) => {
     try {
-      const report = await repoService.runQualityGate(repoId, query, refresh);
+      const report = await repoService.analyzeTestQuality(repoId, query, refresh);
       return envelopeResult(report, { repository: repoId, revision: null });
     } catch (err) {
       return errorResult(err);
@@ -656,6 +676,7 @@ export function registerRfeTools(server: McpServer, repoService: RepoService, ui
   registerSolidAuditTool(server, repoService);
   registerQualityGateTool(server, repoService);
   registerDesignPatternsTool(server, repoService);
+  registerTestQualityTool(server, repoService);
   registerRefreshTool(server, repoService);
   registerSystemTools(server, repoService, health);
 }

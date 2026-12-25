@@ -18,3 +18,4 @@ export * from "./solidReport.js";
 export * from "./configLoader.js";
 export * from "./qualityGate.js";
 export * from "./sarifExporter.js";
+export * from "./testQualityAnalyzer.js";

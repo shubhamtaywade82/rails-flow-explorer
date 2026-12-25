@@ -35,6 +35,7 @@ export const RFE_TOOL_NAMES = [
   "rfe_dependency_cycles",
   "rfe_refresh_graph",
   "rfe_solid_audit",
+  "rfe_test_quality",
   "rfe_get_capabilities",
   "rfe_health",
 ] as const;

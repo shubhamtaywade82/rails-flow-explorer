@@ -86,7 +86,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it("exposes all 19 rfe_* tools (18 read-only) over MCP with versioned envelopes and bounds", async () => {
+  it("exposes all 20 rfe_* tools (19 read-only) over MCP with versioned envelopes and bounds", async () => {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
     const registered = await repoService.registerRepo(repoDir, "shop");
     const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173", probeRailsAiContext: async () => "rails-ai-context test" });
@@ -115,6 +115,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_refresh_graph",
       "rfe_search_feature",
       "rfe_solid_audit",
+      "rfe_test_quality",
     ]);
     // rfe_refresh_graph writes the RFE cache, so it is not read-only; no tool writes repository files.
     expect(tools.find((t) => t.name === "rfe_refresh_graph")?.annotations?.readOnlyHint).toBe(false);
@@ -250,6 +251,16 @@ describe("@rails-flow-explorer/mcp-server", () => {
     }
     const explain = parseJsonResult<Envelope<unknown>>(await call("rfe_explain_edge", { edgeId: "e1" }));
     expect(explain.evidence[0]?.description).toBe("Route invokes service");
+    await close();
+  });
+
+  it("returns a test quality report via rfe_test_quality", async () => {
+    const { call, close } = await connectClient();
+    const res = parseJsonResult<Envelope<{ status: string; summary: { untestedCount: number } }>>(await call("rfe_test_quality", {}));
+    expect(res.schemaVersion).toBe("1.0");
+    expect(res.repository).toBeTruthy();
+    expect(["ok", "failed", "unavailable"]).toContain(res.data.status);
+    expect(typeof res.data.summary.untestedCount).toBe("number");
     await close();
   });
 

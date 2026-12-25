@@ -27,72 +27,114 @@ export const DEFAULT_CONFIG: RfeQualityConfig = {
 
 const CONFIG_FILENAMES = [".rfe.yml", ".rfe.yaml", ".rfe.json", "rfe.yml", "rfe.yaml", "rfe.json"];
 
+function parseScalar(raw: string): string | number | boolean {
+  const value = raw.trim();
+  if (value === "true") return true;
+  if (value === "false") return false;
+  if (value !== "" && !Number.isNaN(Number(value))) return Number(value);
+  return value.replace(/^["']|["']$/g, "");
+}
+
 function parseSimpleYaml(raw: string): Record<string, unknown> | null {
   const result: Record<string, unknown> = {};
-  let currentSection: string | null = null;
-  const sectionData: Record<string, Record<string, unknown>> = {};
+  const sections: Record<string, Record<string, unknown>> = {};
+  let section: string | null = null;
+  let pendingListKey: string | null = null;
 
   for (const line of raw.split("\n")) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
-
-    if (trimmed.endsWith(":") && !trimmed.includes(" ")) {
-      currentSection = trimmed.slice(0, -1);
-      sectionData[currentSection] = {};
+    const indent = line.length - line.trimStart().length;
+    if (trimmed.startsWith("- ") && pendingListKey) {
+      const target = indent > 0 && section ? (sections[section] ??= {}) : result;
+      const existing = target[pendingListKey];
+      const list = Array.isArray(existing) ? existing : [];
+      list.push(parseScalar(trimmed.slice(2)));
+      target[pendingListKey] = list;
       continue;
     }
-
-    const match = trimmed.match(/^(\w[\w_]*):\s*(.+)$/);
-    if (match) {
-      const key = match[1]!;
-      const value = match[2]!;
-      const parsed = value === "true" ? true : value === "false" ? false : isNaN(Number(value)) ? value.replace(/^["']|["']$/g, "") : Number(value);
-      if (currentSection && sectionData[currentSection] !== undefined) {
-        sectionData[currentSection]![key] = parsed;
-      } else {
-        result[key] = parsed;
+    pendingListKey = null;
+    const match = trimmed.match(/^(\w[\w_]*):\s*(.*)$/);
+    if (!match) continue;
+    const key = match[1]!;
+    const rest = match[2]!.trim();
+    if (rest === "") {
+      pendingListKey = key;
+      if (indent === 0) {
+        section = key;
+        sections[key] = {};
       }
+      continue;
+    }
+    if (indent > 0 && section) {
+      sections[section]![key] = parseScalar(rest);
+    } else {
+      result[key] = parseScalar(rest);
     }
   }
 
-  if (sectionData.quality) {
-    Object.assign(result, sectionData.quality);
-  }
-  for (const [k, v] of Object.entries(sectionData)) {
-    if (k !== "quality") result[k] = v;
+  for (const [name, values] of Object.entries(sections)) {
+    if (name === "quality") {
+      Object.assign(result, values);
+    } else if (Object.keys(values).length > 0) {
+      result[name] = values;
+    }
   }
   return Object.keys(result).length > 0 ? result : null;
 }
 
-export async function loadConfig(repoRoot: string): Promise<RfeQualityConfig> {
+function toConfig(parsed: Record<string, unknown>): RfeQualityConfig {
+  const quality = (parsed.quality ?? parsed) as Record<string, unknown>;
+  const num = (snake: string, camel: string, fallback: number): number =>
+    (quality[snake] as number | undefined) ?? (quality[camel] as number | undefined) ?? fallback;
+  const list = (snake: string, camel: string, fallback: string[]): string[] =>
+    (quality[snake] as string[] | undefined) ?? (quality[camel] as string[] | undefined) ?? fallback;
+  return {
+    maxMethodLines: num("max_method_lines", "maxMethodLines", DEFAULT_CONFIG.maxMethodLines),
+    maxClassLines: num("max_class_lines", "maxClassLines", DEFAULT_CONFIG.maxClassLines),
+    maxCyclomatic: num("max_cyclomatic", "maxCyclomatic", DEFAULT_CONFIG.maxCyclomatic),
+    maxParameters: num("max_parameters", "maxParameters", DEFAULT_CONFIG.maxParameters),
+    maxNesting: num("max_nesting", "maxNesting", DEFAULT_CONFIG.maxNesting),
+    maxCouplingAfferent: num("max_coupling_afferent", "maxCouplingAfferent", DEFAULT_CONFIG.maxCouplingAfferent),
+    forbiddenPatterns: list("forbidden_patterns", "forbiddenPatterns", DEFAULT_CONFIG.forbiddenPatterns),
+    excludedPaths: list("excluded_paths", "excludedPaths", DEFAULT_CONFIG.excludedPaths),
+    failOnError: (quality.fail_on_error as boolean | undefined) ?? (quality.failOnError as boolean | undefined) ?? DEFAULT_CONFIG.failOnError,
+  };
+}
+
+async function readConfigFile(filePath: string): Promise<RfeQualityConfig | null> {
+  try {
+    const raw = await readFile(filePath, "utf8");
+    const parsed = filePath.endsWith(".json")
+      ? (JSON.parse(raw) as Record<string, unknown>)
+      : parseSimpleYaml(raw);
+    return parsed && typeof parsed === "object" ? toConfig(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveConfigPath(repoRoot: string, configPath: string): string {
+  const root = path.resolve(repoRoot);
+  const resolved = path.resolve(root, configPath);
+  const relative = path.relative(root, resolved);
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error(`Config path must stay inside the repository root: ${configPath}`);
+  }
+  return resolved;
+}
+
+/** Load quality thresholds from an explicit config path or the first recognized file in the repo root. */
+export async function loadConfig(repoRoot: string, configPath?: string): Promise<RfeQualityConfig> {
+  if (configPath) {
+    const resolved = resolveConfigPath(repoRoot, configPath);
+    const config = await readConfigFile(resolved);
+    if (!config) throw new Error(`Unable to read RFE config file: ${configPath}`);
+    return config;
+  }
   for (const filename of CONFIG_FILENAMES) {
-    const configPath = path.join(repoRoot, filename);
-    try {
-      const raw = await readFile(configPath, "utf8");
-      let parsed: Record<string, unknown> | null = null;
-
-      if (filename.endsWith(".json")) {
-        parsed = JSON.parse(raw) as Record<string, unknown>;
-      } else {
-        parsed = parseSimpleYaml(raw);
-      }
-
-      if (!parsed || typeof parsed !== "object") continue;
-      const quality = (parsed.quality ?? parsed) as Record<string, unknown>;
-      return {
-        maxMethodLines: (quality.max_method_lines as number) ?? (quality.maxMethodLines as number) ?? DEFAULT_CONFIG.maxMethodLines,
-        maxClassLines: (quality.max_class_lines as number) ?? (quality.maxClassLines as number) ?? DEFAULT_CONFIG.maxClassLines,
-        maxCyclomatic: (quality.max_cyclomatic as number) ?? (quality.maxCyclomatic as number) ?? DEFAULT_CONFIG.maxCyclomatic,
-        maxParameters: (quality.max_parameters as number) ?? (quality.maxParameters as number) ?? DEFAULT_CONFIG.maxParameters,
-        maxNesting: (quality.max_nesting as number) ?? (quality.maxNesting as number) ?? DEFAULT_CONFIG.maxNesting,
-        maxCouplingAfferent: (quality.max_coupling_afferent as number) ?? (quality.maxCouplingAfferent as number) ?? DEFAULT_CONFIG.maxCouplingAfferent,
-        forbiddenPatterns: (quality.forbidden_patterns as string[]) ?? (quality.forbiddenPatterns as string[]) ?? DEFAULT_CONFIG.forbiddenPatterns,
-        excludedPaths: (quality.excluded_paths as string[]) ?? (quality.excludedPaths as string[]) ?? DEFAULT_CONFIG.excludedPaths,
-        failOnError: (quality.fail_on_error as boolean) ?? (quality.failOnError as boolean) ?? DEFAULT_CONFIG.failOnError,
-      };
-    } catch {
-      // File not found or parse error, try next
-    }
+    const config = await readConfigFile(path.join(repoRoot, filename));
+    if (config) return config;
   }
   return { ...DEFAULT_CONFIG };
 }

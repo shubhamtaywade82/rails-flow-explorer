@@ -19,6 +19,7 @@ import { analyzeComplexity, type ComplexityReport, type ComplexityThresholds } f
 import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
 import { detectCycles, type CycleReport } from "./cycleDetector.js";
 import { runQualityGate, type QualityGateReport } from "./qualityGate.js";
+import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyzer.js";
 import { analyzeSolidAudit, type SolidAuditReport } from "./solidReport.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
@@ -295,12 +296,20 @@ export class RepoService {
     return analyzeSolidAudit(explored.graph);
   }
 
-  async runQualityGate(repoId: string, query?: string, refresh?: boolean): Promise<QualityGateReport> {
+  async runQualityGate(repoId: string, query?: string, refresh?: boolean, configPath?: string): Promise<QualityGateReport> {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     await this.syncSnapshot(stored);
     const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
-    return runQualityGate(stored.path, explored.graph);
+    return runQualityGate(stored.path, explored.graph, configPath);
+  }
+
+  async analyzeTestQuality(repoId: string, query?: string, refresh?: boolean): Promise<TestQualityReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return analyzeTestQuality(stored.path, explored.graph);
   }
 
   async analyzeDeadCode(repoId: string, query?: string, refresh?: boolean): Promise<DeadCodeReport> {

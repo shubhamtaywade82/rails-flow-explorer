@@ -1,4 +1,4 @@
-import type { QualityGateReport, QualityViolation } from "./qualityGate.js";
+import type { QualityGateReport } from "./qualityGate.js";
 
 export interface SarifLog {
   $schema: string;

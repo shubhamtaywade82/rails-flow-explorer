@@ -4,6 +4,7 @@ import { CacheStore, RepoService } from "@rails-flow-explorer/core-services";
 import { exploreRailsFeature } from "@rails-flow-explorer/mcp-adapters";
 import { resolveRuntimeConfig, type RuntimeConfig } from "./config.js";
 import { errorText, formatChecks, probeRailsAiContext, runDoctor } from "./doctor.js";
+import { parseQualityGateOptions, runQualityGateCli } from "./qualityGateCli.js";
 import { createRfeMcpServer } from "./server.js";
 
 // stdout carries the MCP protocol in server mode, so every diagnostic goes to stderr.
@@ -22,6 +23,16 @@ async function main(): Promise<void> {
   const config = resolveRuntimeConfig(args, process.env, process.cwd());
   if (args.includes("--check")) {
     process.exitCode = await runCheck(config);
+    return;
+  }
+  if (args.includes("--quality-gate")) {
+    try {
+      const options = parseQualityGateOptions(args, config, process.cwd());
+      process.exitCode = await runQualityGateCli(options);
+    } catch (err) {
+      console.error(`rfe-mcp: ${errorText(err)}`);
+      process.exitCode = 1;
+    }
     return;
   }
   if (config.repoSource === "cwd") {
