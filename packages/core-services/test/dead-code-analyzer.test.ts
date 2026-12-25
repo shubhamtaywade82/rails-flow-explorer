@@ -81,7 +81,25 @@ describe("detectDeadCode", () => {
     expect(report.summary.unreferencedClasses).toBe(1);
     expect(report.summary.orphanedTests).toBe(1);
     expect(report.summary.unroutedControllers).toBe(1);
+    expect(report.summary.danglingRoutes).toBe(0);
     expect(report.deadCount).toBe(4);
+  });
+
+  it("flags routes without a controller target", () => {
+    const g: FeatureGraph = {
+      ...GRAPH,
+      nodes: [
+        ...GRAPH.nodes,
+        { id: "route:GET:/orphan", kind: "route", label: "GET /orphan", metadata: {}, evidence: [] },
+      ],
+    };
+    const report = detectDeadCode(g);
+    const dangling = report.items.find((i) => i.node.id === "route:GET:/orphan");
+    expect(dangling).toBeDefined();
+    expect(dangling!.kind).toBe("dangling_route");
+    expect(dangling!.confidence).toBe("medium");
+    expect(report.summary.danglingRoutes).toBe(1);
+    expect(report.items.find((i) => i.node.id === "route:GET:/orders")).toBeUndefined();
   });
 
   it("handles empty graph", () => {

@@ -44,6 +44,8 @@ describe("runQualityGate", () => {
     expect(report.errors).toBeGreaterThanOrEqual(1);
     expect(report.violations.some((v) => v.rule === "dead_code_unreferenced_class")).toBe(true);
     expect(report.summary.deadCodeItems).toBeGreaterThanOrEqual(1);
+    expect(report.summary.total).toBe(report.totalViolations);
+    expect(report.violations[0]?.node).toBe("service:UnusedService");
   });
 
   it("respects fail_on_error: false from .rfe.yml", async () => {

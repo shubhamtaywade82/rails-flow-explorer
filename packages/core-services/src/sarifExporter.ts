@@ -40,6 +40,7 @@ const RULE_DESCRIPTIONS: Record<string, string> = {
   dead_code_unreferenced_class: "Potentially unreferenced class",
   dead_code_orphaned_test: "Orphaned test (no linked source)",
   dead_code_unrouted_controller: "Controller with no route",
+  dead_code_dangling_route: "Route with no controller target",
   circular_dependency: "Circular dependency detected",
   srp_violation: "Single Responsibility Principle violation",
   high_coupling: "High afferent coupling",

@@ -24,6 +24,7 @@ const REPORT: QualityGateReport = {
     },
   ],
   summary: {
+    total: 2,
     complexityViolations: 1,
     deadCodeItems: 1,
     cycles: 0,

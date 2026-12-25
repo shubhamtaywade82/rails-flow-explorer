@@ -83,7 +83,7 @@ Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `r
 | `rfe_explain_edge` | yes | Confidence and evidence for one edge |
 | `rfe_get_changed_impact` | yes | Blast radius for changed files (given, or from `git diff` when omitted) |
 | `rfe_complexity_report` | yes | Method/class complexity hotspots (lines, cyclomatic, parameters, nesting) against configurable thresholds |
-| `rfe_dead_code` | yes | Potentially unused methods, unreferenced classes, orphaned tests and unrouted controllers |
+| `rfe_dead_code` | yes | Potentially unused methods, unreferenced classes, orphaned tests, unrouted controllers and dangling routes |
 | `rfe_dependency_cycles` | yes | Circular dependencies between components using strongly connected components |
 | `rfe_solid_audit` | yes | SOLID violations from the graph (SRP implemented; `principles` filters by letter and `implementedPrinciples` reports coverage) |
 | `rfe_design_patterns` | yes | Recognized Ruby/Rails patterns with confidence, multi-signal evidence, pattern filter and `includeUndocumented` |

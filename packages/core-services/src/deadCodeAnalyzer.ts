@@ -1,6 +1,6 @@
 import type { FeatureGraph, GraphNode } from "@rails-flow-explorer/graph-core";
 
-export type DeadCodeKind = "unused_method" | "unreferenced_class" | "orphaned_test" | "unrouted_controller";
+export type DeadCodeKind = "unused_method" | "unreferenced_class" | "orphaned_test" | "unrouted_controller" | "dangling_route";
 
 export interface DeadCodeItem {
   kind: DeadCodeKind;
@@ -19,6 +19,7 @@ export interface DeadCodeReport {
     unreferencedClasses: number;
     orphanedTests: number;
     unroutedControllers: number;
+    danglingRoutes: number;
   };
 }
 
@@ -28,8 +29,6 @@ const ENTRY_POINT_METHODS = new Set([
   "to_s", "to_str", "inspect", "hash", "eql?", "==", "<=>",
   "valid?", "save", "save!", "destroy!", "update!", "create!",
 ]);
-
-const ENTRY_POINT_KINDS = new Set(["route"]);
 
 const FRAMEWORK_TRIGGERED_KINDS = new Set(["callback", "job", "mailer"]);
 
@@ -60,12 +59,27 @@ export function detectDeadCode(graph: FeatureGraph): DeadCodeReport {
   let unreferencedClasses = 0;
   let orphanedTests = 0;
   let unroutedControllers = 0;
+  let danglingRoutes = 0;
 
   for (const node of graph.nodes) {
     const incoming = incomingCount.get(node.id) ?? 0;
 
-    // Skip entry points and framework-triggered nodes
-    if (ENTRY_POINT_KINDS.has(node.kind)) continue;
+    // Routes are entry points, but each should still target a controller
+    if (node.kind === "route") {
+      const hasTarget = graph.edges.some((e) => e.source === node.id && e.kind === "routes_to");
+      if (!hasTarget) {
+        items.push({
+          kind: "dangling_route",
+          node,
+          reason: `Route ${node.label} has no routes_to controller edge — may be dead or unresolved`,
+          confidence: "medium",
+        });
+        danglingRoutes++;
+      }
+      continue;
+    }
+
+    // Skip framework-triggered nodes
     if (FRAMEWORK_TRIGGERED_KINDS.has(node.kind)) continue;
 
     // Skip methods that are common entry points
@@ -145,6 +159,7 @@ export function detectDeadCode(graph: FeatureGraph): DeadCodeReport {
       unreferencedClasses,
       orphanedTests,
       unroutedControllers,
+      danglingRoutes,
     },
   };
 }
