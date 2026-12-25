@@ -89,14 +89,25 @@ async function readGitSnapshot(repoPath: string): Promise<{ branch: string; revi
   return { branch, revision: `${headSha}+dirty.${dirtyHash}` };
 }
 
-async function assertRailsRepo(repoPath: string): Promise<string> {
+export type RepoKind = "rails" | "ruby_gem" | "ruby_app";
+
+async function detectRepoKind(repoPath: string): Promise<{ kind: RepoKind; real: string }> {
   const real = await realpath(repoPath);
   try {
     await access(path.join(real, "config/routes.rb"));
-    return real;
-  } catch {
-    throw new RepoValidationError(`Directory is not a Rails app (missing config/routes.rb): ${repoPath}`);
-  }
+    return { kind: "rails", real };
+  } catch { /* not rails */ }
+  try {
+    await access(path.join(real, "lib"));
+    const gemspec = (await import("node:fs/promises")).readdir(real);
+    const files = await gemspec;
+    if (files.some((f: string) => f.endsWith(".gemspec"))) return { kind: "ruby_gem", real };
+  } catch { /* no lib */ }
+  try {
+    await access(path.join(real, "Gemfile"));
+    return { kind: "ruby_app", real };
+  } catch { /* no gemfile */ }
+  throw new RepoValidationError(`Directory is not a Rails app or Ruby project (missing config/routes.rb, lib/, or Gemfile): ${repoPath}`);
 }
 
 /** Shared repository registry, graph cache/exploration, path search, and impact service. */
@@ -108,12 +119,13 @@ export class RepoService {
   ) {}
 
   async registerRepo(inputPath: string, customName?: string): Promise<RepoRecord> {
-    const resolved = await assertRailsRepo(inputPath);
+    const { kind, real: resolved } = await detectRepoKind(inputPath);
     const existing = this.cache.listRepos().find((r) => r.path === resolved);
     const snapshot = await readGitSnapshot(resolved);
     const id = existing?.id ?? createHash("sha256").update(resolved).digest("hex").slice(0, 12);
     const record: RepoRecord = {
       id,
+      kind,
       name: customName?.trim() || path.basename(resolved),
       path: resolved,
       branch: snapshot.branch,
