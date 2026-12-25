@@ -28,7 +28,12 @@ export const RFE_TOOL_NAMES = [
   "rfe_impact_analysis",
   "rfe_explain_edge",
   "rfe_get_changed_impact",
+  "rfe_complexity_report",
+  "rfe_dead_code",
+  "rfe_design_patterns",
+  "rfe_dependency_cycles",
   "rfe_refresh_graph",
+  "rfe_solid_audit",
   "rfe_get_capabilities",
   "rfe_health",
 ] as const;

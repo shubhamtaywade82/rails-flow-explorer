@@ -493,6 +493,115 @@ function registerChangedImpactTool(server: McpServer, repoService: RepoService):
   });
 }
 
+function registerCycleTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_dependency_cycles", {
+    description: "Detect circular dependencies in the feature graph using Tarjan's strongly connected components algorithm.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, refresh }) => {
+    try {
+      const report = await repoService.analyzeCycles(repoId, query, refresh);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerSolidAuditTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_solid_audit", {
+    description: "Audit SOLID principle violations (SRP focus): classes with multiple responsibility clusters, suspicious names, too many methods.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, refresh }) => {
+    try {
+      const report = await repoService.analyzeSolidAudit(repoId, query, refresh);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerDesignPatternsTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_design_patterns", {
+    description: "Detect design patterns (service object, form object, query object, value object, repository, PORO, strategy, observer, decorator, factory) in the feature graph.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      pattern: z.string().min(1).optional().describe("Filter to a specific pattern name."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, pattern, refresh }) => {
+    try {
+      const report = await repoService.analyzeSolidAudit(repoId, query, refresh);
+      const filtered = pattern
+        ? { ...report.patterns, matches: report.patterns.matches.filter((m) => m.pattern === pattern) }
+        : report.patterns;
+      return envelopeResult(filtered, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerDeadCodeTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_dead_code", {
+    description: "Detect potentially unused methods, unreferenced classes, orphaned tests, and unrouted controllers from the feature graph.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, refresh }) => {
+    try {
+      const report = await repoService.analyzeDeadCode(repoId, query, refresh);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerComplexityTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_complexity_report", {
+    description: "Report complexity hotspots: methods over 30 lines, cyclomatic > 10, params > 4, nesting > 3, classes over 300 lines. Sorted by cyclomatic complexity.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      maxMethodLines: z.number().int().positive().optional(),
+      maxClassLines: z.number().int().positive().optional(),
+      maxCyclomatic: z.number().int().positive().optional(),
+      maxParameters: z.number().int().positive().optional(),
+      maxNesting: z.number().int().positive().optional(),
+    },
+    annotations: RO,
+  }, async ({ repoId, maxMethodLines, maxClassLines, maxCyclomatic, maxParameters, maxNesting }) => {
+    try {
+      const thresholds = {
+        ...(maxMethodLines !== undefined ? { maxMethodLines } : {}),
+        ...(maxClassLines !== undefined ? { maxClassLines } : {}),
+        ...(maxCyclomatic !== undefined ? { maxCyclomatic } : {}),
+        ...(maxParameters !== undefined ? { maxParameters } : {}),
+        ...(maxNesting !== undefined ? { maxNesting } : {}),
+      };
+      const report = await repoService.analyzeComplexity(repoId, Object.keys(thresholds).length > 0 ? thresholds : undefined);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
 function registerRefreshTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_refresh_graph", {
     description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
@@ -522,6 +631,11 @@ export function registerRfeTools(server: McpServer, repoService: RepoService, ui
   registerImpactTool(server, repoService);
   registerExplainTool(server, repoService);
   registerChangedImpactTool(server, repoService);
+  registerComplexityTool(server, repoService);
+  registerDeadCodeTool(server, repoService);
+  registerCycleTool(server, repoService);
+  registerSolidAuditTool(server, repoService);
+  registerDesignPatternsTool(server, repoService);
   registerRefreshTool(server, repoService);
   registerSystemTools(server, repoService, health);
 }

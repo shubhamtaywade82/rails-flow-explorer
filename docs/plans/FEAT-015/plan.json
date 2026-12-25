@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-015",
+  "title": "RFE Quality Analysis Platform — OOP, SOLID, Design Patterns, YAGNI, KISS for Ruby & Rails",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Complexity analyzer: Prism AST-based method/class metrics",
+      "description": "Add cyclomatic complexity, line count, parameter count, nesting depth to node metadata via Prism AST analysis. Store in node.metadata.complexity.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002"],
+      "dependencies": [],
+      "likelyFiles": ["packages/core-services/src/complexityAnalyzer.ts", "packages/core-services/src/graphEnrichment.ts"],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Coupling analyzer: afferent/efferent/instability from graph edges",
+      "description": "Compute coupling metrics from existing graph edges. Store in node.metadata.coupling.",
+      "acceptanceCriteria": ["ACC-003"],
+      "dependencies": [],
+      "likelyFiles": ["packages/core-services/src/couplingAnalyzer.ts"],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-003",
+      "title": "rfe_complexity_report MCP tool",
+      "description": "New read-only tool returning ranked complexity hotspots with violations against configurable thresholds.",
+      "acceptanceCriteria": ["ACC-004", "ACC-005"],
+      "dependencies": ["TASK-001", "TASK-002"],
+      "likelyFiles": ["packages/mcp-server/src/tools.ts", "packages/core-services/src/repoService.ts"],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": { "command": ["pnpm", "--filter", "rfe-mcp", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-004",
+      "title": "rfe_dead_code MCP tool",
+      "description": "Detect unused methods, unreferenced classes, orphaned tests via graph traversal.",
+      "acceptanceCriteria": ["ACC-006"],
+      "dependencies": [],
+      "likelyFiles": ["packages/core-services/src/deadCodeAnalyzer.ts", "packages/mcp-server/src/tools.ts"],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-005",
+      "title": "rfe_dependency_cycles MCP tool",
+      "description": "Tarjan's SCC-based circular dependency detection.",
+      "acceptanceCriteria": ["ACC-007"],
+      "dependencies": [],
+      "likelyFiles": ["packages/core-services/src/cycleDetector.ts", "packages/mcp-server/src/tools.ts"],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-006",
+      "title": "SRP analyzer: responsibility counting per class",
+      "description": "Count responsibilities via instance variables, method prefixes, naming patterns.",
+      "acceptanceCriteria": ["ACC-008"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": ["packages/core-services/src/solidAnalyzer.ts"],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-007",
+      "title": "Design pattern detector: 10 common Ruby/Rails patterns",
+      "description": "Recognize Service Object, Form Object, Query Object, Value Object, Repository, Strategy, Observer, Decorator, Factory, PORO.",
+      "acceptanceCriteria": ["ACC-009"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": ["packages/core-services/src/patternDetector.ts", "packages/core-services/src/graphEnrichment.ts"],
+      "estimatedScope": "l",
+      "risk": "high",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-008",
+      "title": "rfe_solid_audit and rfe_design_patterns MCP tools",
+      "description": "Expose SOLID violations and detected patterns as MCP tools.",
+      "acceptanceCriteria": ["ACC-010", "ACC-011"],
+      "dependencies": ["TASK-006", "TASK-007"],
+      "likelyFiles": ["packages/mcp-server/src/tools.ts", "packages/core-services/src/repoService.ts"],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": { "command": ["pnpm", "--filter", "rfe-mcp", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-009",
+      "title": "Ruby repo detection: non-Rails support",
+      "description": "Accept standalone Ruby gems/apps by checking for Gemfile/gemspec/lib/ instead of config/routes.rb.",
+      "acceptanceCriteria": ["ACC-012"],
+      "dependencies": [],
+      "likelyFiles": ["packages/core-services/src/repoService.ts"],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-010",
+      "title": "Prism-based graph builder for standalone Ruby",
+      "description": "Build FeatureGraph from Prism AST without rails-ai-context. Modules, classes, methods, mixins, requires.",
+      "acceptanceCriteria": ["ACC-013"],
+      "dependencies": ["TASK-009"],
+      "likelyFiles": ["packages/core-services/src/rubyGraphBuilder.ts"],
+      "estimatedScope": "l",
+      "risk": "high",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-011",
+      "title": ".rfe.yml configuration loader",
+      "description": "Load quality thresholds from repo root config file.",
+      "acceptanceCriteria": ["ACC-014"],
+      "dependencies": [],
+      "likelyFiles": ["packages/core-services/src/configLoader.ts"],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-012",
+      "title": "rfe_quality_gate MCP tool",
+      "description": "Run all quality checks, return pass/fail with violations list.",
+      "acceptanceCriteria": ["ACC-015"],
+      "dependencies": ["TASK-003", "TASK-004", "TASK-005", "TASK-008", "TASK-011"],
+      "likelyFiles": ["packages/mcp-server/src/tools.ts", "packages/core-services/src/repoService.ts"],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": { "command": ["pnpm", "--filter", "rfe-mcp", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-013",
+      "title": "rfe_test_quality MCP tool",
+      "description": "Test-to-code ratio, assertion density, test smells.",
+      "acceptanceCriteria": ["ACC-016"],
+      "dependencies": ["TASK-004"],
+      "likelyFiles": ["packages/core-services/src/testQualityAnalyzer.ts", "packages/mcp-server/src/tools.ts"],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": { "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "test"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-014",
+      "title": "GitHub Action + SARIF export",
+      "description": "CI integration: action.yml, SARIF exporter for GitHub Code Scanning.",
+      "acceptanceCriteria": ["ACC-017"],
+      "dependencies": ["TASK-012"],
+      "likelyFiles": ["action.yml", "packages/core-services/src/sarifExporter.ts"],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": { "command": ["pnpm", "build"], "expectedStatus": "passed" }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-003", "reason": "complexity report needs metrics" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "complexity report needs coupling" },
+    { "from": "TASK-006", "to": "TASK-008", "reason": "SOLID audit needs SRP analysis" },
+    { "from": "TASK-007", "to": "TASK-008", "reason": "pattern tool needs detector" },
+    { "from": "TASK-009", "to": "TASK-010", "reason": "graph builder needs repo detection" },
+    { "from": "TASK-003", "to": "TASK-012", "reason": "quality gate needs complexity" },
+    { "from": "TASK-004", "to": "TASK-012", "reason": "quality gate needs dead code" },
+    { "from": "TASK-005", "to": "TASK-012", "reason": "quality gate needs cycles" },
+    { "from": "TASK-008", "to": "TASK-012", "reason": "quality gate needs SOLID/patterns" },
+    { "from": "TASK-011", "to": "TASK-012", "reason": "quality gate needs config" },
+    { "from": "TASK-012", "to": "TASK-014", "reason": "CI needs quality gate" }
+  ],
+  "verticalSlices": [
+    ["TASK-001", "TASK-002", "TASK-003"],
+    ["TASK-004", "TASK-005"],
+    ["TASK-006", "TASK-007", "TASK-008"],
+    ["TASK-009", "TASK-010"],
+    ["TASK-011", "TASK-012", "TASK-013", "TASK-014"]
+  ]
+}

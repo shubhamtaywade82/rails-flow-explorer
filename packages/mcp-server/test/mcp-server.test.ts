@@ -86,7 +86,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it("exposes all 13 rfe_* tools (12 read-only) over MCP with versioned envelopes and bounds", async () => {
+  it("exposes all 18 rfe_* tools (17 read-only) over MCP with versioned envelopes and bounds", async () => {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
     const registered = await repoService.registerRepo(repoDir, "shop");
     const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173", probeRailsAiContext: async () => "rails-ai-context test" });
@@ -96,6 +96,10 @@ describe("@rails-flow-explorer/mcp-server", () => {
 
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "rfe_complexity_report",
+      "rfe_dead_code",
+      "rfe_dependency_cycles",
+      "rfe_design_patterns",
       "rfe_explain_edge",
       "rfe_find_path",
       "rfe_get_capabilities",
@@ -109,6 +113,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_list_repositories",
       "rfe_refresh_graph",
       "rfe_search_feature",
+      "rfe_solid_audit",
     ]);
     // rfe_refresh_graph writes the RFE cache, so it is not read-only; no tool writes repository files.
     expect(tools.find((t) => t.name === "rfe_refresh_graph")?.annotations?.readOnlyHint).toBe(false);

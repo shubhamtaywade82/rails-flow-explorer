@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
+import { analyzeSolid } from "../src/solidAnalyzer.js";
+
+const GRAPH: FeatureGraph = {
+  repository: "test", revision: "abc", query: "routes",
+  generatedAt: "2026-01-01T00:00:00.000Z", providers: ["test"],
+  nodes: [
+    { id: "service:OrderService", kind: "service", label: "OrderService", file: "app/services/order_service.rb", metadata: {}, evidence: [] },
+    { id: "method:save", kind: "method", label: "save", file: "app/services/order_service.rb", metadata: {}, evidence: [] },
+    { id: "method:validate", kind: "method", label: "validate", file: "app/services/order_service.rb", metadata: {}, evidence: [] },
+    { id: "method:notify", kind: "method", label: "notify_customer", file: "app/services/order_service.rb", metadata: {}, evidence: [] },
+    { id: "method:calculate", kind: "method", label: "calculate_total", file: "app/services/order_service.rb", metadata: {}, evidence: [] },
+    { id: "service:PaymentProcessor", kind: "service", label: "PaymentProcessor", file: "app/services/payment_processor.rb", metadata: {}, evidence: [] },
+    { id: "method:process", kind: "method", label: "process_payment", file: "app/services/payment_processor.rb", metadata: {}, evidence: [] },
+  ],
+  edges: [],
+};
+
+describe("analyzeSolid", () => {
+  it("detects SRP violation for multi-responsibility class", () => {
+    const report = analyzeSolid(GRAPH);
+    const orderService = report.violations.find((v) => v.node.label === "OrderService");
+    expect(orderService).toBeDefined();
+    expect(orderService!.responsibilityCount).toBeGreaterThanOrEqual(3);
+    expect(orderService!.responsibilities).toContain("persistence");
+    expect(orderService!.responsibilities).toContain("validation");
+    expect(orderService!.responsibilities).toContain("notification");
+    expect(orderService!.responsibilities).toContain("calculation");
+  });
+
+  it("detects suspicious name", () => {
+    const g: FeatureGraph = {
+      ...GRAPH,
+      nodes: [
+        { id: "service:OrderAndPaymentManager", kind: "service", label: "OrderAndPaymentManager", file: "app/services/order_and_payment_manager.rb", metadata: {}, evidence: [] },
+        { id: "method:do", kind: "method", label: "do_stuff", file: "app/services/order_and_payment_manager.rb", metadata: {}, evidence: [] },
+      ],
+      edges: [],
+    };
+    const report = analyzeSolid(g);
+    const suspicious = report.violations.find((v) => v.node.label === "OrderAndPaymentManager");
+    expect(suspicious).toBeDefined();
+    expect(suspicious!.reason).toContain("multiple responsibilities");
+  });
+
+  it("reports summary correctly", () => {
+    const report = analyzeSolid(GRAPH);
+    expect(report.totalClasses).toBe(2);
+    expect(report.summary.maxResponsibilities).toBeGreaterThanOrEqual(3);
+  });
+
+  it("handles empty graph", () => {
+    const empty: FeatureGraph = { ...GRAPH, nodes: [], edges: [] };
+    const report = analyzeSolid(empty);
+    expect(report.totalClasses).toBe(0);
+    expect(report.violationCount).toBe(0);
+  });
+});

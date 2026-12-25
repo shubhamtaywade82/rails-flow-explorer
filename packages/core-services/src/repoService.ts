@@ -15,6 +15,10 @@ import {
 import type { SourceReader } from "@rails-flow-explorer/mcp-adapters";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
 import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
+import { analyzeComplexity, type ComplexityReport, type ComplexityThresholds } from "./complexityReport.js";
+import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
+import { detectCycles, type CycleReport } from "./cycleDetector.js";
+import { analyzeSolidAudit, type SolidAuditReport } from "./solidReport.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
@@ -260,6 +264,37 @@ export class RepoService {
     const { graph, widened } = await this.graphCoveringChange(repoId, explored.graph, changed, refresh === true);
     const report = await computeVerifiedChangedImpact(repo.path, graph, changed);
     return widened ? { ...report, unverifiedNotes: [...report.unverifiedNotes, WIDENED_NOTE] } : report;
+  }
+
+  async analyzeCycles(repoId: string, query?: string, refresh?: boolean): Promise<CycleReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return detectCycles(explored.graph);
+  }
+
+  async analyzeSolidAudit(repoId: string, query?: string, refresh?: boolean): Promise<SolidAuditReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return analyzeSolidAudit(explored.graph);
+  }
+
+  async analyzeDeadCode(repoId: string, query?: string, refresh?: boolean): Promise<DeadCodeReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return detectDeadCode(explored.graph);
+  }
+
+  async analyzeComplexity(repoId: string, thresholds?: Partial<ComplexityThresholds>): Promise<ComplexityReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    const repo = await this.syncSnapshot(stored);
+    return analyzeComplexity(repo.path, thresholds);
   }
 
   private async graphCoveringChange(repoId: string, graph: FeatureGraph, changed: string[], refresh: boolean): Promise<{ graph: FeatureGraph; widened: boolean }> {
