@@ -46,6 +46,9 @@ describe("detectCycles", () => {
     expect(report.cycleCount).toBe(1);
     expect(report.cycles[0].size).toBe(3);
     expect(report.cycles[0].nodes.map((n) => n.id).sort()).toEqual(["a", "b", "c"]);
+    expect(report.cycles[0].path).toHaveLength(4);
+    expect(report.cycles[0].path[0]).toBe(report.cycles[0].path[3]);
+    expect(new Set(report.cycles[0].path.slice(0, 3))).toEqual(new Set(["a", "b", "c"]));
     expect(report.summary.nodesInCycles).toBe(3);
   });
 
@@ -54,6 +57,7 @@ describe("detectCycles", () => {
     expect(report.cycleCount).toBe(1);
     expect(report.cycles[0].size).toBe(1);
     expect(report.cycles[0].nodes[0].id).toBe("a");
+    expect(report.cycles[0].path).toEqual(["a", "a"]);
   });
 
   it("handles empty graph", () => {

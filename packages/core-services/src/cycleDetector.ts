@@ -3,6 +3,8 @@ import type { FeatureGraph, GraphNode } from "@rails-flow-explorer/graph-core";
 export interface Cycle {
   nodes: GraphNode[];
   edges: string[];
+  /** Node ids in cyclic order, ending where it started for multi-node cycles. */
+  path: string[];
   size: number;
 }
 
@@ -22,6 +24,32 @@ export interface CycleReport {
  * Detect circular dependencies using Tarjan's strongly connected components algorithm.
  * A cycle is an SCC with > 1 node, or a single node with a self-loop edge.
  */
+
+function findCyclePath(start: string, sccSet: Set<string>, adjacency: Map<string, string[]>): string[] {
+  const path: string[] = [start];
+  const visited = new Set<string>([start]);
+  let found = false;
+  function dfs(v: string): boolean {
+    for (const w of adjacency.get(v) ?? []) {
+      if (!sccSet.has(w)) continue;
+      if (w === start && path.length > 1) {
+        found = true;
+        return true;
+      }
+      if (!visited.has(w)) {
+        visited.add(w);
+        path.push(w);
+        if (dfs(w)) return true;
+        path.pop();
+        visited.delete(w);
+      }
+    }
+    return false;
+  }
+  if (dfs(start)) return [...path, start];
+  return [start, start];
+}
+
 export function detectCycles(graph: FeatureGraph): CycleReport {
   const adjacency = new Map<string, string[]>();
   const nodeMap = new Map<string, GraphNode>();
@@ -85,12 +113,14 @@ export function detectCycles(graph: FeatureGraph): CycleReport {
 
   for (const scc of sccs) {
     if (scc.length > 1) {
+      const sccSet = new Set(scc);
       const cycleEdges = graph.edges
         .filter((e) => scc.includes(e.source) && scc.includes(e.target))
         .map((e) => e.id);
       cycles.push({
         nodes: scc.map((id) => nodeMap.get(id)!).filter(Boolean),
         edges: cycleEdges,
+        path: findCyclePath(scc[0]!, sccSet, adjacency),
         size: scc.length,
       });
       for (const id of scc) nodesInCycles.add(id);
@@ -102,6 +132,7 @@ export function detectCycles(graph: FeatureGraph): CycleReport {
         cycles.push({
           nodes: [nodeMap.get(id)!].filter(Boolean),
           edges: [selfLoop.id],
+          path: [id, id],
           size: 1,
         });
         nodesInCycles.add(id);
