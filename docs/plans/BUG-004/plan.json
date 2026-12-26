@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-004",
+  "title": "Sanitize Ruby child environment and enforce realpath containment in constant reference scan",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Sanitize ruby child env and enforce realpath containment",
+      "description": "Import buildSanitizedEnv in packages/core-services/src/constantReferences/scan.ts and pass env to spawn; enforce File.realpath containment in ruby_files(root) in packages/core-services/src/constantReferences/script.ts; add regression tests in packages/core-services/test/constant-references.test.ts.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002", "ACC-003"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core-services/src/constantReferences/scan.ts",
+        "packages/core-services/src/constantReferences/script.ts",
+        "packages/core-services/test/constant-references.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/constant-references.test.ts"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [],
+  "verticalSlices": [["TASK-001"]]
+}
