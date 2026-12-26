@@ -1,40 +1,43 @@
 {
   "schemaVersion": 1,
-  "runId": "run-1796798095682",
+  "runId": "run-1798239045301",
   "status": "passed",
   "checks": [
     {
       "id": "test",
       "status": "passed",
+      "required": true,
       "command": [
         "pnpm",
         "test"
       ],
-      "durationMs": 27728,
+      "durationMs": 48684,
       "evidence": [
-        "rver test:    Start at  12:04:21\napps/server test:    Duration  8.01s (transform 333ms, setup 0ms, collect 1.19s, tests 12.13s, environment 0ms, prepare 230ms)\napps/server test: \napps/server test: Done\npackages/mcp-server test:  ✓ test/mcp-server.test.ts (9 tests) 9773ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > exposes all 12 read-only rfe_* tools over MCP with versioned envelopes and bounds  1954ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > returns compact JSON without duplicating per-item evidence at the top level  1433ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > finds a path without a prior graph exploration  1080ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > ranks query matches ahead of kind-only entrypoints in search  1009ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > bounds the feature graph to maxDepth hops around focus  1018ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation  1202ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > RFE-1: isolates parallel queries across two registered repositories  1004ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > RFE-001/002: surfaces repository freshness in rfe_health, dirty flag in list, and dirty unverifiedNotes  996ms\npackages/mcp-server test: \npackages/mcp-server test:  Test Files  7 passed | 1 skipped (8)\npackages/mcp-server test:       Tests  32 passed | 5 skipped (37)\npackages/mcp-server test:    Start at  12:04:21\npackages/mcp-server test:    Duration  10.77s (transform 670ms, setup 0ms, collect 2.92s, tests 10.41s, environment 2ms, prepare 834ms)\npackages/mcp-server test: \npackages/mcp-server test: Done\n\n$ pnpm build:packages && pnpm -r test\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
+        "test:    ✓ @rails-flow-explorer/mcp-server > returns compact JSON without duplicating per-item evidence at the top level  1781ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > finds a path without a prior graph exploration  1366ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > retries the alternate endpoint-derived query when the first graph lacks both symbols  2413ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > derives query defaults and accepts focus/symbol aliases when omitted  6136ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > returns actionable errors for missing focus/symbol and unknown graph ids  3444ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > ranks query matches ahead of kind-only entrypoints in search  1177ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > bounds the feature graph to maxDepth hops around focus  1494ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > caps symbol and impact lists at limit and flags truncation  1573ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > RFE-1: isolates parallel queries across two registered repositories  1305ms\npackages/mcp-server test:    ✓ @rails-flow-explorer/mcp-server > RFE-001/002: surfaces repository freshness in rfe_health, dirty flag in list, and dirty unverifiedNotes  1286ms\npackages/mcp-server test: \npackages/mcp-server test:  Test Files  8 passed | 1 skipped (9)\npackages/mcp-server test:       Tests  40 passed | 5 skipped (45)\npackages/mcp-server test:    Start at  04:19:45\npackages/mcp-server test:    Duration  26.38s (transform 1.27s, setup 0ms, collect 4.89s, tests 25.55s, environment 2ms, prepare 1.61s)\npackages/mcp-server test: \npackages/mcp-server test: Done\n\n$ pnpm build:packages && pnpm -r test\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
       ]
     },
     {
       "id": "lint",
       "status": "passed",
+      "required": true,
       "command": [
         "pnpm",
         "lint"
       ],
-      "durationMs": 1960,
+      "durationMs": 5278,
       "evidence": [
-        "/home/nemesis/projects/nemesis-workspace/developer-integrations/rails-flow-explorer/packages/mcp-server/src/tools.ts\n   86:1  warning  Async function 'healthPayload' has too many lines (39). Maximum allowed is 35    max-lines-per-function\n  140:1  warning  Function 'registerListAndSearch' has too many lines (37). Maximum allowed is 35  max-lines-per-function\n  322:1  warning  File has too many lines (353). Maximum allowed is 300                            max-lines\n\n✖ 3 problems (0 errors, 3 warnings)\n\n\n$ eslint ."
+        "t-real-ledger-recovery.mjs\n   80:95  warning  Arrow function has too many lines (36). Maximum allowed is 35  max-lines-per-function\n  151:52  warning  Arrow function has too many lines (81). Maximum allowed is 35  max-lines-per-function\n\n/home/nemesis/projects/nemesis-workspace/developer-integrations/.wt-rfe-bug-004/spikes/s0/experiments/006-real/test-real-ledger.mjs\n   71:24  warning  Arrow function has too many lines (44). Maximum allowed is 35  max-lines-per-function\n  142:69  warning  Arrow function has too many lines (55). Maximum allowed is 35  max-lines-per-function\n  222:28  warning  Arrow function has too many lines (39). Maximum allowed is 35  max-lines-per-function\n\n/home/nemesis/projects/nemesis-workspace/developer-integrations/.wt-rfe-bug-004/spikes/s0/experiments/006-real/test-real-live.mjs\n   58:30  warning  Arrow function has too many lines (40). Maximum allowed is 35  max-lines-per-function\n  222:55  warning  Arrow function has too many lines (58). Maximum allowed is 35  max-lines-per-function\n\n/home/nemesis/projects/nemesis-workspace/developer-integrations/.wt-rfe-bug-004/spikes/s0/experiments/006-real/test-real-review-c.mjs\n   20:97  warning  Arrow function has too many lines (43). Maximum allowed is 35  max-lines-per-function\n  120:53  warning  Arrow function has too many lines (51). Maximum allowed is 35  max-lines-per-function\n\n/home/nemesis/projects/nemesis-workspace/developer-integrations/.wt-rfe-bug-004/spikes/s0/experiments/006-real/test-real-review-d.mjs\n  101:96  warning  Arrow function has too many lines (41). Maximum allowed is 35  max-lines-per-function\n\n/home/nemesis/projects/nemesis-workspace/developer-integrations/.wt-rfe-bug-004/spikes/s0/experiments/006-real/test-real.mjs\n   23:45  warning  Arrow function has too many lines (120). Maximum allowed is 35  max-lines-per-function\n  144:72  warning  Arrow function has too many lines (38). Maximum allowed is 35   max-lines-per-function\n\n✖ 52 problems (0 errors, 52 warnings)\n\n\n$ eslint ."
       ]
     },
     {
       "id": "typecheck",
       "status": "passed",
+      "required": true,
       "command": [
         "pnpm",
         "typecheck"
       ],
-      "durationMs": 11019,
+      "durationMs": 15916,
       "evidence": [
         "packages/graph-core typecheck$ tsc --noEmit -p tsconfig.json\npackages/graph-core typecheck: Done\napps/web typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-adapters typecheck: Done\npackages/core-services typecheck$ tsc --noEmit -p tsconfig.json\napps/web typecheck: Done\npackages/core-services typecheck: Done\napps/server typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-server typecheck$ tsc --noEmit -p tsconfig.json\npackages/mcp-server typecheck: Done\napps/server typecheck: Done\n\n$ pnpm build:packages && pnpm -r typecheck\n$ pnpm --filter './packages/*' build\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json\n$ tsc -p tsconfig.json && node scripts/bundle.mjs"
       ]
@@ -42,13 +45,14 @@
     {
       "id": "build",
       "status": "passed",
+      "required": true,
       "command": [
         "pnpm",
         "build"
       ],
-      "durationMs": 7576,
+      "durationMs": 11697,
       "evidence": [
-        " 15.00 kB\napps/web build: dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2       15.04 kB\napps/web build: dist/assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2          15.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2      15.98 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-700-normal-aMgXseD4.woff2      16.19 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2      16.45 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2      16.46 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff           22.10 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bth3BMcD.woff           22.28 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2          22.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bxkt5Cjx.woff2          22.83 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff           23.88 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff           23.92 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2          24.18 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2          24.25 kB\napps/web build: dist/assets/index-Pj3tEvjL.css                                     52.40 kB │ gzip:   8.58 kB\napps/web build: dist/assets/index-BTqtHLoj.js                                     588.47 kB │ gzip: 180.01 kB\napps/web build: \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 3.56s\napps/web build: Done\n\n$ pnpm -r build"
+        " 15.00 kB\napps/web build: dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2       15.04 kB\napps/web build: dist/assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2          15.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2      15.98 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-700-normal-aMgXseD4.woff2      16.19 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2      16.45 kB\napps/web build: dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2      16.46 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff           22.10 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bth3BMcD.woff           22.28 kB\napps/web build: dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2          22.59 kB\napps/web build: dist/assets/ibm-plex-sans-latin-700-normal-Bxkt5Cjx.woff2          22.83 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff           23.88 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff           23.92 kB\napps/web build: dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2          24.18 kB\napps/web build: dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2          24.25 kB\napps/web build: dist/assets/index-Pj3tEvjL.css                                     52.40 kB │ gzip:   8.58 kB\napps/web build: dist/assets/index-B7K6jn0V.js                                     588.61 kB │ gzip: 180.04 kB\napps/web build: \napps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:\napps/web build: - Using dynamic import() to code-split the application\napps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\napps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\napps/web build: ✓ built in 5.62s\napps/web build: Done\n\n$ pnpm -r build"
       ]
     },
     {

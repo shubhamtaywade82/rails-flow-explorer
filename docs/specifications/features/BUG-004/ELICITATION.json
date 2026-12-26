@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-004",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Developers and AI agents running rails-flow-explorer / rfe-mcp locally",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:31:15.822Z"
+    },
+    {
+      "questionId": "done",
+      "value": "scanConstantReferences passes buildSanitizedEnv(), ruby_files(root) rejects files whose File.realpath escapes File.realpath(root), and constant-references.test.ts + kit verify pass",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:31:42.729Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "credentials",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:31:54.618Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:32:01.214Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:32:27.643Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:32:39.117Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "yes",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:32:44.964Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:32:48.486Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "No new telemetry; existing ConstantScan status/reason and parseErrors remain unchanged",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:32:57.391Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "yes",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:33:55.586Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-25T22:34:16.410Z"
+    }
+  ]
+}

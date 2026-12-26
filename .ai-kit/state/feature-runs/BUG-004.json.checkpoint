@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "savedAt": "2026-12-25T22:44:30.987Z",
+  "stateDigest": "7f8e7703de4c13c6ad5a8803a47e99e7fe1da4f4d281adb64f150d354fd607f9",
+  "state": {
+    "schemaVersion": 2,
+    "featureId": "BUG-004",
+    "createdAt": "2026-12-25T22:43:28.270Z",
+    "updatedAt": "2026-12-25T22:44:30.985Z",
+    "tasks": {
+      "TASK-001": {
+        "taskId": "TASK-001",
+        "phase": "completed",
+        "records": [
+          {
+            "phase": "red",
+            "status": "failed",
+            "timestamp": "2026-12-25T22:43:58.269Z",
+            "result": "FAIL",
+            "headSha": "45fb1aba8ba95f96c5e7e8528d580110e308d3b3",
+            "diffFingerprint": "sha256:c2d7323a2bbccbff812d2561285040c66c87840458da600587ac91fcb8b6810c",
+            "outputReference": ".ai-kit/state/feature-runs/BUG-004.json#record=0",
+            "evidence": "exit=1 classification=assertion — er the test had been completed, this was the last documented test before it was thrown. ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL × \"pnpm recursive exec\" failed in /home/nemesis/projects/nemesis-workspace/ │ developer-integrations/.wt-rfe-bug-004/packages/core-services",
+            "verification": {
+              "taskId": "TASK-001",
+              "command": [
+                "pnpm",
+                "--filter",
+                "@rails-flow-explorer/core-services",
+                "exec",
+                "vitest",
+                "run",
+                "test/constant-references.test.ts"
+              ],
+              "classification": "assertion",
+              "reason": "targeted test executed and failed at an assertion"
+            },
+            "recordHash": "2047f7a8a73bee23255c5c816107bcebb56302180c4b9aeb5cc19325a215825d"
+          },
+          {
+            "phase": "green",
+            "status": "passed",
+            "timestamp": "2026-12-25T22:44:15.554Z",
+            "result": "PASS",
+            "headSha": "45fb1aba8ba95f96c5e7e8528d580110e308d3b3",
+            "diffFingerprint": "sha256:57382e45f9a472beaffc77e0ec18f51b1601a773c900ba286f171193f617598b",
+            "outputReference": ".ai-kit/state/feature-runs/BUG-004.json#record=1",
+            "evidence": "exit=0 classification=none — /nemesis-workspace/developer-integrations/.wt-rfe-bug-004/packages/core-services ✓ test/constant-references.test.ts (12 tests) 1254ms Test Files 1 passed (1) Tests 12 passed (12) Start at 04:14:13 Duration 2.28s (transform 243ms, setup 0ms, collect 686ms, tests 1.25s, environment 0ms, prepare 103ms)",
+            "verification": {
+              "taskId": "TASK-001",
+              "command": [
+                "pnpm",
+                "--filter",
+                "@rails-flow-explorer/core-services",
+                "exec",
+                "vitest",
+                "run",
+                "test/constant-references.test.ts"
+              ],
+              "classification": null,
+              "reason": "command exited 0"
+            },
+            "recordHash": "a84fa642b10b496daf4b9b592d85970de970d5b48499affd67b7213018b58f5c"
+          },
+          {
+            "phase": "refactor",
+            "status": "passed",
+            "timestamp": "2026-12-25T22:44:30.985Z",
+            "result": "PASS",
+            "headSha": "45fb1aba8ba95f96c5e7e8528d580110e308d3b3",
+            "diffFingerprint": "sha256:57382e45f9a472beaffc77e0ec18f51b1601a773c900ba286f171193f617598b",
+            "outputReference": ".ai-kit/state/feature-runs/BUG-004.json#record=2",
+            "evidence": "exit=0 classification=none — /nemesis-workspace/developer-integrations/.wt-rfe-bug-004/packages/core-services ✓ test/constant-references.test.ts (12 tests) 1718ms Test Files 1 passed (1) Tests 12 passed (12) Start at 04:14:26 Duration 3.78s (transform 523ms, setup 0ms, collect 1.21s, tests 1.72s, environment 0ms, prepare 301ms)",
+            "verification": {
+              "taskId": "TASK-001",
+              "command": [
+                "pnpm",
+                "--filter",
+                "@rails-flow-explorer/core-services",
+                "exec",
+                "vitest",
+                "run",
+                "test/constant-references.test.ts"
+              ],
+              "classification": null,
+              "reason": "command exited 0"
+            },
+            "recordHash": "d76ea83ea2166569bae9e0d722a3a039eadf69127842fd79a391d5412bf30fdc"
+          }
+        ]
+      }
+    }
+  },
+  "featureId": "BUG-004"
+}
