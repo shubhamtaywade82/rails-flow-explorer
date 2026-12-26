@@ -10,7 +10,7 @@ import {
   type NodeKind,
 } from "@rails-flow-explorer/graph-core";
 import { Activity, Database, GitFork, ListOrdered, Network, X } from "lucide-react";
-import { findShortestPathApi } from "./api/client.js";
+import { findShortestPathApi, fetchCycles, type CycleSummary } from "./api/client.js";
 import { CommandPalette } from "./components/CommandPalette.js";
 import { FilterSidebar } from "./components/FilterSidebar.js";
 import { FlowCanvas } from "./components/FlowCanvas.js";
@@ -172,6 +172,7 @@ interface WorkspaceBodyProps {
   theme: "dark" | "light";
   selectedNode: GraphNode | null;
   selectedEdge: GraphEdge | null;
+  cycles: CycleSummary["cycles"];
   onSelectNode: (node: GraphNode | null) => void;
   onSelectEdge: (edge: GraphEdge | null) => void;
   onFindPath: () => void;
@@ -194,7 +195,7 @@ function WorkspaceBody(props: WorkspaceBodyProps) {
       />
       <MainViewport wb={wb} filters={filters} theme={props.theme} onSelectNode={props.onSelectNode} onSelectEdge={props.onSelectEdge} />
       <InspectorDrawer
-        graph={wb.payload?.graph ?? null} selectedNode={props.selectedNode} selectedEdge={props.selectedEdge}
+        graph={wb.payload?.graph ?? null} cycles={props.cycles} selectedNode={props.selectedNode} selectedEdge={props.selectedEdge}
         source={wb.source} sourceError={wb.sourceError} onSelectNodeId={selectById}
         onFocusCallGraph={(id) => { wb.setFocusNodeId(id); wb.setMode("call_graph"); }}
         onFocusImpact={(id) => { wb.setFocusNodeId(id); wb.setMode("impact_analysis"); }}
@@ -258,6 +259,7 @@ function WorkbenchHeader(props: {
 export function App() {
   const [selectedNode, setSelectedNodeRef] = useState<GraphNode | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [cycles, setCycles] = useState<CycleSummary["cycles"]>([]);
   const wb = useWorkbenchData(selectedNode);
   const filters = useFilterControls(wb, selectedNode);
   const { theme, toggleTheme } = useThemeState();
@@ -266,11 +268,19 @@ export function App() {
   useKeyboardShortcuts(searchInputRef, () => setPaletteOpen((v) => !v), () => setPaletteOpen(false));
   const handlers = useAppHandlers(wb, filters, drawers);
   useEffect(() => { setSelectedNodeRef(handlers.selectedNode); }, [handlers.selectedNode]);
+  useEffect(() => {
+    if (!wb.selectedRepoId || !wb.payload?.graph) { setCycles([]); return; }
+    const controller = new AbortController();
+    fetchCycles(wb.selectedRepoId, wb.query.trim() || "routes", { signal: controller.signal })
+      .then((res) => setCycles(res.cycles ?? []))
+      .catch(() => setCycles([]));
+    return () => controller.abort();
+  }, [wb.selectedRepoId, wb.payload?.graph]);
   return (
     <div className="workbench" data-theme={theme}>
       <WorkbenchHeader wb={wb} drawers={drawers} theme={theme} searchInputRef={searchInputRef} onToggleTheme={toggleTheme} onSelectRepo={handlers.resetRepo} onOpenPalette={() => setPaletteOpen(true)} />
       {wb.error && <div className="error-box" role="alert"><span>{wb.error}</span><button type="button" className="btn-ghost btn-icon" aria-label="Dismiss error" onClick={() => wb.setError(null)}><X size={13} /></button></div>}
-      <WorkspaceBody wb={wb} filters={filters} drawers={drawers} theme={theme} selectedNode={handlers.selectedNode} selectedEdge={handlers.selectedEdge} onSelectNode={handlers.selectNode} onSelectEdge={handlers.selectEdge} onFindPath={() => void handlers.findPath()} />
+      <WorkspaceBody wb={wb} filters={filters} drawers={drawers} theme={theme} selectedNode={handlers.selectedNode} selectedEdge={handlers.selectedEdge} cycles={cycles} onSelectNode={handlers.selectNode} onSelectEdge={handlers.selectEdge} onFindPath={() => void handlers.findPath()} />
       <McpTraceConsole entries={wb.traces} onClear={wb.clearTraces} />
       <CommandPalette
         open={paletteOpen} nodes={wb.payload?.graph.nodes ?? []} repos={wb.repos}

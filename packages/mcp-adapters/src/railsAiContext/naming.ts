@@ -48,7 +48,9 @@ export function controllerNameFromRoute(target: string): string {
   return camelized.endsWith("Controller") ? camelized : `${camelized}Controller`;
 }
 
-/** Infer a NodeKind and stable node ID from a Rails file path. */
+const LIB_FILE_RE = /^lib\/(.+)\.rb$/;
+
+/** Infer a NodeKind and stable node ID from a Rails or gem file path. */
 export function nodeIdentityFromPath(filePath: string): {
   id: string;
   kind: NodeKind;
@@ -58,6 +60,11 @@ export function nodeIdentityFromPath(filePath: string): {
     if (!rule.prefix.test(filePath)) continue;
     const label = classNameFromFile(filePath);
     return { id: `${rule.kind}:${label}`, kind: rule.kind, label };
+  }
+  const libMatch = LIB_FILE_RE.exec(filePath);
+  if (libMatch) {
+    const label = libMatch[1]!.split("/").map(camelizeSegment).join("::");
+    return { id: `service:${label}`, kind: "service", label };
   }
   if (filePath.startsWith("spec/") || filePath.startsWith("test/")) {
     return { id: `test:${filePath}`, kind: "test", label: filePath };

@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { RepoService } from "@rails-flow-explorer/core-services";
+import type { ComplexityThresholds, RepoService } from "@rails-flow-explorer/core-services";
 import { isDirtyRevision, readRepositorySource } from "@rails-flow-explorer/core-services";
 import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
 import { z } from "zod";
@@ -493,6 +493,186 @@ function registerChangedImpactTool(server: McpServer, repoService: RepoService):
   });
 }
 
+function registerCycleTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_dependency_cycles", {
+    description: "Detect circular dependencies in the feature graph using Tarjan's strongly connected components algorithm.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, refresh }) => {
+    try {
+      const report = await repoService.analyzeCycles(repoId, query, refresh);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerSolidAuditTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_solid_audit", {
+    description: "Audit SOLID principle violations derived from the graph (SRP implemented): classes with multiple responsibility clusters, suspicious names, too many methods. Use principles to filter by SOLID letter; implementedPrinciples reports what RFE can currently detect.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      principles: z.array(z.enum(["S", "O", "L", "I", "D"])).optional()
+        .describe("Filter findings to these SOLID principles (only S/SRP is currently implemented)."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, principles, refresh }) => {
+    try {
+      const report = await repoService.analyzeSolidAudit(repoId, query, refresh, principles);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+const DESIGN_PATTERN_NAMES = [
+  "service_object", "form_object", "query_object", "value_object", "repository",
+  "poro", "strategy", "observer", "decorator", "factory",
+] as const;
+
+function registerDesignPatternsTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_design_patterns", {
+    description: "Detect design patterns (service object, form object, query object, value object, repository, PORO, strategy, observer, decorator, factory) with confidence and multi-signal evidence. Single-signal naming matches are hidden unless includeUndocumented is true.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      pattern: z.enum(DESIGN_PATTERN_NAMES).optional().describe("Filter to a specific pattern name."),
+      includeUndocumented: z.boolean().optional().describe("Include low-confidence matches backed by only one naming/path signal."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, pattern, includeUndocumented, refresh }) => {
+    try {
+      const report = await repoService.detectDesignPatterns(repoId, query, refresh, {
+        ...(pattern ? { pattern } : {}),
+        ...(includeUndocumented !== undefined ? { includeUndocumented } : {}),
+      });
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerDeadCodeTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_dead_code", {
+    description: "Detect potentially unused methods, unreferenced classes, orphaned tests, and unrouted controllers from the feature graph.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, refresh }) => {
+    try {
+      const report = await repoService.analyzeDeadCode(repoId, query, refresh);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+const COMPLEXITY_THRESHOLDS = z.object({
+  maxMethodLines: z.number().int().positive().optional(),
+  maxClassLines: z.number().int().positive().optional(),
+  maxCyclomatic: z.number().int().positive().optional(),
+  maxParameters: z.number().int().positive().optional(),
+  maxNesting: z.number().int().positive().optional(),
+});
+
+type ThresholdOverrides = { [K in keyof ComplexityThresholds]?: number | undefined };
+const THRESHOLD_KEYS: Array<keyof ComplexityThresholds> = [
+  "maxMethodLines", "maxClassLines", "maxCyclomatic", "maxParameters", "maxNesting",
+];
+
+function mergeComplexityThresholds(
+  base: ThresholdOverrides | undefined,
+  top: ThresholdOverrides,
+): Partial<ComplexityThresholds> {
+  const merged: Partial<ComplexityThresholds> = {};
+  for (const key of THRESHOLD_KEYS) {
+    const value = top[key] ?? base?.[key];
+    if (value !== undefined) merged[key] = value;
+  }
+  return merged;
+}
+
+function registerComplexityTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_complexity_report", {
+    description: "Report complexity hotspots: methods over 30 lines, cyclomatic > 10, params > 4, nesting > 3, classes over 300 lines. Sortable by metric.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      thresholds: COMPLEXITY_THRESHOLDS.optional().describe("Optional threshold overrides."),
+      sortBy: z.enum(["cyclomatic", "lines", "parameters", "nesting"]).optional().describe("Hotspot sort metric (default cyclomatic)."),
+      maxMethodLines: z.number().int().positive().optional(),
+      maxClassLines: z.number().int().positive().optional(),
+      maxCyclomatic: z.number().int().positive().optional(),
+      maxParameters: z.number().int().positive().optional(),
+      maxNesting: z.number().int().positive().optional(),
+    },
+    annotations: RO,
+  }, async ({ repoId, thresholds, sortBy, maxMethodLines, maxClassLines, maxCyclomatic, maxParameters, maxNesting }) => {
+    try {
+      const merged = mergeComplexityThresholds(thresholds, {
+        maxMethodLines, maxClassLines, maxCyclomatic, maxParameters, maxNesting,
+      });
+      const report = await repoService.analyzeComplexity(repoId, Object.keys(merged).length > 0 ? merged : undefined, sortBy);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerQualityGateTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_quality_gate", {
+    description: "Run all quality checks (complexity, dead code, cycles, SOLID, coupling) and return pass/fail with violations. Reads .rfe.yml config if present.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+      configPath: z.string().min(1).optional().describe("Path to an RFE config file relative to the repository root."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, refresh, configPath }) => {
+    try {
+      const report = await repoService.runQualityGate(repoId, query, refresh, configPath);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
+function registerTestQualityTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_test_quality", {
+    description: "Analyze test quality: test-to-code ratio, assertion density, untested sources, test smells. Optional focus narrows the report by test/source path or symbol name.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+      focus: z.string().min(1).optional().describe("Path, file name, or symbol name to focus test metrics and coverage on."),
+      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+    },
+    annotations: RO,
+  }, async ({ repoId, query, focus, refresh }) => {
+    try {
+      const report = await repoService.analyzeTestQuality(repoId, query, refresh, focus);
+      return envelopeResult(report, { repository: repoId, revision: null });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
 function registerRefreshTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_refresh_graph", {
     description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
@@ -522,6 +702,13 @@ export function registerRfeTools(server: McpServer, repoService: RepoService, ui
   registerImpactTool(server, repoService);
   registerExplainTool(server, repoService);
   registerChangedImpactTool(server, repoService);
+  registerComplexityTool(server, repoService);
+  registerDeadCodeTool(server, repoService);
+  registerCycleTool(server, repoService);
+  registerSolidAuditTool(server, repoService);
+  registerQualityGateTool(server, repoService);
+  registerDesignPatternsTool(server, repoService);
+  registerTestQualityTool(server, repoService);
   registerRefreshTool(server, repoService);
   registerSystemTools(server, repoService, health);
 }

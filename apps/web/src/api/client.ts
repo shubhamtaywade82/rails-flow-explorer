@@ -37,6 +37,11 @@ export interface SourcePayload {
   lines: Array<{ number: number; content: string }>;
 }
 
+export interface CycleSummary {
+  cycleCount: number;
+  cycles: Array<{ nodes: Array<{ id: string; label: string }>; path: string[]; size: number }>;
+}
+
 let sessionTokenPromise: Promise<string | null> | null = null;
 
 /** Clear cached session token (used between isolated unit tests). */
@@ -111,6 +116,19 @@ export async function fetchGraph(params: {
   return fetchJson<GraphExplorePayload>(
     `/api/repos/${params.repoId}/graph?${search.toString()}`,
     params.signal ? { signal: params.signal } : undefined
+  );
+}
+
+export async function fetchCycles(
+  repoId: string,
+  query: string,
+  options?: { refresh?: boolean; signal?: AbortSignal }
+): Promise<CycleSummary> {
+  const search = new URLSearchParams({ q: query });
+  if (options?.refresh) search.set("refresh", "1");
+  return fetchJson<CycleSummary>(
+    `/api/repos/${repoId}/cycles?${search.toString()}`,
+    options?.signal ? { signal: options.signal } : undefined
   );
 }
 

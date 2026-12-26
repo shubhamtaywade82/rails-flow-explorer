@@ -14,7 +14,7 @@ presented as runtime traces.
 
 | Package | Purpose |
 |---|---|
-| `packages/mcp-server` | Read-only MCP server (`rfe-mcp`) exposing 12 `rfe_*` tools, plus `--check` preflight |
+| `packages/mcp-server` | Read-only MCP server (`rfe-mcp`) exposing 20 `rfe_*` tools (19 read-only), `--check` preflight, and `--quality-gate` CLI |
 | `packages/mcp-adapters` | Outbound MCP client (sanitized environment) and `rails-ai-context` parsers |
 | `packages/core-services` | Repository registry, graph cache (SQLite), source reader, changed-impact |
 | `packages/graph-core` | Zod graph schema, traversal, impact and sequence algorithms |
@@ -82,9 +82,43 @@ Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `r
 | `rfe_impact_analysis` | yes | Direct and transitive callers, data dependents and related tests for a symbol |
 | `rfe_explain_edge` | yes | Confidence and evidence for one edge |
 | `rfe_get_changed_impact` | yes | Blast radius for changed files (given, or from `git diff` when omitted) |
+| `rfe_complexity_report` | yes | Method/class complexity hotspots (lines, cyclomatic, parameters, nesting) against configurable thresholds |
+| `rfe_dead_code` | yes | Potentially unused methods, unreferenced classes, orphaned tests, unrouted controllers and dangling routes |
+| `rfe_dependency_cycles` | yes | Circular dependencies between components using strongly connected components |
+| `rfe_solid_audit` | yes | SOLID violations from the graph (SRP implemented; `principles` filters by letter and `implementedPrinciples` reports coverage) |
+| `rfe_design_patterns` | yes | Recognized Ruby/Rails patterns with confidence, multi-signal evidence, pattern filter and `includeUndocumented` |
+| `rfe_quality_gate` | yes | Aggregated quality gate with `.rfe.yml` thresholds, excluded paths, error/warning counts and pass/fail |
+| `rfe_test_quality` | yes | Test-to-code coverage, assertion density, mock counts and heuristic test smells, optionally narrowed by `focus` |
 | `rfe_refresh_graph` | **no** | Re-reads Git state and invalidates cached graphs. It writes only the RFE cache, never repository files |
 
 Tools that take a symbol, file, or edge id default `query` to a term derived from it when omitted. `symbolId` is accepted as an alias for `symbol`, and `focus`/`focusNodeId` are interchangeable on the feature-graph and impact tools.
+
+Quality analysis is additive: it reuses the graph, Prism AST scans and the SQLite cache, and never writes to the analyzed repository. Standalone Ruby repositories (gems or non-Rails apps detected by `lib/` + `*.gemspec` or `Gemfile`) are indexed by an embedded Prism graph builder instead of `rails-ai-context`.
+
+Configure thresholds in `.rfe.yml` (or `.rfe.yaml` / `.rfe.json`) at the repository root, or pass `configPath` to `rfe_quality_gate`:
+
+```yaml
+quality:
+  max_method_lines: 30
+  max_class_lines: 300
+  max_params: 4
+  max_nesting: 3
+  max_cyclomatic: 10
+  max_coupling_afferent: 15
+  forbidden_patterns: []
+  excluded_paths: []
+  fail_on_error: true
+```
+
+`excluded_paths` accepts directory prefixes (for example `vendor/` or `app/generated/`) and `*`/`**` globs, and filters every quality-gate check. Findings carry repository-relative file paths and line numbers when the graph or Prism scan provides them.
+
+## Quality gate in CI
+
+```bash
+rfe-mcp --quality-gate --repo . --format sarif --output rfe-quality-gate.sarif
+```
+
+`--format json|sarif` selects the report format (SARIF 2.1.0 for GitHub Code Scanning), `--config-path` points at an explicit config file, `--markdown-output` writes the Markdown summary to a file, and `--allow-failures` exits 0 even when the gate fails. When `GITHUB_STEP_SUMMARY` is set, the same Markdown summary is appended. The composite GitHub Action in `action.yml` wraps this command, exposes `sarif-file` and `passed` outputs, and posts or updates a pull request comment with the summary when `comment-on-pr` is enabled (default).
 
 ## Configuration
 

@@ -4,8 +4,15 @@ import { Activity, Check, Copy, FileCode2, GitFork, X } from "lucide-react";
 import type { SourcePayload } from "../api/client.js";
 import { NODE_KIND_META } from "../layout/dagreLayout.js";
 
+export interface CyclePath {
+  nodes: Array<{ id: string; label: string }>;
+  path: string[];
+  size: number;
+}
+
 export interface InspectorDrawerProps {
   graph: FeatureGraph | null;
+  cycles?: CyclePath[];
   selectedNode: GraphNode | null;
   selectedEdge: GraphEdge | null;
   source: SourcePayload | null;
@@ -48,7 +55,33 @@ function EntrypointsCard({ entrypoints, onSelectNodeId }: { entrypoints: GraphNo
   );
 }
 
-function InspectorOverview({ graph, onSelectNodeId, onClose }: { graph: FeatureGraph | null; onSelectNodeId: (id: string) => void; onClose: () => void }) {
+function CyclesCard({ cycles, nodeMap, onSelectNodeId }: { cycles: CyclePath[]; nodeMap: Map<string, GraphNode>; onSelectNodeId: (id: string) => void }) {
+  if (cycles.length === 0) return null;
+  return (
+    <section className="panel-card">
+      <h3>Dependency Cycles ({cycles.length})</h3>
+      <div className="symbol-list">
+        {cycles.map((cycle, i) => (
+          <div key={i} style={{ marginBottom: 8 }}>
+            <div className="muted-path" style={{ marginBottom: 4 }}>Cycle {i + 1} ({cycle.size} nodes)</div>
+            <div className="impact-chips">
+              {cycle.path.map((id, j) => (
+                <span key={j}>
+                  <button type="button" className="chip-btn" onClick={() => onSelectNodeId(id)}>
+                    {nodeMap.get(id)?.label ?? id}
+                  </button>
+                  {j < cycle.path.length - 1 && <span style={{ margin: "0 2px" }}>→</span>}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function InspectorOverview({ graph, cycles, onSelectNodeId, onClose }: { graph: FeatureGraph | null; cycles: CyclePath[]; onSelectNodeId: (id: string) => void; onClose: () => void }) {
   const entryKinds = new Set(["route", "controller", "service", "job"]);
   const entrypoints = (graph?.nodes ?? []).filter((n) => entryKinds.has(n.kind)).slice(0, 8);
   return (
@@ -66,6 +99,7 @@ function InspectorOverview({ graph, onSelectNodeId, onClose }: { graph: FeatureG
             <p className="muted-path">Query: {graph.query}</p>
             <p className="muted-path">Providers: {graph.providers.join(", ") || "none"}</p>
           </section>
+          <CyclesCard cycles={cycles} nodeMap={new Map(graph.nodes.map((n) => [n.id, n]))} onSelectNodeId={onSelectNodeId} />
           <EntrypointsCard entrypoints={entrypoints} onSelectNodeId={onSelectNodeId} />
         </>
       )}
@@ -261,11 +295,12 @@ function InspectorBody(props: { tab: InspectorTab; propsRef: InspectorDrawerProp
 export function InspectorDrawer(props: InspectorDrawerProps) {
   const [tab, setTab] = useState<InspectorTab>("source");
   if (!props.selectedNode && !props.selectedEdge) {
-    return <InspectorOverview graph={props.graph} onSelectNodeId={props.onSelectNodeId} onClose={props.onClose} />;
+    return <InspectorOverview graph={props.graph} cycles={props.cycles ?? []} onSelectNodeId={props.onSelectNodeId} onClose={props.onClose} />;
   }
   const nodeMap = new Map((props.graph?.nodes ?? []).map((n) => [n.id, n]));
   return (
     <aside className="inspector" aria-label="Selection inspector">
+      <CyclesCard cycles={props.cycles ?? []} nodeMap={nodeMap} onSelectNodeId={props.onSelectNodeId} />
       <InspectorHeader
         node={props.selectedNode} edge={props.selectedEdge} graph={props.graph} nodeMap={nodeMap}
         onSelectNodeId={props.onSelectNodeId} onFocusCallGraph={props.onFocusCallGraph} onFocusImpact={props.onFocusImpact} onClose={props.onClose}

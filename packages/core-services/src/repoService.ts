@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, realpath } from "node:fs/promises";
+import { access, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import {
@@ -15,6 +15,16 @@ import {
 import type { SourceReader } from "@rails-flow-explorer/mcp-adapters";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
 import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
+import { analyzeComplexity, type ComplexityReport, type ComplexitySortBy, type ComplexityThresholds } from "./complexityReport.js";
+import { enrichGraphWithComplexity } from "./complexityEnrichment.js";
+import { enrichGraphWithPatterns } from "./patternEnrichment.js";
+import { buildRubyGraph } from "./rubyGraphBuilder.js";
+import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
+import { detectCycles, type CycleReport } from "./cycleDetector.js";
+import { runQualityGate, type QualityGateReport } from "./qualityGate.js";
+import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyzer.js";
+import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
+import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
@@ -85,14 +95,24 @@ async function readGitSnapshot(repoPath: string): Promise<{ branch: string; revi
   return { branch, revision: `${headSha}+dirty.${dirtyHash}` };
 }
 
-async function assertRailsRepo(repoPath: string): Promise<string> {
+export type RepoKind = "rails" | "ruby_gem" | "ruby_app";
+
+async function detectRepoKind(repoPath: string): Promise<{ kind: RepoKind; real: string }> {
   const real = await realpath(repoPath);
   try {
     await access(path.join(real, "config/routes.rb"));
-    return real;
-  } catch {
-    throw new RepoValidationError(`Directory is not a Rails app (missing config/routes.rb): ${repoPath}`);
-  }
+    return { kind: "rails", real };
+  } catch { /* not rails */ }
+  try {
+    await access(path.join(real, "lib"));
+    const files = await readdir(real);
+    if (files.some((f) => f.endsWith(".gemspec"))) return { kind: "ruby_gem", real };
+  } catch { /* no lib */ }
+  try {
+    await access(path.join(real, "Gemfile"));
+    return { kind: "ruby_app", real };
+  } catch { /* no gemfile */ }
+  throw new RepoValidationError(`Directory is not a Rails app or Ruby project (missing config/routes.rb, lib/, or Gemfile): ${repoPath}`);
 }
 
 /** Shared repository registry, graph cache/exploration, path search, and impact service. */
@@ -104,12 +124,13 @@ export class RepoService {
   ) {}
 
   async registerRepo(inputPath: string, customName?: string): Promise<RepoRecord> {
-    const resolved = await assertRailsRepo(inputPath);
+    const { kind, real: resolved } = await detectRepoKind(inputPath);
     const existing = this.cache.listRepos().find((r) => r.path === resolved);
     const snapshot = await readGitSnapshot(resolved);
     const id = existing?.id ?? createHash("sha256").update(resolved).digest("hex").slice(0, 12);
     const record: RepoRecord = {
       id,
+      kind,
       name: customName?.trim() || path.basename(resolved),
       path: resolved,
       branch: snapshot.branch,
@@ -199,9 +220,14 @@ export class RepoService {
     const hit = refresh ? undefined : this.cache.getGraph(repo.id, query, repo.revision, variant);
     if (hit) return { graph: hit, cached: true };
     const readSource: SourceReader = (file) => tryReadRepositoryText(repo.path, file);
-    const fetched = await this.fetchGraph({ repository: repo.path, revision: repo.revision, query, readSource });
-    const enriched = await enrichGraphFromRubySource(repo.path, fetched);
-    const documented = await enrichGraphWithYard(repo.path, enriched, this.yard);
+    const railsRepo = !repo.kind || repo.kind === "rails";
+    const fetched = railsRepo
+      ? await this.fetchGraph({ repository: repo.path, revision: repo.revision, query, readSource })
+      : await buildRubyGraph(repo.path, { repository: repo.path, revision: repo.revision, query });
+    const enriched = railsRepo ? await enrichGraphFromRubySource(repo.path, fetched) : fetched;
+    const complexityEnriched = await enrichGraphWithComplexity(repo.path, enriched);
+    const patternEnriched = enrichGraphWithPatterns(complexityEnriched);
+    const documented = await enrichGraphWithYard(repo.path, patternEnriched, this.yard);
     // Summarised from the final graph, after every enrichment, so the counts describe what is cached and served.
     const graph: FeatureGraph = {
       ...documented,
@@ -260,6 +286,115 @@ export class RepoService {
     const { graph, widened } = await this.graphCoveringChange(repoId, explored.graph, changed, refresh === true);
     const report = await computeVerifiedChangedImpact(repo.path, graph, changed);
     return widened ? { ...report, unverifiedNotes: [...report.unverifiedNotes, WIDENED_NOTE] } : report;
+  }
+
+  async analyzeCycles(repoId: string, query?: string, refresh?: boolean): Promise<CycleReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return detectCycles(explored.graph);
+  }
+
+  async analyzeSolidAudit(
+    repoId: string,
+    query?: string,
+    refresh?: boolean,
+    principles?: SolidPrinciple[],
+  ): Promise<SolidAuditReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return analyzeSolidAudit(explored.graph, principles && principles.length > 0 ? { principles } : {});
+  }
+
+  async detectDesignPatterns(
+    repoId: string,
+    query?: string,
+    refresh?: boolean,
+    options: PatternOptions = {},
+  ): Promise<PatternReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return detectPatterns(explored.graph, options);
+  }
+
+  async runQualityGate(repoId: string, query?: string, refresh?: boolean, configPath?: string): Promise<QualityGateReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const resolvedQuery = (query ?? "routes").trim() || "routes";
+    const graph = resolvedQuery === "routes"
+      ? await this.fullAppGraph(stored, refresh === true)
+      : (await this.baseGraph(stored, resolvedQuery, refresh === true)).graph;
+    return runQualityGate(stored.path, graph, configPath);
+  }
+
+  /** Build one merged graph for a whole Rails app by exploring each controller/service feature. */
+  private async fullAppGraph(repo: RepoRecord, refresh: boolean): Promise<FeatureGraph> {
+    const variant = yardVariant(this.yard);
+    const hit = refresh ? undefined : this.cache.getGraph(repo.id, "routes", repo.revision, variant);
+    if (hit) return hit;
+    const terms = await this.featureTerms(repo.path);
+    const graphs: FeatureGraph[] = [];
+    for (const term of terms) {
+      const { graph } = await this.baseGraph(repo, term, refresh);
+      graphs.push(graph);
+    }
+    const merged = graphs.length > 0 ? mergeFeatureGraphs(graphs) : await this.baseGraph(repo, "routes", refresh).then((r) => r.graph);
+    const graph: FeatureGraph = {
+      ...merged,
+      repository: repo.path,
+      revision: repo.revision,
+      query: "routes",
+      sourceLocations: summarizeSourceLocations(merged),
+    };
+    this.cache.saveGraph(repo.id, graph, variant);
+    return graph;
+  }
+
+  /** Derive feature terms from controller and service file names. */
+  private async featureTerms(repoPath: string): Promise<string[]> {
+    const terms = new Set<string>();
+    for (const dir of ["app/controllers", "app/services", "app/jobs", "app/mailers"]) {
+      const full = path.join(repoPath, dir);
+      let entries: string[] = [];
+      try { entries = await readdir(full); } catch { continue; }
+      for (const entry of entries) {
+        if (!entry.endsWith(".rb")) continue;
+        const base = entry.replace(/\.rb$/, "");
+        const term = base.replace(/_(controller|service|job|mailer)$/, "");
+        const camel = term.split("_").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("");
+        if (camel) terms.add(camel);
+      }
+    }
+    return [...terms].slice(0, 30);
+  }
+
+  async analyzeTestQuality(repoId: string, query?: string, refresh?: boolean, focus?: string): Promise<TestQualityReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return analyzeTestQuality(stored.path, explored.graph, {}, focus);
+  }
+
+  async analyzeDeadCode(repoId: string, query?: string, refresh?: boolean): Promise<DeadCodeReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    await this.syncSnapshot(stored);
+    const explored = await this.exploreGraph({ repoId, query: query ?? "routes", mode: "feature_flow", refresh: refresh === true });
+    return detectDeadCode(explored.graph);
+  }
+
+  async analyzeComplexity(repoId: string, thresholds?: Partial<ComplexityThresholds>, sortBy?: ComplexitySortBy): Promise<ComplexityReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    const repo = await this.syncSnapshot(stored);
+    return analyzeComplexity(repo.path, thresholds, sortBy);
   }
 
   private async graphCoveringChange(repoId: string, graph: FeatureGraph, changed: string[], refresh: boolean): Promise<{ graph: FeatureGraph; widened: boolean }> {
