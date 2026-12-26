@@ -218,6 +218,20 @@ describe("@rails-flow-explorer/core-services", () => {
       } finally { await rm(tmp, { recursive: true, force: true }); }
     });
 
+    it("flags a registered repository whose directory was deleted as missing and stale in the freshness report", async () => {
+      const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-fresh-"));
+      const repoDir = path.join(tmp, "app");
+      await mkdir(path.join(repoDir, "config"), { recursive: true });
+      await writeFile(path.join(repoDir, "config/routes.rb"), "Rails.application.routes.draw {}\n");
+      const service = new RepoService(new CacheStore(path.join(tmp, "cache.db")), async () => { throw new Error("unreachable"); });
+      try {
+        const repo = await service.registerRepo(repoDir);
+        expect((await service.inspectFreshness()).find((r) => r.id === repo.id)).toMatchObject({ missing: false });
+        await rm(repoDir, { recursive: true, force: true });
+        expect((await service.inspectFreshness()).find((r) => r.id === repo.id)).toMatchObject({ missing: true, stale: true });
+      } finally { await rm(tmp, { recursive: true, force: true }); }
+    });
+
     it("reports a registered repository whose directory was deleted instead of failing to spawn the provider", async () => {
       const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-gone-"));
       const repoDir = path.join(tmp, "app");

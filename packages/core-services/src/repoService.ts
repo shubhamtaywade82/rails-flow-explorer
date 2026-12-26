@@ -55,6 +55,8 @@ export interface RepoFreshnessReport {
   currentRevision: string;
   dirty: boolean;
   stale: boolean;
+  /** The registered directory no longer exists, so no graph can be built for it. */
+  missing: boolean;
 }
 
 export class RepoValidationError extends Error {
@@ -175,6 +177,7 @@ export class RepoService {
       repos.map(async (repo) => {
         const snapshot = await readGitSnapshot(repo.path);
         const currentRevision = snapshot.revision;
+        const missing = await access(repo.path).then(() => false, () => true);
         return {
           id: repo.id,
           name: repo.name,
@@ -182,7 +185,8 @@ export class RepoService {
           recordedRevision: repo.revision,
           currentRevision,
           dirty: isDirtyRevision(currentRevision),
-          stale: repo.revision !== currentRevision,
+          stale: missing || repo.revision !== currentRevision,
+          missing,
         };
       }),
     );

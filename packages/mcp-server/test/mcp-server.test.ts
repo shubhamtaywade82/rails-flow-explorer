@@ -496,10 +496,11 @@ describe("@rails-flow-explorer/mcp-server", () => {
     expect(search.revision).toContain("+dirty.");
     expect(search.unverifiedNotes.join("\n")).toContain("dirty");
 
-    const listed = parseJsonResult<Envelope<{ repos: Array<{ dirty?: boolean }> }>>(
+    const listed = parseJsonResult<Envelope<{ repos: Array<{ dirty?: boolean; missing?: boolean }> }>>(
       (await client.callTool({ name: "rfe_list_repositories", arguments: {} })) as never,
     );
     expect(listed.data.repos[0]!.dirty).toBe(true);
+    expect(listed.data.repos[0]!.missing).toBe(false);
 
     await Promise.all([client.close(), mcpServer.close()]);
   });

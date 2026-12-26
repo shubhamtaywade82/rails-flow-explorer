@@ -103,6 +103,7 @@ async function healthPayload(repoService: RepoService, health: HealthOptions) {
           currentRevision: r.revision,
           dirty: isDirtyRevision(r.revision),
           stale: false,
+          missing: false,
         }));
   } catch {
     cacheStatus = "error";
@@ -147,6 +148,7 @@ function registerSystemTools(server: McpServer, repoService: RepoService, health
         recordedRevision: repo.revision,
         dirty: freshness?.dirty ?? isDirtyRevision(repo.revision),
         stale: freshness?.stale ?? false,
+        missing: freshness?.missing ?? false,
       }, { repository: repo.id, revision: freshness?.currentRevision ?? repo.revision });
     } catch (err) {
       return errorResult(err);
@@ -178,7 +180,7 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
     const freshById = new Map(freshnessList.map((r) => [r.id, r]));
     const repos = repoService.listRepos().map((r) => {
       const f = freshById.get(r.id);
-      return { ...r, revision: f?.currentRevision ?? r.revision, dirty: f?.dirty ?? isDirtyRevision(r.revision), stale: f?.stale ?? false };
+      return { ...r, revision: f?.currentRevision ?? r.revision, dirty: f?.dirty ?? isDirtyRevision(r.revision), stale: f?.stale ?? false, missing: f?.missing ?? false };
     });
     return envelopeResult({ repos });
   });
