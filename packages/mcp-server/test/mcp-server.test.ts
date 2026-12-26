@@ -86,7 +86,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it("exposes all 13 rfe_* tools (12 read-only) over MCP with versioned envelopes and bounds", async () => {
+  it("exposes all 20 rfe_* tools (19 read-only) over MCP with versioned envelopes and bounds", async () => {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
     const registered = await repoService.registerRepo(repoDir, "shop");
     const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173", probeRailsAiContext: async () => "rails-ai-context test" });
@@ -96,6 +96,10 @@ describe("@rails-flow-explorer/mcp-server", () => {
 
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "rfe_complexity_report",
+      "rfe_dead_code",
+      "rfe_dependency_cycles",
+      "rfe_design_patterns",
       "rfe_explain_edge",
       "rfe_find_path",
       "rfe_get_capabilities",
@@ -107,8 +111,11 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_health",
       "rfe_impact_analysis",
       "rfe_list_repositories",
+      "rfe_quality_gate",
       "rfe_refresh_graph",
       "rfe_search_feature",
+      "rfe_solid_audit",
+      "rfe_test_quality",
     ]);
     // rfe_refresh_graph writes the RFE cache, so it is not read-only; no tool writes repository files.
     expect(tools.find((t) => t.name === "rfe_refresh_graph")?.annotations?.readOnlyHint).toBe(false);
@@ -244,6 +251,42 @@ describe("@rails-flow-explorer/mcp-server", () => {
     }
     const explain = parseJsonResult<Envelope<unknown>>(await call("rfe_explain_edge", { edgeId: "e1" }));
     expect(explain.evidence[0]?.description).toBe("Route invokes service");
+    await close();
+  });
+
+  it("returns a test quality report via rfe_test_quality", async () => {
+    const { call, close } = await connectClient();
+    const res = parseJsonResult<Envelope<{ status: string; summary: { untestedCount: number } }>>(await call("rfe_test_quality", {}));
+    expect(res.schemaVersion).toBe("1.0");
+    expect(res.repository).toBeTruthy();
+    expect(["ok", "failed", "unavailable"]).toContain(res.data.status);
+    expect(typeof res.data.summary.untestedCount).toBe("number");
+    await close();
+  });
+
+  it("passes SOLID principle, pattern, and test-quality focus filters through the tools", async () => {
+    const { call, close } = await connectClient();
+    const solid = parseJsonResult<Envelope<{
+      solid: { violations: unknown[]; requestedPrinciples: string[]; implementedPrinciples: string[] };
+    }>>(await call("rfe_solid_audit", { principles: ["O", "D"] }));
+    expect(solid.data.solid.violations).toEqual([]);
+    expect(solid.data.solid.requestedPrinciples).toEqual(["O", "D"]);
+    expect(solid.data.solid.implementedPrinciples).toEqual(["S", "D"]);
+
+    const patterns = parseJsonResult<Envelope<{
+      summary: Record<string, number>;
+      matches: Array<{ pattern: string }>;
+    }>>(await call("rfe_design_patterns", { pattern: "service_object", includeUndocumented: true }));
+    expect(patterns.data.matches.length).toBeGreaterThanOrEqual(1);
+    expect(patterns.data.matches.every((m) => m.pattern === "service_object")).toBe(true);
+    expect(patterns.data.summary.service_object).toBeGreaterThanOrEqual(1);
+    expect(patterns.data.summary.form_object).toBe(0);
+
+    const testQuality = parseJsonResult<Envelope<{
+      status: string;
+      focus?: string;
+    }>>(await call("rfe_test_quality", { focus: "checkout" }));
+    if (testQuality.data.status === "ok") expect(testQuality.data.focus).toBe("checkout");
     await close();
   });
 

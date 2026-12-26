@@ -7,7 +7,7 @@ Each answer carries its provenance (repository, revision, whether the checkout i
 ## Requirements
 
 - Node.js 24 or later.
-- Ruby with the `rails-ai-context` gem (tested with 5.39.1). Without it the server still answers, from static analysis only, and says so.
+- Ruby with the `rails-ai-context` gem (tested with 5.39.1) for Rails repositories. Without it the server still answers, from static analysis only, and says so. Standalone Ruby gems/apps are indexed with Ruby's bundled Prism parser and do not need `rails-ai-context`.
 
 ## Install
 
@@ -43,9 +43,19 @@ The flag takes precedence over the environment variable.
 
 ## Tools
 
-Twelve tools are read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get_capabilities`, `rfe_search_feature`, `rfe_get_feature_graph`, `rfe_get_symbol`, `rfe_get_source`, `rfe_find_path`, `rfe_impact_analysis`, `rfe_explain_edge` and `rfe_get_changed_impact`.
+Twenty tools are exposed: nineteen read-only and one cache-refreshing tool.
+
+Read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get_capabilities`, `rfe_search_feature`, `rfe_get_feature_graph`, `rfe_get_symbol`, `rfe_get_source`, `rfe_find_path`, `rfe_impact_analysis`, `rfe_explain_edge`, `rfe_get_changed_impact`, `rfe_complexity_report`, `rfe_dead_code`, `rfe_dependency_cycles`, `rfe_solid_audit`, `rfe_design_patterns`, `rfe_quality_gate` and `rfe_test_quality`.
 
 `rfe_refresh_graph` is the one exception. It rewrites the cached index for a repository. The kit grants it under its own capability, `code_index.refresh`, and never as a read-only tool.
+
+## Quality gate CLI
+
+```bash
+rfe-mcp --quality-gate --repo /path/to/app --format sarif --output rfe.sarif
+```
+
+`--format` accepts `json` (default) or `sarif` (SARIF 2.1.0); `--config-path` selects an explicit `.rfe.yml`/`.rfe.yaml`/`.rfe.json`; `--markdown-output` writes the Markdown summary (also appended to `GITHUB_STEP_SUMMARY` when set); `--allow-failures` makes the command exit 0 even when the gate reports errors. Thresholds default to the code-quality guide and can be overridden in the repository's `.rfe.yml`.
 
 ## Security
 

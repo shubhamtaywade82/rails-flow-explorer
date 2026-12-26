@@ -428,4 +428,19 @@ describe("concern path normalization and classification", () => {
       )
     ).toBe(true);
   });
+
+  it("maps gem lib paths to namespaced constant nodes and keeps specs as test nodes", () => {
+    expect(nodeIdentityFromPath("lib/shop.rb")).toEqual({ id: "service:Shop", kind: "service", label: "Shop" });
+    expect(nodeIdentityFromPath("lib/shop/cart.rb")).toEqual({ id: "service:Shop::Cart", kind: "service", label: "Shop::Cart" });
+    expect(nodeIdentityFromPath("lib/shop/pricing/calculator.rb")).toEqual({
+      id: "service:Shop::Pricing::Calculator",
+      kind: "service",
+      label: "Shop::Pricing::Calculator",
+    });
+    expect(nodeIdentityFromPath("spec/shop/cart_spec.rb")).toEqual({
+      id: "test:spec/shop/cart_spec.rb",
+      kind: "test",
+      label: "spec/shop/cart_spec.rb",
+    });
+  });
 });

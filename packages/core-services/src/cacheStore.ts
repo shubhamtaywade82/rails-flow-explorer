@@ -4,10 +4,11 @@ import { DatabaseSync } from "node:sqlite";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 
 /** Version of the normalized FeatureGraph output and of the graphs table layout. */
-export const GRAPH_CACHE_VERSION = 9;
+export const GRAPH_CACHE_VERSION = 10;
 
 export interface RepoRecord {
   id: string;
+  kind?: string;
   name: string;
   path: string;
   branch: string;
@@ -18,6 +19,7 @@ export interface RepoRecord {
 const REPOSITORIES_SQL = `
   CREATE TABLE IF NOT EXISTS repositories (
     id TEXT PRIMARY KEY,
+    kind TEXT,
     name TEXT NOT NULL,
     path TEXT NOT NULL UNIQUE,
     branch TEXT NOT NULL,
@@ -65,15 +67,22 @@ export class CacheStore {
     const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
     if (row.user_version === GRAPH_CACHE_VERSION) return;
     this.db.exec("DROP TABLE IF EXISTS graphs");
+    // Add kind column to repositories if missing (migration from v9)
+    try {
+      this.db.exec("ALTER TABLE repositories ADD COLUMN kind TEXT");
+    } catch {
+      // Column already exists
+    }
     this.db.exec(`PRAGMA user_version = ${GRAPH_CACHE_VERSION}`);
   }
 
   listRepos(): RepoRecord[] {
     const rows = this.db
-      .prepare("SELECT id, name, path, branch, revision, updated_at FROM repositories ORDER BY updated_at DESC")
+      .prepare("SELECT id, kind, name, path, branch, revision, updated_at FROM repositories ORDER BY updated_at DESC")
       .all() as Array<Record<string, string>>;
     return rows.map((row) => ({
       id: row.id!,
+      ...(row.kind ? { kind: row.kind } : {}),
       name: row.name!,
       path: row.path!,
       branch: row.branch!,
@@ -84,11 +93,12 @@ export class CacheStore {
 
   getRepo(id: string): RepoRecord | undefined {
     const row = this.db
-      .prepare("SELECT id, name, path, branch, revision, updated_at FROM repositories WHERE id = ?")
+      .prepare("SELECT id, kind, name, path, branch, revision, updated_at FROM repositories WHERE id = ?")
       .get(id) as Record<string, string> | undefined;
     if (!row) return undefined;
     return {
       id: row.id!,
+      ...(row.kind ? { kind: row.kind } : {}),
       name: row.name!,
       path: row.path!,
       branch: row.branch!,
@@ -100,15 +110,16 @@ export class CacheStore {
   upsertRepo(repo: RepoRecord): void {
     this.db
       .prepare(
-        `INSERT INTO repositories (id, name, path, branch, revision, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO repositories (id, kind, name, path, branch, revision, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(path) DO UPDATE SET
+           kind = excluded.kind,
            name = excluded.name,
            branch = excluded.branch,
            revision = excluded.revision,
            updated_at = excluded.updated_at`
       )
-      .run(repo.id, repo.name, repo.path, repo.branch, repo.revision, repo.updatedAt);
+      .run(repo.id, repo.kind ?? null, repo.name, repo.path, repo.branch, repo.revision, repo.updatedAt);
   }
 
   getGraph(repoId: string, query: string, revision: string, variant: string): FeatureGraph | undefined {

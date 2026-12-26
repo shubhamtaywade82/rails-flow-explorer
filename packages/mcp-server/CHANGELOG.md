@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.6.0...v0.7.0) (2026-12-26)
+
+
+### Features
+
+* **rfe:** add graph-based dependency-inversion (DIP) checks to SOLID audit ([a027d3a](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/a027d3ae51434ed103b92fa3e72aea01bf4378f3))
+* **rfe:** add Prism graph builder for standalone Ruby gems and apps (Phase 3.2-3.3) ([c4d9524](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/c4d952486ec54f17bb84d788a43459ed123eaa1a))
+* **rfe:** add quality analysis platform — complexity, dead code, cycles, SOLID, design patterns ([a8fb560](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/a8fb56035885e228c94562e9da9945d765360e37))
+* **rfe:** add quality gate tool and config loader (Phase 4.1-4.2) ([84562e5](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/84562e5f0a90fdf6ccfe9e313acc5708cc7cafc0))
+* **rfe:** add test quality analysis, quality gate CLI, and SARIF action (Phase 4.3-5) ([6b427e3](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/6b427e32f9fd691db6c166acd4adf4429399f8c6))
+* **rfe:** complete quality tool filters, summary output, and PR comments ([09a5a27](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/09a5a270104ff6ff7b6e315bf0dcc1ca43fa54e7))
+* **rfe:** harden quality findings with exclusions, line evidence, and multi-signal patterns ([dc987ff](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/dc987ff27971df882618b4e5104854ae3f99e150))
+* **rfe:** quality analysis platform — metrics, SOLID/patterns, standalone Ruby, quality gate/SARIF, test quality ([1c6f724](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/1c6f7244ea062f961678593ababe1186a5789aaf))
+
 ## [0.6.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.5.0...v0.6.0) (2026-12-24)
 
 
