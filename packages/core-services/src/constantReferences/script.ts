@@ -138,10 +138,20 @@ class ConstantCollector < Prism::Visitor
 end
 
 def ruby_files(root)
+  real_root = File.realpath(root)
+  prefix = real_root.end_with?(File::SEPARATOR) ? real_root : "#{real_root}#{File::SEPARATOR}"
   Dir.glob("**/*.{rb,rake}", base: root).sort.select do |rel|
     full = File.join(root, rel)
     parts = rel.split("/")
-    !File.symlink?(full) && parts.none? { |part| part.start_with?(".") || SKIP_DIRS.include?(part) }
+    next false if parts.any? { |part| part.start_with?(".") || SKIP_DIRS.include?(part) }
+    next false if File.symlink?(full)
+    # Resolve parent directory symlinks as well as leaf symlinks so files outside root are never read.
+    real_full = begin
+      File.realpath(full)
+    rescue Errno::ENOENT, Errno::ELOOP
+      nil
+    end
+    real_full&.start_with?(prefix)
   end
 end
 

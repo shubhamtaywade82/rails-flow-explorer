@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   parseScanOutput,
   scanConstantReferences,
@@ -99,6 +99,59 @@ describe.skipIf(!RUBY_WITH_PRISM)("constant reference scan (requires ruby with p
       const mixinRef = scan.references.find((r) => r.file === "app/services/dhan/client.rb" && r.resolved === "DhanhqErrorHandler");
       expect(mixinRef?.mixin).toBe(true);
     } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("excludes Ruby files reached through symlinked parent directories outside repo root", async () => {
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-prism-symlink-"));
+    try {
+      const repo = path.join(tmp, "repo");
+      const outside = path.join(tmp, "outside");
+      await mkdir(path.join(repo, "app/models"), { recursive: true });
+      await mkdir(outside, { recursive: true });
+      await writeFile(path.join(repo, "app/models/budget.rb"), "class Budget\nend\n");
+      await writeFile(path.join(outside, "escaped.rb"), "class EscapedSecret\nend\n");
+      await symlink(outside, path.join(repo, "app/models/linked"));
+
+      const scan = await scanConstantReferences(repo, []);
+      expect(scan.status).toBe("ok");
+      if (scan.status !== "ok") return;
+      expect(scan.definitions?.some((d) => d.name === "Budget")).toBe(true);
+      expect(scan.definitions?.some((d) => d.name === "EscapedSecret")).toBe(false);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("scanConstantReferences environment sanitization (fake ruby)", () => {
+  it("strips SECRET_API_KEY, DATABASE_URL, and RUBYOPT from the child ruby process", async () => {
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-scan-env-"));
+    try {
+      const bin = path.join(tmp, "bin");
+      const repo = path.join(tmp, "repo");
+      const record = path.join(tmp, "env.txt");
+      await mkdir(bin, { recursive: true });
+      await mkdir(repo, { recursive: true });
+      const fakeRuby = [
+        "#!/bin/sh",
+        `printf '%s\\n%s\\n%s\\n' "\${SECRET_API_KEY-unset}" "\${DATABASE_URL-unset}" "\${RUBYOPT-unset}" > "${record}"`,
+        `printf '{"scannedFiles":0,"parseErrors":[],"references":[]}'`,
+        "",
+      ].join("\n");
+      await writeFile(path.join(bin, "ruby"), fakeRuby, { mode: 0o755 });
+      vi.stubEnv("PATH", `${bin}${path.delimiter}${process.env.PATH ?? ""}`);
+      vi.stubEnv("SECRET_API_KEY", "leak-secret");
+      vi.stubEnv("DATABASE_URL", "postgres://secret");
+      vi.stubEnv("RUBYOPT", "-rnot-allowed");
+
+      const scan = await scanConstantReferences(repo, ["Budget"]);
+      expect(scan.status).toBe("ok");
+      const recorded = (await readFile(record, "utf8")).trim().split("\n");
+      expect(recorded).toEqual(["unset", "unset", "unset"]);
+    } finally {
+      vi.unstubAllEnvs();
       await rm(tmp, { recursive: true, force: true });
     }
   });

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { buildSanitizedEnv } from "@rails-flow-explorer/mcp-adapters";
 import { CONSTANT_REFERENCE_SCRIPT } from "./script.js";
 
 export type ReferenceRelation = "code" | "test" | "migration" | "association_class_name";
@@ -82,7 +83,10 @@ function isReference(value: unknown): value is ConstantReference {
  */
 export function scanConstantReferences(repoRoot: string, targets: string[]): Promise<ConstantScan> {
   return new Promise((resolve) => {
-    const child = spawn("ruby", ["-", repoRoot, ...targets], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn("ruby", ["-", repoRoot, ...targets], {
+      stdio: ["pipe", "pipe", "pipe"],
+      env: buildSanitizedEnv(),
+    });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => {
