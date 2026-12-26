@@ -57,6 +57,8 @@ export function scanRubyGraph(repoRoot: string): Promise<RubyGraphScan> {
       }
       resolve(parseScanOutput(stdout));
     });
+    // A child that exits before reading stdin raises EPIPE on the pipe; the exit code already reports the failure.
+    child.stdin.on("error", () => undefined);
     child.stdin.end(RUBY_GRAPH_SCRIPT, "utf8");
   });
 }
