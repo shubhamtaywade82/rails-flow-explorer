@@ -11,6 +11,7 @@ export interface QualityReportState {
   error: string | null;
   includeUndocumented: boolean;
   refresh: () => void;
+  retry: () => void;
   toggleUndocumented: (next: boolean) => void;
 }
 
@@ -76,6 +77,11 @@ export function useQualityReport(repoId: string, revision: string | undefined, a
     void request.fetchReport(true, includeUndocumented);
   }, [request.fetchReport, includeUndocumented]);
 
+  // Retry must reuse the server cache; only the explicit Refresh button rebuilds the graph (~50s on large apps).
+  const retry = useCallback(() => {
+    void request.fetchReport(false, includeUndocumented);
+  }, [request.fetchReport, includeUndocumented]);
+
   const toggleUndocumented = useCallback((next: boolean) => {
     setIncludeUndocumented(next);
     void request.fetchReport(false, next);
@@ -83,6 +89,6 @@ export function useQualityReport(repoId: string, revision: string | undefined, a
 
   return {
     report: request.report, loading: request.loading, error: request.error,
-    includeUndocumented, refresh, toggleUndocumented,
+    includeUndocumented, refresh, retry, toggleUndocumented,
   };
 }

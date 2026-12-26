@@ -61,11 +61,23 @@ async function getSessionToken(): Promise<string | null> {
   return sessionTokenPromise;
 }
 
+// The browser→proxy hop intermittently resets the first request (ERR_CONNECTION_RESET, seen under WSL);
+// GETs are idempotent, so one retry hides it. Other methods are never retried.
+async function fetchOnce(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    const isGet = (init.method ?? "GET").toUpperCase() === "GET";
+    if (!isGet || !(err instanceof TypeError)) throw err;
+    return fetch(url, init);
+  }
+}
+
 async function fetchWithSession(url: string, init?: RequestInit): Promise<Response> {
   const token = await getSessionToken();
   const headers = new Headers(init?.headers);
   if (token) headers.set("X-RFE-Token", token);
-  const res = await fetch(url, { ...init, headers });
+  const res = await fetchOnce(url, { ...init, headers });
   if (res.status === 401 && token) {
     sessionTokenPromise = null;
     const fresh = await getSessionToken();
@@ -80,8 +92,9 @@ async function fetchWithSession(url: string, init?: RequestInit): Promise<Respon
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetchWithSession(url, init);
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `Request failed (${response.status})`);
+    const body = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
+    // Fastify 5xx bodies carry the detail in `message` and only a generic status text in `error`.
+    throw new Error(body.message ?? body.error ?? `Request failed (${response.status})`);
   }
   return (await response.json()) as T;
 }

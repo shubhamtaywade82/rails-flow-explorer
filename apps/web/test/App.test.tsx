@@ -950,4 +950,54 @@ describe("Rails Flow Explorer UI", () => {
     expect(routesRequest).toContain("mode=feature_flow");
     expect(routesRequest).not.toContain("focus=");
   });
+  it("retries a GET once after a network error so a reset connection does not surface as a failure", async () => {
+    let repoCalls = 0;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/session")) return new Response(JSON.stringify({ token: "t" }), { status: 200 });
+      if (url.includes("/graph")) return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
+      if (url.endsWith("/api/repos")) {
+        repoCalls += 1;
+        if (repoCalls === 1) throw new TypeError("Failed to fetch");
+        return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    }));
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Repository" })).toHaveValue("repo-1"));
+    expect(repoCalls).toBe(2);
+    expect(screen.queryByText("Failed to fetch")).toBeNull();
+  });
+
+  it("shows the server message and drops the previous repo's graph when a repo switch fails", async () => {
+    const repos = { repos: [MOCK_REPOS.repos[0]!, { ...MOCK_REPOS.repos[0]!, id: "repo-2", name: "gone-app", path: "/repos/gone" }] };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/session")) return new Response(JSON.stringify({ token: "t" }), { status: 200 });
+      if (url.includes("/api/repos/repo-2/")) {
+        return new Response(JSON.stringify({ error: "Internal Server Error", message: "Repository directory no longer exists: /repos/gone" }), { status: 500 });
+      }
+      if (url.includes("/api/repos/repo-1/graph")) return new Response(JSON.stringify(MOCK_GRAPH_RESPONSE), { status: 200 });
+      if (url.endsWith("/api/repos")) return new Response(JSON.stringify(repos), { status: 200 });
+      return new Response("{}", { status: 404 });
+    }));
+    render(<App />);
+    await waitFor(() => expect(screen.getAllByText("Secrets::WriteVersion").length).toBeGreaterThan(0));
+    fireEvent.change(screen.getByRole("combobox", { name: "Repository" }), { target: { value: "repo-2" } });
+    await waitFor(() => expect(screen.getByText(/Repository directory no longer exists/)).toBeInTheDocument());
+    expect(screen.queryAllByText("Secrets::WriteVersion").filter((el) => el.classList.contains("rails-node-label"))).toHaveLength(0);
+  });
+  it("says the query matched nothing when a repository is open but the graph is empty", async () => {
+    const emptyGraph = { ...MOCK_GRAPH_RESPONSE, graph: { ...MOCK_GRAPH_RESPONSE.graph, nodes: [], edges: [] }, sequenceSteps: [] };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/session")) return new Response(JSON.stringify({ token: "t" }), { status: 200 });
+      if (url.includes("/graph")) return new Response(JSON.stringify(emptyGraph), { status: 200 });
+      if (url.endsWith("/api/repos")) return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
+      return new Response("{}", { status: 404 });
+    }));
+    render(<App />);
+    await waitFor(() => expect(screen.getByText(/No matches for this query/)).toBeInTheDocument());
+    expect(screen.queryByText(/Open a Rails repository/)).toBeNull();
+  });
 });

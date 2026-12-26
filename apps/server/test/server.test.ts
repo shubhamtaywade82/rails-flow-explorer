@@ -184,6 +184,17 @@ describe("apps/server", () => {
     expect(fetchCalls).toBe(0);
   });
 
+  it("answers 400 with the reason when registering a path that does not exist", async () => {
+    const app = await buildApp({ cache, fetchGraph: async ({ repository, query }) => makeGraph(repository, query) });
+    const { token } = (await app.inject({ method: "GET", url: "/api/session" })).json() as { token: string };
+    const res = await app.inject({
+      method: "POST", url: "/api/repos", headers: { "x-rfe-token": token }, payload: { path: path.join(repoDir, "missing") },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: expect.stringMatching(/does not exist/) });
+    await app.close();
+  });
+
   it("discovers Rails repositories in a scanned directory and blocks filesystem root", async () => {
     const nestedApp = path.join(tempDir, "apps", "billing_api");
     const ignoredApp = path.join(tempDir, "node_modules", "ignored_rails");

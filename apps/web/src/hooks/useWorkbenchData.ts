@@ -199,6 +199,8 @@ function useGraphState(selectedRepoId: string, setError: (msg: string | null) =>
     }
   }
 
+  // A failed load for the new repo must not leave the previous repo's graph on screen.
+  useEffect(() => { setPayload(null); }, [selectedRepoId]);
   useEffect(() => { void loadGraph(false); return () => abortRef.current?.abort(); }, [selectedRepoId, mode, focusNodeId]);
   const { reindexing, handleReindex } = useReindexAction(selectedRepoId, loadGraph, setError, addTrace);
   return { query, setQuery, mode, setMode, focusNodeId, setFocusNodeId, payload, loading, reindexing, loadGraph, handleReindex };

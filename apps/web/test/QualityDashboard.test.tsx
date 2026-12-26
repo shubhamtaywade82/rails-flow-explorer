@@ -49,6 +49,7 @@ function renderDashboard(overrides: Partial<Parameters<typeof QualityDashboard>[
     error: null,
     includeUndocumented: false,
     onRefresh: vi.fn(),
+    onRetry: vi.fn(),
     onToggleUndocumented: vi.fn(),
     onOpenNode: vi.fn(),
     ...overrides,
@@ -163,6 +164,7 @@ describe("QualityDashboard", () => {
         error={null}
         includeUndocumented={false}
         onRefresh={vi.fn()}
+        onRetry={vi.fn()}
         onToggleUndocumented={vi.fn()}
         onOpenNode={vi.fn()}
       />
@@ -171,6 +173,7 @@ describe("QualityDashboard", () => {
     unmount();
 
     const onRefresh = vi.fn();
+    const onRetry = vi.fn();
     const rendered = render(
       <QualityDashboard
         repoId="repo-1"
@@ -179,12 +182,14 @@ describe("QualityDashboard", () => {
         error="Analysis failed"
         includeUndocumented={false}
         onRefresh={onRefresh}
+        onRetry={onRetry}
         onToggleUndocumented={vi.fn()}
         onOpenNode={vi.fn()}
       />
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry analysis" }));
-    expect(onRefresh).toHaveBeenCalledOnce();
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(onRefresh).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("Analysis failed");
     rendered.unmount();
 
@@ -196,6 +201,7 @@ describe("QualityDashboard", () => {
         error={null}
         includeUndocumented={false}
         onRefresh={vi.fn()}
+        onRetry={vi.fn()}
         onToggleUndocumented={vi.fn()}
         onOpenNode={vi.fn()}
       />
