@@ -17,6 +17,7 @@ import type { CacheStore, RepoRecord } from "./cacheStore.js";
 import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
 import { analyzeComplexity, type ComplexityReport, type ComplexitySortBy, type ComplexityThresholds } from "./complexityReport.js";
 import { enrichGraphWithComplexity } from "./complexityEnrichment.js";
+import { enrichGraphWithPatterns } from "./patternEnrichment.js";
 import { buildRubyGraph } from "./rubyGraphBuilder.js";
 import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
 import { detectCycles, type CycleReport } from "./cycleDetector.js";
@@ -225,7 +226,8 @@ export class RepoService {
       : await buildRubyGraph(repo.path, { repository: repo.path, revision: repo.revision, query });
     const enriched = railsRepo ? await enrichGraphFromRubySource(repo.path, fetched) : fetched;
     const complexityEnriched = await enrichGraphWithComplexity(repo.path, enriched);
-    const documented = await enrichGraphWithYard(repo.path, complexityEnriched, this.yard);
+    const patternEnriched = enrichGraphWithPatterns(complexityEnriched);
+    const documented = await enrichGraphWithYard(repo.path, patternEnriched, this.yard);
     // Summarised from the final graph, after every enrichment, so the counts describe what is cached and served.
     const graph: FeatureGraph = {
       ...documented,
