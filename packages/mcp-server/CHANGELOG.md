@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.1](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.7.0...v0.7.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **mcp:** flag registered repositories whose directory no longer exists ([2ee5242](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/2ee524276e8c1c32b1c1704ff2d26a0179cbabdc))
+* **mcp:** flag registered repositories whose directory no longer exists ([8ac33fc](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/8ac33fcbadf47b99e00fd292ed41866e03b54c5d))
+
 ## [0.7.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.6.0...v0.7.0) (2026-12-26)
 
 
