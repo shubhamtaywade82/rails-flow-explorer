@@ -31,6 +31,7 @@ import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
 import { tryReadRepositoryText } from "./sourceReader.js";
 import { enrichGraphWithYard, yardVariant, type YardOptions } from "./yardDocs/enrich.js";
+import { untrackedSourcesDigest } from "./untrackedSources.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
 
 const execFileAsync = promisify(execFile);
@@ -94,7 +95,8 @@ async function readGitSnapshot(repoPath: string): Promise<{ branch: string; revi
   const statusOut = await runGit(repoPath, ["status", "--porcelain"], "");
   if (!statusOut) return { branch, revision: headSha };
   const diffOut = await runGit(repoPath, ["diff", "HEAD"], "");
-  const dirtyHash = createHash("sha256").update(`${statusOut}\n${diffOut}`).digest("hex").slice(0, 8);
+  const untracked = await untrackedSourcesDigest(repoPath);
+  const dirtyHash = createHash("sha256").update(`${statusOut}\n${diffOut}${untracked}`).digest("hex").slice(0, 8);
   return { branch, revision: `${headSha}+dirty.${dirtyHash}` };
 }
 

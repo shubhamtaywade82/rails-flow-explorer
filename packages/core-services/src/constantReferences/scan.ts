@@ -103,6 +103,8 @@ export function scanConstantReferences(repoRoot: string, targets: string[]): Pro
       clearTimeout(timer);
       resolve(parseScanOutput(exitCode, stdout, stderr));
     });
+    // A child that exits before reading stdin raises EPIPE on the pipe; the exit code already reports the failure.
+    child.stdin.on("error", () => undefined);
     child.stdin.end(CONSTANT_REFERENCE_SCRIPT);
   });
 }

@@ -63,6 +63,8 @@ export function scanComplexity(repoRoot: string): Promise<ComplexityScan> {
         resolve({ status: "failed", reason: `unreadable complexity output: ${(error as Error).message}`, files: {} });
       }
     });
+    // A child that exits before reading stdin raises EPIPE on the pipe; the exit code already reports the failure.
+    child.stdin.on("error", () => undefined);
     child.stdin.end(COMPLEXITY_SCRIPT, "utf8");
   });
 }
