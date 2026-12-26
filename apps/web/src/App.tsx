@@ -138,6 +138,7 @@ function MainViewport(props: {
       impact={wb.payload?.impact ?? null} onToggleDirection={filters.toggleDirection}
       onClearFocus={() => wb.setFocusNodeId(undefined)} onSelectNode={props.onSelectNode} onSelectEdge={props.onSelectEdge}
       onExploreQuery={(q) => { wb.setQuery(q); void wb.loadGraph(false, q); }}
+      emptyResult={wb.payload !== null && filters.layout.nodes.length === 0}
     />
   );
 }
@@ -288,7 +289,7 @@ export function App() {
       <WorkbenchHeader wb={wb} drawers={drawers} theme={theme} mode={nav.view === "quality" ? "quality" : wb.mode} onModeChange={nav.changeMode} searchInputRef={searchInputRef} onToggleTheme={toggleTheme} onSelectRepo={nav.selectRepo} onOpenPalette={() => setPaletteOpen(true)} />
       {wb.error && <div className="error-box" role="alert"><span>{wb.error}</span><button type="button" className="btn-ghost btn-icon" aria-label="Dismiss error" onClick={() => wb.setError(null)}><X size={13} /></button></div>}
       {nav.view === "quality" ? (
-        <QualityDashboard repoId={wb.selectedRepoId} {...(activeRepo ? { repoName: activeRepo.name } : {})} report={quality.report} loading={quality.loading} error={quality.error} includeUndocumented={quality.includeUndocumented} onRefresh={quality.refresh} onToggleUndocumented={quality.toggleUndocumented} onOpenNode={nav.openNode} />
+        <QualityDashboard repoId={wb.selectedRepoId} {...(activeRepo ? { repoName: activeRepo.name } : {})} report={quality.report} loading={quality.loading} error={quality.error} includeUndocumented={quality.includeUndocumented} onRefresh={quality.refresh} onRetry={quality.retry} onToggleUndocumented={quality.toggleUndocumented} onOpenNode={nav.openNode} />
       ) : (
         <WorkspaceBody wb={wb} filters={filters} drawers={drawers} theme={theme} selectedNode={handlers.selectedNode} selectedEdge={handlers.selectedEdge} cycles={cycles} onSelectNode={handlers.selectNode} onSelectEdge={handlers.selectEdge} onFindPath={() => void handlers.findPath()} />
       )}

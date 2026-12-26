@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import {
   Background,
   Controls,
@@ -156,6 +156,13 @@ function ImpactPanel(props: { impact: ImpactReport; onSelectNode: (n: GraphNode)
   );
 }
 
+function FitOnNewGraph({ nodeCount }: { nodeCount: number }) {
+  const { fitView } = useReactFlow();
+  // The `fitView` prop only runs at mount, before the async graph arrives.
+  useEffect(() => { if (nodeCount > 0) void fitView({ duration: 220 }); }, [nodeCount, fitView]);
+  return null;
+}
+
 function CanvasHud(props: { direction: LayoutDirection; onToggleDirection: () => void }) {
   const { fitView } = useReactFlow();
   const Icon = props.direction === "LR" ? ArrowLeftRight : ArrowUpDown;
@@ -201,12 +208,14 @@ function CanvasBottomDock() {
 
 const STARTER_QUERIES = ["routes", "authentication", "jobs"];
 
-function CanvasOnboarding({ onExploreQuery }: { onExploreQuery?: (q: string) => void }) {
+function CanvasOnboarding({ onExploreQuery, noMatches }: { onExploreQuery?: (q: string) => void; noMatches?: boolean }) {
   return (
     <Panel position="top-center">
       <div className="impact-card" style={{ marginTop: 48 }}>
         <strong>Explore a Rails flow</strong>
-        <p className="muted-path">Open a Rails repository or run a starter query to map routes, services, and models.</p>
+        <p className="muted-path">
+          {noMatches ? "No matches for this query. Try a starter query." : "Open a Rails repository or run a starter query to map routes, services, and models."}
+        </p>
         {onExploreQuery && (
           <div className="impact-chips" aria-label="Starter queries">
             {STARTER_QUERIES.map((preset) => (
@@ -258,6 +267,7 @@ interface FlowCanvasProps {
   onSelectNode: (node: GraphNode) => void;
   onSelectEdge: (edge: GraphEdge) => void;
   onExploreQuery?: (query: string) => void;
+  emptyResult?: boolean;
 }
 
 /** Interactive React Flow workbench canvas with kind nodes, layout HUD, and Impact overlay. */
@@ -270,6 +280,7 @@ export function FlowCanvas(props: FlowCanvasProps) {
         nodeTypes={nodeTypes}
         colorMode={props.theme}
         fitView
+        minZoom={0.05}
         onNodeClick={(_evt, flowNode) => props.onSelectNode(flowNode.data.node)}
         onEdgeClick={(_evt, flowEdge) => {
           const edge = (flowEdge.data as { edge?: GraphEdge } | undefined)?.edge;
@@ -280,9 +291,10 @@ export function FlowCanvas(props: FlowCanvasProps) {
         {props.nodes.length > 0 ? (
           <CanvasStatsOverlay nodes={props.nodes} edges={props.edges} />
         ) : (
-          <CanvasOnboarding {...(props.onExploreQuery ? { onExploreQuery: props.onExploreQuery } : {})} />
+          <CanvasOnboarding noMatches={props.emptyResult === true} {...(props.onExploreQuery ? { onExploreQuery: props.onExploreQuery } : {})} />
         )}
         {props.impact && <ImpactPanel impact={props.impact} onSelectNode={props.onSelectNode} onClearFocus={props.onClearFocus} />}
+        <FitOnNewGraph nodeCount={props.nodes.length} />
         <CanvasHud direction={props.direction} onToggleDirection={props.onToggleDirection} />
         <CanvasBottomDock />
         <MiniMap

@@ -33,6 +33,7 @@ export interface QualityDashboardProps {
   error: string | null;
   includeUndocumented: boolean;
   onRefresh: () => void;
+  onRetry: () => void;
   onToggleUndocumented: (next: boolean) => void;
   onOpenNode: (nodeId: string) => void;
 }
@@ -130,7 +131,7 @@ function QualityTabContent(props: {
   return <QualityTests report={report.testQuality} onOpenSource={ctx.onOpenSource} />;
 }
 
-function QualityPlaceholder(props: Pick<QualityDashboardProps, "repoId" | "loading" | "error" | "onRefresh">) {
+function QualityPlaceholder(props: Pick<QualityDashboardProps, "repoId" | "loading" | "error" | "onRetry">) {
   const { repoId, loading, error } = props;
   if (!repoId) {
     return <div className="quality-dashboard"><div className="empty-state">Register or select a repository to analyze its quality.</div></div>;
@@ -146,7 +147,7 @@ function QualityPlaceholder(props: Pick<QualityDashboardProps, "repoId" | "loadi
       {!loading && error && (
         <div className="empty-state">
           <div className="error-box" role="alert">{error}</div>
-          <button type="button" className="btn-primary" onClick={props.onRefresh}>Retry analysis</button>
+          <button type="button" className="btn-primary" onClick={props.onRetry}>Retry analysis</button>
         </div>
       )}
       {!loading && !error && <div className="empty-state">No quality report is available yet.</div>}

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
-import { CacheStore, GRAPH_CACHE_VERSION, RepoService, computeChangedImpact, railsClassAnchors } from "../src/index.js";
+import { CacheStore, GRAPH_CACHE_VERSION, RepoService, RepoValidationError, computeChangedImpact, railsClassAnchors } from "../src/index.js";
 
 describe("@rails-flow-explorer/core-services", () => {
   it("reports mixin consumers separately from invocation callers", () => {
@@ -206,6 +206,30 @@ describe("@rails-flow-explorer/core-services", () => {
           .toEqual(["app/services/positions/agent_source.rb"]);
         await expect(service.analyzeChangedImpact(repo.id, "q", undefined, "--output=/tmp/x")).rejects.toThrow(/git ref/);
       } finally { await cleanup(); }
+    });
+  });
+
+  describe("unusable repository paths", () => {
+    it("rejects registering a path that does not exist with a RepoValidationError", async () => {
+      const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-badpath-"));
+      const service = new RepoService(new CacheStore(path.join(tmp, "cache.db")), async () => { throw new Error("unreachable"); });
+      try {
+        await expect(service.registerRepo(path.join(tmp, "missing"))).rejects.toBeInstanceOf(RepoValidationError);
+      } finally { await rm(tmp, { recursive: true, force: true }); }
+    });
+
+    it("reports a registered repository whose directory was deleted instead of failing to spawn the provider", async () => {
+      const tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-gone-"));
+      const repoDir = path.join(tmp, "app");
+      await mkdir(path.join(repoDir, "config"), { recursive: true });
+      await writeFile(path.join(repoDir, "config/routes.rb"), "Rails.application.routes.draw {}\n");
+      const service = new RepoService(new CacheStore(path.join(tmp, "cache.db")), async () => { throw new Error("spawn rails-ai-context ENOENT"); });
+      try {
+        const repo = await service.registerRepo(repoDir);
+        await rm(repoDir, { recursive: true, force: true });
+        await expect(service.exploreGraph({ repoId: repo.id, query: "x", mode: "feature_flow" }))
+          .rejects.toThrow(/no longer exists/);
+      } finally { await rm(tmp, { recursive: true, force: true }); }
     });
   });
 });

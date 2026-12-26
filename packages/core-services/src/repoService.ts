@@ -99,7 +99,9 @@ async function readGitSnapshot(repoPath: string): Promise<{ branch: string; revi
 export type RepoKind = "rails" | "ruby_gem" | "ruby_app";
 
 async function detectRepoKind(repoPath: string): Promise<{ kind: RepoKind; real: string }> {
-  const real = await realpath(repoPath);
+  const real = await realpath(repoPath).catch(() => {
+    throw new RepoValidationError(`Path does not exist: ${repoPath}`);
+  });
   try {
     await access(path.join(real, "config/routes.rb"));
     return { kind: "rails", real };
@@ -143,6 +145,10 @@ export class RepoService {
   }
 
   private async syncSnapshot(repo: RepoRecord): Promise<RepoRecord> {
+    // Every provider call passes through here; without this a deleted checkout surfaces as "spawn ... ENOENT".
+    await access(repo.path).catch(() => {
+      throw new RepoValidationError(`Repository directory no longer exists: ${repo.path}`);
+    });
     const snapshot = await readGitSnapshot(repo.path);
     if (snapshot.branch === repo.branch && snapshot.revision === repo.revision) return repo;
     const updated: RepoRecord = {
