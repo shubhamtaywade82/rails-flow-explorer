@@ -63,7 +63,7 @@ rfe-mcp --quality-gate --repo /path/to/app --format sarif --output rfe.sarif
 rfe-mcp --quality-workbench --repo /path/to/app --output rfe-quality-workbench.html
 ```
 
-Writes a self-contained offline HTML workbench built from the real quality overview (gate, complexity, SOLID, dead code, coupling, patterns, tests, dependency cycles and the SARIF export). `--query` selects the graph query (default `routes`), `--refresh` rebuilds the graph, `--config-path` selects an explicit config file, and `--include-undocumented-patterns` includes low-confidence single-signal pattern matches. The command exits 0 whenever analysis completes; gate pass/fail is shown inside the report.
+Writes a self-contained offline HTML workbench built from the real quality overview (gate, complexity, SOLID, dead code, coupling, patterns, tests, dependency cycles and the SARIF export). `--query` selects the graph query (default `routes`), `--refresh` rebuilds the graph, `--config-path` selects an explicit config file, and `--include-undocumented-patterns` includes low-confidence single-signal pattern matches. `--views` accepts a comma-separated subset of views (`gate,complexity,solid,dead_code,coupling,patterns,tests,cycles,sarif`) to reduce payload size. The command exits 0 whenever analysis completes; gate pass/fail is shown inside the report.
 
 ## Security
 

@@ -20,23 +20,29 @@ import { renderSarifView } from "./viewSarif.js";
 import { renderSolidView } from "./viewSolid.js";
 import { renderTestsView } from "./viewTests.js";
 
+export const WORKBENCH_VIEW_IDS = ["gate", "complexity", "solid", "dead_code", "coupling", "patterns", "tests", "cycles", "sarif"] as const;
+
 export type { QualityWorkbenchMetadata } from "./types.js";
 
 const DEFAULT_TOOL_VERSION = "0.6.0";
 
 function resolveMeta(metadata: QualityWorkbenchMetadata): ResolvedWorkbenchMeta {
+  const requested = metadata.views && metadata.views.length > 0 ? metadata.views : [...WORKBENCH_VIEW_IDS];
+  const views = requested.filter((view) => (WORKBENCH_VIEW_IDS as readonly string[]).includes(view));
   return {
     repository: metadata.repository,
     config: metadata.config,
     toolVersion: metadata.toolVersion ?? DEFAULT_TOOL_VERSION,
     includeUndocumentedPatterns: metadata.includeUndocumentedPatterns === true,
+    views: views.length > 0 ? views : [...WORKBENCH_VIEW_IDS],
   };
 }
 
 interface RenderedView { id: string; html: string; }
 
 function renderViews(report: QualityOverviewReport, meta: ResolvedWorkbenchMeta, sarif: ReturnType<typeof toSarif>): RenderedView[] {
-  return [
+  const selected = new Set(meta.views ?? [...WORKBENCH_VIEW_IDS]);
+  const all = [
     { id: "gate", html: renderGateView(report) },
     { id: "complexity", html: renderComplexityView(report, meta.config) },
     { id: "solid", html: renderSolidView(report) },
@@ -47,6 +53,7 @@ function renderViews(report: QualityOverviewReport, meta: ResolvedWorkbenchMeta,
     { id: "cycles", html: renderCyclesView(report) },
     { id: "sarif", html: renderSarifView(sarif, meta.toolVersion, meta.repository) },
   ];
+  return all.filter((view) => selected.has(view.id));
 }
 
 function workbenchPayload(report: QualityOverviewReport, meta: ResolvedWorkbenchMeta) {
@@ -91,8 +98,8 @@ function renderDocument(options: {
 <style>${css}</style>
 </head>
 <body>
-<div class="chrome">${renderTopbar(report, meta)}${renderTabbar(report, sarif)}</div>
-<div class="workspace">${renderSidebar(report, meta)}<main class="main" id="main">${initial}${deferred}</main>${renderInspector()}</div>
+<div class="chrome">${renderTopbar(report, meta)}${renderTabbar(report, sarif, meta.views)}</div>
+<div class="workspace">${renderSidebar(report, meta, meta.views)}<main class="main" id="main">${initial}${deferred}</main>${renderInspector()}</div>
 ${renderFooter(report, meta)}
 <script id="rfe-workbench-data" type="application/json">${safeJson(payload)}</script>
 <script id="rfe-workbench-details" type="application/json">${safeJson(detailsData)}</script>

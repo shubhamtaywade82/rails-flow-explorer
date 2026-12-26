@@ -9,6 +9,8 @@ export interface QualityWorkbenchMetadata {
   toolVersion?: string;
   /** Reflects whether low-confidence pattern matches were included in the report. */
   includeUndocumentedPatterns?: boolean;
+  /** Optional subset of view ids to render. Defaults to all views. */
+  views?: string[];
 }
 
 export interface ResolvedWorkbenchMeta {
@@ -16,4 +18,5 @@ export interface ResolvedWorkbenchMeta {
   config: RfeQualityConfig;
   toolVersion: string;
   includeUndocumentedPatterns: boolean;
+  views?: string[];
 }
