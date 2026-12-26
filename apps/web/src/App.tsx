@@ -1,33 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  CONFIDENCE_LEVELS,
-  NODE_KINDS,
-  findReachableSources,
-  findReachableTargets,
-  type ConfidenceLevel,
-  type GraphEdge,
-  type GraphNode,
-  type NodeKind,
-} from "@rails-flow-explorer/graph-core";
-import { Activity, Database, GitFork, ListOrdered, Network, X } from "lucide-react";
+import { CONFIDENCE_LEVELS, NODE_KINDS, findReachableSources, findReachableTargets, type ConfidenceLevel, type FeatureGraph, type GraphEdge, type GraphNode, type NodeKind } from "@rails-flow-explorer/graph-core";
+import { Activity, Database, GitFork, ListOrdered, Network, ShieldCheck, X } from "lucide-react";
 import { findShortestPathApi, fetchCycles, type CycleSummary } from "./api/client.js";
 import { CommandPalette } from "./components/CommandPalette.js";
 import { FilterSidebar } from "./components/FilterSidebar.js";
 import { FlowCanvas } from "./components/FlowCanvas.js";
 import { InspectorDrawer } from "./components/InspectorDrawer.js";
 import { McpTraceConsole } from "./components/McpTraceConsole.js";
+import { QualityDashboard } from "./components/QualityDashboard.js";
 import { SequencePanel } from "./components/SequencePanel.js";
-import { TopBar, type HeaderModeItem } from "./components/TopBar.js";
+import { TopBar, type HeaderModeItem, type WorkbenchMode } from "./components/TopBar.js";
+import { useQualityReport } from "./hooks/useQualityReport.js";
 import { useWorkbenchData } from "./hooks/useWorkbenchData.js";
 import { buildFlowLayout, type LayoutDirection } from "./layout/dagreLayout.js";
 
 const MODES: HeaderModeItem[] = [
-  { id: "feature_flow", label: "Feature Flow", icon: Network },
-  { id: "call_graph", label: "Call Graph", icon: GitFork },
-  { id: "sequence_view", label: "Sequence View", icon: ListOrdered },
-  { id: "data_flow", label: "Data Flow", icon: Database },
-  { id: "impact_analysis", label: "Impact Analysis", icon: Activity },
+  { id: "feature_flow", label: "Feature Flow", icon: Network }, { id: "call_graph", label: "Call Graph", icon: GitFork },
+  { id: "sequence_view", label: "Sequence View", icon: ListOrdered }, { id: "data_flow", label: "Data Flow", icon: Database },
+  { id: "impact_analysis", label: "Impact Analysis", icon: Activity }, { id: "quality", label: "Quality", icon: ShieldCheck },
 ];
+
+type ViewMode = "explorer" | "quality";
 
 function toggleSetItem<T>(setter: React.Dispatch<React.SetStateAction<Set<T>>>, value: T): void {
   setter((prev) => {
@@ -57,11 +50,7 @@ function useDrawerState() {
   return { filtersOpen, setFiltersOpen, inspectorOpen, setInspectorOpen };
 }
 
-function useKeyboardShortcuts(
-  searchRef: React.RefObject<HTMLInputElement | null>,
-  onTogglePalette: () => void,
-  onClosePalette: () => void
-): void {
+function useKeyboardShortcuts(searchRef: React.RefObject<HTMLInputElement | null>, onTogglePalette: () => void, onClosePalette: () => void): void {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       const tag = (event.target as HTMLElement | null)?.tagName;
@@ -102,10 +91,7 @@ function usePathSelection(graph: ReturnType<typeof useWorkbenchData>["payload"])
     if (next && pathStart && graph && !findReachableSources(graph.graph, next).has(pathStart)) setPathStart("");
   };
 
-  return {
-    pathStart, setPathStart: updatePathStart, pathEnd, setPathEnd: updatePathEnd,
-    pathIds, setPathIds, pathSearched, setPathSearched, clearPath, swapPath,
-  };
+  return { pathStart, setPathStart: updatePathStart, pathEnd, setPathEnd: updatePathEnd, pathIds, setPathIds, pathSearched, setPathSearched, clearPath, swapPath };
 }
 
 function useFilterControls(wb: ReturnType<typeof useWorkbenchData>, selectedNode: GraphNode | null) {
@@ -166,16 +152,9 @@ function workspaceGridClass(filtersOpen: boolean, inspectorOpen: boolean): strin
 }
 
 interface WorkspaceBodyProps {
-  wb: ReturnType<typeof useWorkbenchData>;
-  filters: ReturnType<typeof useFilterControls>;
-  drawers: ReturnType<typeof useDrawerState>;
-  theme: "dark" | "light";
-  selectedNode: GraphNode | null;
-  selectedEdge: GraphEdge | null;
-  cycles: CycleSummary["cycles"];
-  onSelectNode: (node: GraphNode | null) => void;
-  onSelectEdge: (edge: GraphEdge | null) => void;
-  onFindPath: () => void;
+  wb: ReturnType<typeof useWorkbenchData>; filters: ReturnType<typeof useFilterControls>; drawers: ReturnType<typeof useDrawerState>;
+  theme: "dark" | "light"; selectedNode: GraphNode | null; selectedEdge: GraphEdge | null; cycles: CycleSummary["cycles"];
+  onSelectNode: (node: GraphNode | null) => void; onSelectEdge: (edge: GraphEdge | null) => void; onFindPath: () => void;
 }
 
 function WorkspaceBody(props: WorkspaceBodyProps) {
@@ -205,11 +184,7 @@ function WorkspaceBody(props: WorkspaceBodyProps) {
   );
 }
 
-function useAppHandlers(
-  wb: ReturnType<typeof useWorkbenchData>,
-  filters: ReturnType<typeof useFilterControls>,
-  drawers: ReturnType<typeof useDrawerState>
-) {
+function useAppHandlers(wb: ReturnType<typeof useWorkbenchData>, filters: ReturnType<typeof useFilterControls>, drawers: ReturnType<typeof useDrawerState>) {
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<GraphEdge | null>(null);
   const selectNode = (node: GraphNode | null) => { setSelectedNode(node); setSelectedEdge(null); if (node) drawers.setInspectorOpen(true); };
@@ -226,14 +201,51 @@ function useAppHandlers(
   return { selectedNode, selectedEdge, selectNode, selectEdge, resetRepo, findPath };
 }
 
+function useRepoCycles(active: boolean, repoId: string, query: string, graph: FeatureGraph | undefined): CycleSummary["cycles"] {
+  const [cycles, setCycles] = useState<CycleSummary["cycles"]>([]);
+  const queryRef = useRef(query);
+  queryRef.current = query;
+  useEffect(() => {
+    if (!active || !repoId || !graph) return;
+    const controller = new AbortController();
+    fetchCycles(repoId, queryRef.current.trim() || "routes", { signal: controller.signal })
+      .then((res) => setCycles(res.cycles ?? [])).catch(() => setCycles([]));
+    return () => controller.abort();
+  }, [active, repoId, graph]);
+  return cycles;
+}
+
+function useAppView(wb: ReturnType<typeof useWorkbenchData>, handlers: ReturnType<typeof useAppHandlers>) {
+  const [view, setView] = useState<ViewMode>("explorer");
+  const [pendingNodeId, setPendingNodeId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pendingNodeId || view !== "explorer" || wb.payload?.graph.query !== "routes") return;
+    const node = wb.payload.graph.nodes.find((n) => n.id === pendingNodeId);
+    if (!node) return;
+    handlers.selectNode(node);
+    setPendingNodeId(null);
+  }, [pendingNodeId, view, wb.payload, handlers]);
+  function changeMode(mode: WorkbenchMode): void {
+    if (mode === "quality") { setView("quality"); return; }
+    setView("explorer");
+    wb.setMode(mode);
+  }
+  function openNode(nodeId: string): void {
+    handlers.selectNode(null); setPendingNodeId(nodeId); setView("explorer"); wb.setQuery("routes");
+    const reloadByEffect = wb.mode !== "feature_flow" || wb.focusNodeId !== undefined;
+    wb.setFocusNodeId(undefined); wb.setMode("feature_flow");
+    if (!reloadByEffect) void wb.loadGraph(false, "routes");
+  }
+  const selectRepo = (id: string) => { setPendingNodeId(null); handlers.resetRepo(id); };
+  const selectPaletteNode = (node: GraphNode) => { setView("explorer"); handlers.selectNode(node); };
+  const runQuery = (q: string) => { setView("explorer"); wb.setQuery(q); void wb.loadGraph(false, q); };
+  return { view, changeMode, openNode, selectRepo, selectPaletteNode, runQuery };
+}
+
 function WorkbenchHeader(props: {
-  wb: ReturnType<typeof useWorkbenchData>;
-  drawers: ReturnType<typeof useDrawerState>;
-  theme: "dark" | "light";
-  searchInputRef: React.RefObject<HTMLInputElement | null>;
-  onToggleTheme: () => void;
-  onSelectRepo: (id: string) => void;
-  onOpenPalette: () => void;
+  wb: ReturnType<typeof useWorkbenchData>; drawers: ReturnType<typeof useDrawerState>; theme: "dark" | "light"; mode: WorkbenchMode;
+  searchInputRef: React.RefObject<HTMLInputElement | null>; onToggleTheme: () => void;
+  onSelectRepo: (id: string) => void; onModeChange: (mode: WorkbenchMode) => void; onOpenPalette: () => void;
 }) {
   const { wb, drawers } = props;
   const focusLabel = wb.focusNodeId ? (wb.payload?.graph.nodes.find((n) => n.id === wb.focusNodeId)?.label ?? wb.focusNodeId) : undefined;
@@ -242,14 +254,14 @@ function WorkbenchHeader(props: {
       repos={wb.repos} selectedRepoId={wb.selectedRepoId} query={wb.query} newRepoPath={wb.newRepoPath}
       scanRoot={wb.scanRoot} discoveredRepos={wb.discoveredRepos} scanning={wb.scanning}
       loading={wb.loading} reindexing={wb.reindexing} theme={props.theme} filtersOpen={drawers.filtersOpen}
-      inspectorOpen={drawers.inspectorOpen} mode={wb.mode} modes={MODES}
+      inspectorOpen={drawers.inspectorOpen} mode={props.mode} modes={MODES}
       sequenceCount={wb.payload?.sequenceSteps.length ?? 0} searchInputRef={props.searchInputRef}
       {...(wb.payload ? { cached: wb.payload.cached } : {})} {...(focusLabel ? { focusLabel } : {})}
       onSelectRepo={props.onSelectRepo} onQueryChange={wb.setQuery} onNewRepoPathChange={wb.setNewRepoPath}
       onScanRootChange={wb.setScanRoot} onScanRepos={() => void wb.handleScanRepos()}
       onExplore={(q) => void wb.loadGraph(false, q)} onAddRepo={wb.handleAddRepo} onReindex={() => void wb.handleReindex()}
       onToggleTheme={props.onToggleTheme} onToggleFilters={() => drawers.setFiltersOpen((v) => !v)}
-      onToggleInspector={() => drawers.setInspectorOpen((v) => !v)} onModeChange={wb.setMode}
+      onToggleInspector={() => drawers.setInspectorOpen((v) => !v)} onModeChange={props.onModeChange}
       onClearFocus={() => wb.setFocusNodeId(undefined)} onOpenPalette={props.onOpenPalette}
     />
   );
@@ -259,34 +271,33 @@ function WorkbenchHeader(props: {
 export function App() {
   const [selectedNode, setSelectedNodeRef] = useState<GraphNode | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [cycles, setCycles] = useState<CycleSummary["cycles"]>([]);
   const wb = useWorkbenchData(selectedNode);
   const filters = useFilterControls(wb, selectedNode);
+  const activeRepo = wb.repos.find((r) => r.id === wb.selectedRepoId);
   const { theme, toggleTheme } = useThemeState();
   const drawers = useDrawerState();
   const searchInputRef = useRef<HTMLInputElement>(null);
-  useKeyboardShortcuts(searchInputRef, () => setPaletteOpen((v) => !v), () => setPaletteOpen(false));
   const handlers = useAppHandlers(wb, filters, drawers);
+  const nav = useAppView(wb, handlers);
+  const quality = useQualityReport(wb.selectedRepoId, activeRepo?.revision, nav.view === "quality");
+  const cycles = useRepoCycles(nav.view === "explorer", wb.selectedRepoId, wb.query, wb.payload?.graph);
+  useKeyboardShortcuts(searchInputRef, () => setPaletteOpen((v) => !v), () => setPaletteOpen(false));
   useEffect(() => { setSelectedNodeRef(handlers.selectedNode); }, [handlers.selectedNode]);
-  useEffect(() => {
-    if (!wb.selectedRepoId || !wb.payload?.graph) { setCycles([]); return; }
-    const controller = new AbortController();
-    fetchCycles(wb.selectedRepoId, wb.query.trim() || "routes", { signal: controller.signal })
-      .then((res) => setCycles(res.cycles ?? []))
-      .catch(() => setCycles([]));
-    return () => controller.abort();
-  }, [wb.selectedRepoId, wb.payload?.graph]);
   return (
     <div className="workbench" data-theme={theme}>
-      <WorkbenchHeader wb={wb} drawers={drawers} theme={theme} searchInputRef={searchInputRef} onToggleTheme={toggleTheme} onSelectRepo={handlers.resetRepo} onOpenPalette={() => setPaletteOpen(true)} />
+      <WorkbenchHeader wb={wb} drawers={drawers} theme={theme} mode={nav.view === "quality" ? "quality" : wb.mode} onModeChange={nav.changeMode} searchInputRef={searchInputRef} onToggleTheme={toggleTheme} onSelectRepo={nav.selectRepo} onOpenPalette={() => setPaletteOpen(true)} />
       {wb.error && <div className="error-box" role="alert"><span>{wb.error}</span><button type="button" className="btn-ghost btn-icon" aria-label="Dismiss error" onClick={() => wb.setError(null)}><X size={13} /></button></div>}
-      <WorkspaceBody wb={wb} filters={filters} drawers={drawers} theme={theme} selectedNode={handlers.selectedNode} selectedEdge={handlers.selectedEdge} cycles={cycles} onSelectNode={handlers.selectNode} onSelectEdge={handlers.selectEdge} onFindPath={() => void handlers.findPath()} />
+      {nav.view === "quality" ? (
+        <QualityDashboard repoId={wb.selectedRepoId} {...(activeRepo ? { repoName: activeRepo.name } : {})} report={quality.report} loading={quality.loading} error={quality.error} includeUndocumented={quality.includeUndocumented} onRefresh={quality.refresh} onToggleUndocumented={quality.toggleUndocumented} onOpenNode={nav.openNode} />
+      ) : (
+        <WorkspaceBody wb={wb} filters={filters} drawers={drawers} theme={theme} selectedNode={handlers.selectedNode} selectedEdge={handlers.selectedEdge} cycles={cycles} onSelectNode={handlers.selectNode} onSelectEdge={handlers.selectEdge} onFindPath={() => void handlers.findPath()} />
+      )}
       <McpTraceConsole entries={wb.traces} onClear={wb.clearTraces} />
       <CommandPalette
         open={paletteOpen} nodes={wb.payload?.graph.nodes ?? []} repos={wb.repos}
         modes={MODES.map(({ id, label }) => ({ id, label }))} onClose={() => setPaletteOpen(false)}
-        onSelectNode={handlers.selectNode} onSelectMode={wb.setMode} onSelectRepo={handlers.resetRepo}
-        onRunQuery={(q) => { wb.setQuery(q); void wb.loadGraph(false, q); }}
+        onSelectNode={nav.selectPaletteNode} onSelectMode={nav.changeMode} onSelectRepo={nav.selectRepo}
+        onRunQuery={nav.runQuery}
       />
     </div>
   );

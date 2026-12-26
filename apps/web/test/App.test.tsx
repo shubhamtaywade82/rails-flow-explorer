@@ -7,6 +7,7 @@ import { resetClientSession } from "../src/api/client.js";
 import { App } from "../src/App.js";
 import { InspectorDrawer } from "../src/components/InspectorDrawer.js";
 import { EDGE_COLORS, buildFlowLayout } from "../src/layout/dagreLayout.js";
+import { QUALITY_REPORT, UNUSED_NODE } from "./qualityFixture.js";
 
 const MOCK_REPOS = {
   repos: [
@@ -861,5 +862,92 @@ describe("Rails Flow Explorer UI", () => {
     );
     expect(screen.getByText("Edge: calls")).toBeInTheDocument();
     expect(screen.queryByText(/Edge ·/)).toBeNull();
+  });
+
+  it("opens the whole-app Quality view, caches and refreshes it, and jumps from a finding to its graph node", async () => {
+    const qualityUrls: string[] = [];
+    const graphUrls: string[] = [];
+    const routesGraph = {
+      ...MOCK_GRAPH_RESPONSE,
+      graph: {
+        ...MOCK_GRAPH_RESPONSE.graph,
+        query: "routes",
+        nodes: [...MOCK_GRAPH_RESPONSE.graph.nodes, UNUSED_NODE],
+      },
+      sequenceSteps: [],
+    };
+    const unusedSource = {
+      file: "app/services/unused_service.rb",
+      totalLines: 6,
+      startLine: 1,
+      endLine: 6,
+      lines: [
+        { number: 1, content: "module Billing" },
+        { number: 2, content: "  class UnusedService" },
+        { number: 3, content: "    def call" },
+        { number: 4, content: "    end" },
+        { number: 5, content: "  end" },
+        { number: 6, content: "end" },
+      ],
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/api/session")) return new Response(JSON.stringify({ token: "t" }), { status: 200 });
+        if (url.endsWith("/api/repos")) return new Response(JSON.stringify(MOCK_REPOS), { status: 200 });
+        if (url.includes("/api/repos/repo-1/quality")) {
+          qualityUrls.push(url);
+          return new Response(JSON.stringify(QUALITY_REPORT), { status: 200 });
+        }
+        if (url.includes("/api/repos/repo-1/source")) {
+          return new Response(JSON.stringify(unusedSource), { status: 200 });
+        }
+        if (url.includes("/api/repos/repo-1/graph")) {
+          graphUrls.push(url);
+          return new Response(JSON.stringify(url.includes("q=routes") ? routesGraph : MOCK_GRAPH_RESPONSE), { status: 200 });
+        }
+        return new Response("{}", { status: 404 });
+      })
+    );
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getAllByText("Secrets::WriteVersion").some((el) => el.classList.contains("rails-node-label"))).toBe(true);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Quality" }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Quality analysis" })).toBeInTheDocument();
+    });
+    expect(qualityUrls.length).toBe(1);
+    expect(new URL(qualityUrls[0]!, "http://localhost").searchParams.get("q")).toBe("routes");
+    expect(screen.queryByLabelText("Feature query")).toBeNull();
+    expect(screen.getByText("Whole-app quality analysis")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh analysis" }));
+    await waitFor(() => expect(qualityUrls.length).toBe(2));
+    expect(new URL(qualityUrls[1]!, "http://localhost").searchParams.get("refresh")).toBe("1");
+
+    fireEvent.click(screen.getByLabelText("Include undocumented patterns"));
+    await waitFor(() => expect(qualityUrls.length).toBe(3));
+    expect(new URL(qualityUrls[2]!, "http://localhost").searchParams.get("includeUndocumented")).toBe("1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Feature Flow" }));
+    expect(screen.queryByRole("heading", { name: "Quality analysis" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Quality" }));
+    expect(await screen.findByRole("heading", { name: "Quality analysis" })).toBeInTheDocument();
+    expect(qualityUrls.length).toBe(3);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "View node" })[0]!);
+    await waitFor(() => {
+      expect(screen.getByText("class UnusedService")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("heading", { name: "Quality analysis" })).toBeNull();
+    const routesRequest = graphUrls.find((url) => url.includes("q=routes"));
+    expect(routesRequest).toBeDefined();
+    expect(routesRequest).toContain("mode=feature_flow");
+    expect(routesRequest).not.toContain("focus=");
   });
 });

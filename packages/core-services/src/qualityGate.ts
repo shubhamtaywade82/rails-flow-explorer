@@ -1,11 +1,11 @@
 import type { FeatureGraph, GraphNode } from "@rails-flow-explorer/graph-core";
 import { isExcludedPath, loadConfig, type RfeQualityConfig } from "./configLoader.js";
-import { analyzeComplexity } from "./complexityReport.js";
-import { detectDeadCode } from "./deadCodeAnalyzer.js";
-import { detectCycles, type Cycle } from "./cycleDetector.js";
-import { analyzeSolid } from "./solidAnalyzer.js";
-import { detectPatterns } from "./patternDetector.js";
-import { computeCoupling } from "./couplingAnalyzer.js";
+import { analyzeComplexity, type ComplexityReport } from "./complexityReport.js";
+import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
+import { detectCycles, type Cycle, type CycleReport } from "./cycleDetector.js";
+import { analyzeSolid, type SolidReport } from "./solidAnalyzer.js";
+import { detectPatterns, type PatternReport } from "./patternDetector.js";
+import { computeCoupling, type CouplingReport } from "./couplingAnalyzer.js";
 
 export interface QualityViolation {
   rule: string;
@@ -34,6 +34,16 @@ export interface QualityGateReport {
   };
 }
 
+/** Analyzer outputs the quality gate aggregates; reused so overview and gate stay consistent. */
+export interface QualityGateInputs {
+  complexity: ComplexityReport;
+  deadCode: DeadCodeReport;
+  cycles: CycleReport;
+  solid: SolidReport;
+  coupling: CouplingReport;
+  patterns: PatternReport;
+}
+
 function nodeLine(node: GraphNode): number | undefined {
   return node.startLine
     ?? node.evidence.find((e) => e.file === node.file && e.startLine !== undefined)?.startLine
@@ -58,17 +68,7 @@ function cycleLocation(
   return { node: node.id, file: node.file, ...(line !== undefined ? { line } : {}) };
 }
 
-async function collectComplexity(
-  repoPath: string,
-  config: RfeQualityConfig,
-): Promise<QualityViolation[]> {
-  const report = await analyzeComplexity(repoPath, {
-    maxMethodLines: config.maxMethodLines,
-    maxClassLines: config.maxClassLines,
-    maxCyclomatic: config.maxCyclomatic,
-    maxParameters: config.maxParameters,
-    maxNesting: config.maxNesting,
-  });
+function collectComplexity(report: ComplexityReport, config: RfeQualityConfig): QualityViolation[] {
   return report.violations
     .filter((v) => !isExcludedFile(v.file, config))
     .map((v) => ({
@@ -81,8 +81,7 @@ async function collectComplexity(
     }));
 }
 
-function collectDeadCode(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
-  const report = detectDeadCode(graph);
+function collectDeadCode(report: DeadCodeReport, config: RfeQualityConfig): QualityViolation[] {
   return report.items
     .filter((item) => !isExcludedFile(item.node.file, config))
     .map((item) => {
@@ -98,8 +97,11 @@ function collectDeadCode(graph: FeatureGraph, config: RfeQualityConfig): Quality
     });
 }
 
-function collectCycles(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
-  const report = detectCycles(graph);
+function collectCycles(
+  graph: FeatureGraph,
+  report: CycleReport,
+  config: RfeQualityConfig,
+): QualityViolation[] {
   const violations: QualityViolation[] = [];
   for (const cycle of report.cycles) {
     const location = cycleLocation(graph, cycle, config);
@@ -114,8 +116,7 @@ function collectCycles(graph: FeatureGraph, config: RfeQualityConfig): QualityVi
   return violations;
 }
 
-function collectSolid(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
-  const report = analyzeSolid(graph);
+function collectSolid(report: SolidReport, config: RfeQualityConfig): QualityViolation[] {
   return report.violations
     .filter((v) => !isExcludedFile(v.node.file, config))
     .map((v) => {
@@ -131,8 +132,7 @@ function collectSolid(graph: FeatureGraph, config: RfeQualityConfig): QualityVio
     });
 }
 
-function collectCoupling(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
-  const report = computeCoupling(graph);
+function collectCoupling(report: CouplingReport, config: RfeQualityConfig): QualityViolation[] {
   const violations: QualityViolation[] = [];
   for (const { node, metrics } of report.nodes) {
     if (isExcludedFile(node.file, config)) continue;
@@ -150,8 +150,7 @@ function collectCoupling(graph: FeatureGraph, config: RfeQualityConfig): Quality
   return violations;
 }
 
-function collectForbiddenPatterns(graph: FeatureGraph, config: RfeQualityConfig): QualityViolation[] {
-  const report = detectPatterns(graph);
+function collectForbiddenPatterns(report: PatternReport, config: RfeQualityConfig): QualityViolation[] {
   const violations: QualityViolation[] = [];
   for (const forbidden of config.forbiddenPatterns) {
     const matches = report.matches.filter((m) => m.pattern === forbidden);
@@ -171,18 +170,18 @@ function collectForbiddenPatterns(graph: FeatureGraph, config: RfeQualityConfig)
   return violations;
 }
 
-export async function runQualityGate(
-  repoPath: string,
+/** Build a quality gate report from analyzer results that were already computed. */
+export function buildQualityGateReport(
   graph: FeatureGraph,
-  configPath?: string,
-): Promise<QualityGateReport> {
-  const config = await loadConfig(repoPath, configPath);
-  const complexity = await collectComplexity(repoPath, config);
-  const deadCode = collectDeadCode(graph, config);
-  const cycles = collectCycles(graph, config);
-  const solid = collectSolid(graph, config);
-  const coupling = collectCoupling(graph, config);
-  const forbidden = collectForbiddenPatterns(graph, config);
+  inputs: QualityGateInputs,
+  config: RfeQualityConfig,
+): QualityGateReport {
+  const complexity = collectComplexity(inputs.complexity, config);
+  const deadCode = collectDeadCode(inputs.deadCode, config);
+  const cycles = collectCycles(graph, inputs.cycles, config);
+  const solid = collectSolid(inputs.solid, config);
+  const coupling = collectCoupling(inputs.coupling, config);
+  const forbidden = collectForbiddenPatterns(inputs.patterns, config);
   const violations = [...complexity, ...deadCode, ...cycles, ...solid, ...coupling, ...forbidden];
 
   const errors = violations.filter((v) => v.severity === "error").length;
@@ -205,4 +204,28 @@ export async function runQualityGate(
       couplingViolations: coupling.length,
     },
   };
+}
+
+export async function runQualityGate(
+  repoPath: string,
+  graph: FeatureGraph,
+  configPath?: string,
+): Promise<QualityGateReport> {
+  const config = await loadConfig(repoPath, configPath);
+  const complexity = await analyzeComplexity(repoPath, {
+    maxMethodLines: config.maxMethodLines,
+    maxClassLines: config.maxClassLines,
+    maxCyclomatic: config.maxCyclomatic,
+    maxParameters: config.maxParameters,
+    maxNesting: config.maxNesting,
+  });
+  const inputs: QualityGateInputs = {
+    complexity,
+    deadCode: detectDeadCode(graph),
+    cycles: detectCycles(graph),
+    solid: analyzeSolid(graph),
+    coupling: computeCoupling(graph),
+    patterns: detectPatterns(graph),
+  };
+  return buildQualityGateReport(graph, inputs, config);
 }

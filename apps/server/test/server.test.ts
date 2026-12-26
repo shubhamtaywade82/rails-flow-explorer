@@ -337,6 +337,75 @@ describe("apps/server", () => {
     await app.close();
   });
 
+  it("serves a whole-app quality overview with cached graph reuse, refresh, and cycle data", async () => {
+    let fetchCalls = 0;
+    const app = await buildApp({
+      cache,
+      fetchGraph: async ({ repository, query }) => {
+        fetchCalls += 1;
+        return makeGraph(repository, query);
+      },
+    });
+    const { token } = (await app.inject({ method: "GET", url: "/api/session" })).json() as { token: string };
+    const auth = { "x-rfe-token": token };
+    const repo = (
+      await app.inject({ method: "POST", url: "/api/repos", headers: auth, payload: { path: repoDir } })
+    ).json() as { id: string };
+
+    const qualityRes = await app.inject({
+      method: "GET",
+      url: `/api/repos/${repo.id}/quality`,
+      headers: auth,
+    });
+    expect(qualityRes.statusCode).toBe(200);
+    const overview = qualityRes.json();
+    expect(overview.status).toBe("ok");
+    expect(overview.query).toBe("routes");
+    expect(overview.revision).toBeTruthy();
+    expect(overview.gate.summary.total).toBe(overview.gate.violations.length);
+    expect(overview.complexity.status).toBe("ok");
+    expect(overview.deadCode.status).toBe("ok");
+    expect(overview.solid.implementedPrinciples).toEqual(["S", "D"]);
+    expect(overview.patterns.matches).toBeInstanceOf(Array);
+    expect(overview.coupling.nodes.length).toBeGreaterThan(0);
+    expect(overview.testQuality.status).toBe("ok");
+    expect(fetchCalls).toBe(1);
+
+    const cachedRes = await app.inject({
+      method: "GET",
+      url: `/api/repos/${repo.id}/quality`,
+      headers: auth,
+    });
+    expect(cachedRes.statusCode).toBe(200);
+    expect(fetchCalls).toBe(1);
+
+    const refreshedRes = await app.inject({
+      method: "GET",
+      url: `/api/repos/${repo.id}/quality?refresh=1&includeUndocumented=1`,
+      headers: auth,
+    });
+    expect(refreshedRes.statusCode).toBe(200);
+    expect(refreshedRes.json().patterns.matches.length).toBeGreaterThanOrEqual(overview.patterns.matches.length);
+    expect(fetchCalls).toBe(2);
+
+    const cyclesRes = await app.inject({
+      method: "GET",
+      url: `/api/repos/${repo.id}/cycles?q=routes`,
+      headers: auth,
+    });
+    expect(cyclesRes.statusCode).toBe(200);
+    expect(cyclesRes.json().cycleCount).toBe(0);
+
+    const unknownRes = await app.inject({
+      method: "GET",
+      url: "/api/repos/missing/quality",
+      headers: auth,
+    });
+    expect(unknownRes.statusCode).toBe(404);
+
+    await app.close();
+  });
+
   it("computes changed-file impact and exports shared core-services cleanly", async () => {
     const service = new RepoService(cache, async ({ repository, revision, query }) => ({
       ...makeGraph(repository, query),

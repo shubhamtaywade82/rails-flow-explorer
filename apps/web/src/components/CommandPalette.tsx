@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ExplorerMode, GraphNode } from "@rails-flow-explorer/graph-core";
+import type { GraphNode } from "@rails-flow-explorer/graph-core";
 import { Command, Search, X } from "lucide-react";
 import type { RepoSummary } from "../api/client.js";
 import { NODE_KIND_META } from "../layout/dagreLayout.js";
+import type { WorkbenchMode } from "./TopBar.js";
 
 export interface PaletteModeOption {
-  id: ExplorerMode;
+  id: WorkbenchMode;
   label: string;
 }
 
@@ -16,7 +17,7 @@ export interface CommandPaletteProps {
   modes: PaletteModeOption[];
   onClose: () => void;
   onSelectNode: (node: GraphNode) => void;
-  onSelectMode: (mode: ExplorerMode) => void;
+  onSelectMode: (mode: WorkbenchMode) => void;
   onSelectRepo: (repoId: string) => void;
   onRunQuery: (query: string) => void;
 }

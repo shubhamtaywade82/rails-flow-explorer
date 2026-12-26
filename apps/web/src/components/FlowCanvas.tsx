@@ -60,11 +60,26 @@ const KIND_ICONS: Record<NodeKind, LucideIcon> = {
   file: FileCode,
 };
 
+function complexityTag(metadata: Record<string, unknown>): string | null {
+  const complexity = metadata.complexity;
+  if (!complexity || typeof complexity !== "object") return null;
+  const record = complexity as Record<string, unknown>;
+  const value = typeof record.maxCyclomatic === "number" ? record.maxCyclomatic : record.cyclomatic;
+  return typeof value === "number" ? `CC ${value}` : null;
+}
+
 function metadataTags(metadata: Record<string, unknown>): string[] {
   const tags: string[] = [];
   if (typeof metadata.verb === "string") tags.push(metadata.verb);
   if (typeof metadata.table === "string") tags.push(`table: ${metadata.table}`);
   if (typeof metadata.actions === "string" && metadata.actions) tags.push(metadata.actions);
+  const complexity = complexityTag(metadata);
+  if (complexity) tags.push(complexity);
+  if (Array.isArray(metadata.patterns)) {
+    for (const pattern of metadata.patterns.slice(0, 2)) {
+      if (typeof pattern === "string") tags.push(pattern.replace(/_/g, " "));
+    }
+  }
   return tags;
 }
 

@@ -5,6 +5,7 @@ import { exploreRailsFeature } from "@rails-flow-explorer/mcp-adapters";
 import { resolveRuntimeConfig, type RuntimeConfig } from "./config.js";
 import { errorText, formatChecks, probeRailsAiContext, runDoctor } from "./doctor.js";
 import { parseQualityGateOptions, runQualityGateCli } from "./qualityGateCli.js";
+import { parseQualityWorkbenchOptions, runQualityWorkbenchCli } from "./qualityWorkbenchCli.js";
 import { createRfeMcpServer } from "./server.js";
 
 // stdout carries the MCP protocol in server mode, so every diagnostic goes to stderr.
@@ -29,6 +30,16 @@ async function main(): Promise<void> {
     try {
       const options = parseQualityGateOptions(args, config, process.cwd());
       process.exitCode = await runQualityGateCli(options);
+    } catch (err) {
+      console.error(`rfe-mcp: ${errorText(err)}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+  if (args.includes("--quality-workbench")) {
+    try {
+      const options = parseQualityWorkbenchOptions(args, config, process.cwd());
+      process.exitCode = await runQualityWorkbenchCli(options);
     } catch (err) {
       console.error(`rfe-mcp: ${errorText(err)}`);
       process.exitCode = 1;

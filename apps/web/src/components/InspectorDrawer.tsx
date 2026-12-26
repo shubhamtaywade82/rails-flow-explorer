@@ -3,6 +3,7 @@ import type { FeatureGraph, GraphEdge, GraphEvidence, GraphNode } from "@rails-f
 import { Activity, Check, Copy, FileCode2, GitFork, X } from "lucide-react";
 import type { SourcePayload } from "../api/client.js";
 import { NODE_KIND_META } from "../layout/dagreLayout.js";
+import { SourceView } from "./SourceView.js";
 
 export interface CyclePath {
   nodes: Array<{ id: string; label: string }>;
@@ -26,11 +27,10 @@ export interface InspectorDrawerProps {
 
 type InspectorTab = "source" | "relationships" | "evidence" | "metadata";
 
-function lineClass(content: string): string {
-  const trimmed = content.trimStart();
-  if (trimmed.startsWith("#")) return "tok-cmt";
-  if (/^(module|class|def|private|protected|before_action|after_action|has_many|belongs_to)\b/.test(trimmed)) return "tok-kw";
-  return "";
+function formatMetadataValue(value: unknown): string {
+  if (Array.isArray(value)) return value.map((item) => (typeof item === "object" && item !== null ? JSON.stringify(item) : String(item))).join(", ");
+  if (value !== null && typeof value === "object") return JSON.stringify(value);
+  return String(value);
 }
 
 function EntrypointsCard({ entrypoints, onSelectNodeId }: { entrypoints: GraphNode[]; onSelectNodeId: (id: string) => void }) {
@@ -176,7 +176,6 @@ function SourceTab({ source, error, highlightStart, highlightEnd }: {
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
-  const inSpan = (n: number) => highlightStart !== undefined && n >= highlightStart && n <= (highlightEnd ?? highlightStart);
   return (
     <div>
       <div className="source-header">
@@ -186,14 +185,11 @@ function SourceTab({ source, error, highlightStart, highlightEnd }: {
           <button type="button" className="btn-secondary btn-icon" aria-label="Copy source" onClick={() => void copySource()}>{copied ? <Check size={12} /> : <Copy size={12} />}</button>
         </div>
       </div>
-      <pre className="source-view">
-        {source.lines.map((line) => (
-          <div key={line.number} className={inSpan(line.number) ? "source-line is-highlighted-line" : "source-line"}>
-            <span className="line-num">{line.number}</span>
-            <span className={lineClass(line.content)}>{line.content}</span>
-          </div>
-        ))}
-      </pre>
+      <SourceView
+        source={source}
+        {...(highlightStart !== undefined ? { highlightStart } : {})}
+        {...(highlightEnd !== undefined ? { highlightEnd } : {})}
+      />
     </div>
   );
 }
@@ -237,7 +233,7 @@ function EvidenceTab({ evidence, onOpenFile }: { evidence: GraphEvidence[]; onOp
 }
 
 function MetadataTab({ node, edge, graph }: { node: GraphNode | null; edge: GraphEdge | null; graph: FeatureGraph | null }) {
-  const itemMeta = Object.entries(node?.metadata ?? {}).map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : String(v)] as const);
+  const itemMeta = Object.entries(node?.metadata ?? {}).map(([k, v]) => [k, formatMetadataValue(v)] as const);
   const itemRows: [string, string][] = [
     ["id", node?.id ?? edge?.id ?? "—"],
     ["kind", node?.kind ?? edge?.kind ?? "—"],
