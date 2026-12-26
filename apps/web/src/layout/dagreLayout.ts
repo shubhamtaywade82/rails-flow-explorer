@@ -44,10 +44,17 @@ export const EDGE_COLORS: Record<ConfidenceLevel, string> = {
 
 const NODE_WIDTH = 248;
 
+function hasMetadataTags(node: GraphNode): boolean {
+  return Boolean(
+    node.metadata.table || node.metadata.actions || node.metadata.verb
+    || node.metadata.complexity || (Array.isArray(node.metadata.patterns) && node.metadata.patterns.length > 0)
+  );
+}
+
 function estimateNodeHeight(node: GraphNode): number {
   let height = 58;
   if (node.file) height += 18;
-  if (node.metadata.table || node.metadata.actions || node.metadata.verb) height += 22;
+  if (hasMetadataTags(node)) height += 22;
   if (node.evidence.length > 0) height += 18;
   return height;
 }

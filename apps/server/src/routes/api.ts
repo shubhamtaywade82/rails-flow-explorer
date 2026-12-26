@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
 import { z } from "zod";
 import type { RepoService } from "../services/repoService.js";
@@ -16,6 +16,12 @@ const GraphQuerySchema = z.object({
   mode: ExplorerModeSchema.default("feature_flow"),
   focus: z.string().optional(),
   refresh: z.string().optional(),
+});
+
+const QualityQuerySchema = z.object({
+  q: z.string().min(1).default("routes"),
+  refresh: z.string().optional(),
+  includeUndocumented: z.string().optional(),
 });
 
 const SourceQuerySchema = z.object({
@@ -69,6 +75,11 @@ function registerRepoRoutes(app: FastifyInstance, repos: RepoService): void {
   });
 }
 
+function repoValidationFailure(reply: FastifyReply, error: unknown): FastifyReply {
+  if (error instanceof RepoValidationError) return reply.status(404).send({ error: error.message });
+  throw error;
+}
+
 function registerGraphRoutes(app: FastifyInstance, repos: RepoService): void {
   app.get<{ Params: { repoId: string } }>("/api/repos/:repoId/graph", async (request, reply) => {
     const parsed = GraphQuerySchema.safeParse(request.query);
@@ -82,8 +93,7 @@ function registerGraphRoutes(app: FastifyInstance, repos: RepoService): void {
         refresh: parsed.data.refresh === "1",
       });
     } catch (error) {
-      if (error instanceof RepoValidationError) return reply.status(404).send({ error: error.message });
-      throw error;
+      return repoValidationFailure(reply, error);
     }
   });
 
@@ -93,8 +103,7 @@ function registerGraphRoutes(app: FastifyInstance, repos: RepoService): void {
     try {
       return await repos.findPath(request.params.repoId, parsed.data.q, parsed.data.source, parsed.data.target);
     } catch (error) {
-      if (error instanceof RepoValidationError) return reply.status(404).send({ error: error.message });
-      throw error;
+      return repoValidationFailure(reply, error);
     }
   });
 
@@ -104,8 +113,23 @@ function registerGraphRoutes(app: FastifyInstance, repos: RepoService): void {
     try {
       return await repos.analyzeCycles(request.params.repoId, parsed.data.q, parsed.data.refresh === "1");
     } catch (error) {
-      if (error instanceof RepoValidationError) return reply.status(404).send({ error: error.message });
-      throw error;
+      return repoValidationFailure(reply, error);
+    }
+  });
+}
+
+function registerQualityRoutes(app: FastifyInstance, repos: RepoService): void {
+  app.get<{ Params: { repoId: string } }>("/api/repos/:repoId/quality", async (request, reply) => {
+    const parsed = QualityQuerySchema.safeParse(request.query);
+    if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
+    try {
+      return await repos.analyzeQualityOverview(request.params.repoId, {
+        query: parsed.data.q,
+        refresh: parsed.data.refresh === "1",
+        includeUndocumented: parsed.data.includeUndocumented === "1",
+      });
+    } catch (error) {
+      return repoValidationFailure(reply, error);
     }
   });
 }
@@ -129,5 +153,6 @@ function registerSourceRoutes(app: FastifyInstance, repos: RepoService): void {
 export function registerApiRoutes(app: FastifyInstance, repos: RepoService): void {
   registerRepoRoutes(app, repos);
   registerGraphRoutes(app, repos);
+  registerQualityRoutes(app, repos);
   registerSourceRoutes(app, repos);
 }

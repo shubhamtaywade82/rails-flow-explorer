@@ -10,6 +10,7 @@ import {
   PanelRight,
   RefreshCw,
   Search,
+  ShieldCheck,
   Sparkles,
   Sun,
   X,
@@ -17,8 +18,10 @@ import {
 } from "lucide-react";
 import type { DiscoveredRepo, RepoSummary } from "../api/client.js";
 
+export type WorkbenchMode = ExplorerMode | "quality";
+
 export interface HeaderModeItem {
-  id: ExplorerMode;
+  id: WorkbenchMode;
   label: string;
   icon: LucideIcon;
 }
@@ -37,7 +40,7 @@ export interface TopBarProps {
   theme: "dark" | "light";
   filtersOpen: boolean;
   inspectorOpen: boolean;
-  mode: ExplorerMode;
+  mode: WorkbenchMode;
   modes: HeaderModeItem[];
   sequenceCount: number;
   focusLabel?: string;
@@ -53,7 +56,7 @@ export interface TopBarProps {
   onToggleTheme: () => void;
   onToggleFilters: () => void;
   onToggleInspector: () => void;
-  onModeChange: (m: ExplorerMode) => void;
+  onModeChange: (m: WorkbenchMode) => void;
   onClearFocus: () => void;
   onOpenPalette: () => void;
 }
@@ -192,10 +195,20 @@ function SearchFormGroup(props: TopBarProps) {
   );
 }
 
+function QualityContext() {
+  return (
+    <div className="topbar-quality-context">
+      <ShieldCheck size={13} aria-hidden="true" />
+      <span>Whole-app quality analysis</span>
+    </div>
+  );
+}
+
 function ToolbarActions(props: TopBarProps) {
+  const explorer = props.mode !== "quality";
   return (
     <div className="topbar-group">
-      {props.focusLabel && (
+      {explorer && props.focusLabel && (
         <div className="focus-pill">
           <span>Focused: {props.focusLabel}</span>
           <button type="button" className="btn-ghost btn-icon" aria-label="Clear focus" onClick={props.onClearFocus}><X size={12} /></button>
@@ -212,12 +225,16 @@ function ToolbarActions(props: TopBarProps) {
       <button type="button" className="btn-secondary btn-icon" aria-label="Toggle theme" title="Toggle color theme" onClick={props.onToggleTheme}>
         {props.theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
       </button>
-      <button type="button" className="btn-secondary btn-icon" aria-label="Toggle filters" aria-expanded={props.filtersOpen} title="Toggle filters panel" onClick={props.onToggleFilters}>
-        <PanelLeft size={13} />
-      </button>
-      <button type="button" className="btn-secondary btn-icon" aria-label="Toggle inspector" aria-expanded={props.inspectorOpen} title="Toggle inspector panel" onClick={props.onToggleInspector}>
-        <PanelRight size={13} />
-      </button>
+      {explorer && (
+        <>
+          <button type="button" className="btn-secondary btn-icon" aria-label="Toggle filters" aria-expanded={props.filtersOpen} title="Toggle filters panel" onClick={props.onToggleFilters}>
+            <PanelLeft size={13} />
+          </button>
+          <button type="button" className="btn-secondary btn-icon" aria-label="Toggle inspector" aria-expanded={props.inspectorOpen} title="Toggle inspector panel" onClick={props.onToggleInspector}>
+            <PanelRight size={13} />
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -241,7 +258,7 @@ export function TopBar(props: TopBarProps) {
   return (
     <header className="topbar">
       <RepoSelectorGroup {...props} repoOpen={repoOpen} onToggleRepoOpen={toggleRepoPopover} onSubmitRepo={(e) => void submitRepo(e)} />
-      <SearchFormGroup {...props} />
+      {props.mode === "quality" ? <QualityContext /> : <SearchFormGroup {...props} />}
       <InlineModeTabs {...props} />
       <ToolbarActions {...props} />
     </header>

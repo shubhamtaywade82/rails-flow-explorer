@@ -57,6 +57,14 @@ rfe-mcp --quality-gate --repo /path/to/app --format sarif --output rfe.sarif
 
 `--format` accepts `json` (default) or `sarif` (SARIF 2.1.0); `--config-path` selects an explicit `.rfe.yml`/`.rfe.yaml`/`.rfe.json`; `--markdown-output` writes the Markdown summary (also appended to `GITHUB_STEP_SUMMARY` when set); `--allow-failures` makes the command exit 0 even when the gate reports errors. Thresholds default to the code-quality guide and can be overridden in the repository's `.rfe.yml`.
 
+## Quality workbench export
+
+```bash
+rfe-mcp --quality-workbench --repo /path/to/app --output rfe-quality-workbench.html
+```
+
+Writes a self-contained offline HTML workbench built from the real quality overview (gate, complexity, SOLID, dead code, coupling, patterns, tests, dependency cycles and the SARIF export). `--query` selects the graph query (default `routes`), `--refresh` rebuilds the graph, `--config-path` selects an explicit config file, and `--include-undocumented-patterns` includes low-confidence single-signal pattern matches. The command exits 0 whenever analysis completes; gate pass/fail is shown inside the report.
+
 ## Security
 
 - Reads are confined to the registered repository root. A path that resolves outside it is refused.

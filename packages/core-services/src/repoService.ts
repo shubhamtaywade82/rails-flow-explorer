@@ -22,6 +22,7 @@ import { buildRubyGraph } from "./rubyGraphBuilder.js";
 import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
 import { detectCycles, type CycleReport } from "./cycleDetector.js";
 import { runQualityGate, type QualityGateReport } from "./qualityGate.js";
+import { analyzeQualityOverview as buildQualityOverview, type QualityOverviewReport } from "./qualityOverview.js";
 import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyzer.js";
 import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
 import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
@@ -333,6 +334,24 @@ export class RepoService {
     return runQualityGate(stored.path, graph, configPath);
   }
 
+  async analyzeQualityOverview(
+    repoId: string,
+    options: { query?: string; refresh?: boolean; includeUndocumented?: boolean; configPath?: string; onProgress?: (step: string) => void } = {},
+  ): Promise<QualityOverviewReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    const repo = await this.syncSnapshot(stored);
+    const resolvedQuery = (options.query ?? "routes").trim() || "routes";
+    const graph = resolvedQuery === "routes"
+      ? await this.fullAppGraph(repo, options.refresh === true)
+      : (await this.baseGraph(repo, resolvedQuery, options.refresh === true)).graph;
+    return buildQualityOverview(repo.path, graph, {
+      ...(options.configPath ? { configPath: options.configPath } : {}),
+      ...(options.includeUndocumented ? { includeUndocumentedPatterns: true } : {}),
+      ...(options.onProgress ? { onProgress: options.onProgress } : {}),
+    });
+  }
+
   /** Build one merged graph for a whole Rails app by exploring each controller/service feature. */
   private async fullAppGraph(repo: RepoRecord, refresh: boolean): Promise<FeatureGraph> {
     const variant = yardVariant(this.yard);
@@ -340,9 +359,13 @@ export class RepoService {
     if (hit) return hit;
     const terms = await this.featureTerms(repo.path);
     const graphs: FeatureGraph[] = [];
-    for (const term of terms) {
-      const { graph } = await this.baseGraph(repo, term, refresh);
-      graphs.push(graph);
+    const concurrency = 4;
+    for (let i = 0; i < terms.length; i += concurrency) {
+      const chunk = terms.slice(i, i + concurrency);
+      const results = await Promise.all(
+        chunk.map((term) => this.baseGraph(repo, term, refresh).then((result) => result.graph)),
+      );
+      graphs.push(...results);
     }
     const merged = graphs.length > 0 ? mergeFeatureGraphs(graphs) : await this.baseGraph(repo, "routes", refresh).then((r) => r.graph);
     const graph: FeatureGraph = {

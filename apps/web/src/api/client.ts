@@ -4,6 +4,9 @@ import type {
   ImpactReport,
   SequenceStep,
 } from "@rails-flow-explorer/graph-core";
+import type { QualityOverviewReport } from "@rails-flow-explorer/core-services";
+
+export type { QualityOverviewReport };
 
 export interface RepoSummary {
   id: string;
@@ -116,6 +119,21 @@ export async function fetchGraph(params: {
   return fetchJson<GraphExplorePayload>(
     `/api/repos/${params.repoId}/graph?${search.toString()}`,
     params.signal ? { signal: params.signal } : undefined
+  );
+}
+
+export async function fetchQualityOverview(
+  repoId: string,
+  options: { query?: string; refresh?: boolean; includeUndocumented?: boolean; signal?: AbortSignal } = {}
+): Promise<QualityOverviewReport> {
+  const search = new URLSearchParams();
+  if (options.query) search.set("q", options.query);
+  if (options.refresh) search.set("refresh", "1");
+  if (options.includeUndocumented) search.set("includeUndocumented", "1");
+  const qs = search.toString();
+  return fetchJson<QualityOverviewReport>(
+    `/api/repos/${repoId}/quality${qs ? `?${qs}` : ""}`,
+    options.signal ? { signal: options.signal } : undefined
   );
 }
 

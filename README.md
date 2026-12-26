@@ -14,7 +14,7 @@ presented as runtime traces.
 
 | Package | Purpose |
 |---|---|
-| `packages/mcp-server` | Read-only MCP server (`rfe-mcp`) exposing 20 `rfe_*` tools (19 read-only), `--check` preflight, and `--quality-gate` CLI |
+| `packages/mcp-server` | Read-only MCP server (`rfe-mcp`) exposing 20 `rfe_*` tools (19 read-only), `--check` preflight, and `--quality-gate` / `--quality-workbench` CLIs |
 | `packages/mcp-adapters` | Outbound MCP client (sanitized environment) and `rails-ai-context` parsers |
 | `packages/core-services` | Repository registry, graph cache (SQLite), source reader, changed-impact |
 | `packages/graph-core` | Zod graph schema, traversal, impact and sequence algorithms |
