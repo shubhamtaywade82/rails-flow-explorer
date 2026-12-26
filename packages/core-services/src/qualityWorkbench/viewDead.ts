@@ -1,4 +1,5 @@
 import type { DeadCodeItem, DeadCodeKind, DeadCodeReport } from "../deadCodeAnalyzer.js";
+import { limitItems } from "./limits.js";
 import type { QualityOverviewReport } from "../qualityOverview.js";
 import { barList } from "./charts.js";
 import {
@@ -84,7 +85,7 @@ function candidatesPanel(report: DeadCodeReport): string {
       body: emptyBox("No dead code candidates were detected by the graph heuristics."),
     });
   }
-  const shown = report.items.slice(0, MAX_DEAD_ITEMS);
+  const shown = report.items.slice(0, limitItems(MAX_DEAD_ITEMS));
   const cards = shown.map((item, index) => deadCard(item, index)).join("");
   const capNote = report.items.length > shown.length
     ? `<p class="note-text">Showing the first ${shown.length} of ${report.items.length} candidates; all remain in the embedded report data.</p>` : "";

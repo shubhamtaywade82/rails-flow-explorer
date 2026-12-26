@@ -1,4 +1,5 @@
 import type { DesignPattern, PatternMatch, PatternReport } from "../patternDetector.js";
+import { limitItems } from "./limits.js";
 import type { QualityOverviewReport } from "../qualityOverview.js";
 import { barList } from "./charts.js";
 import {
@@ -72,7 +73,7 @@ function matchesPanel(report: PatternReport, includeUndocumented: boolean): stri
       : "No pattern matches met the default two-signal threshold. Low-confidence single-signal matches are omitted unless --include-undocumented-patterns is used.";
     return panel({ title: "Pattern matches", meta: "0 matches", body: emptyBox(esc(hint)), id: "pattern-matches" });
   }
-  const shown = report.matches.slice(0, MAX_PATTERN_MATCHES);
+  const shown = report.matches.slice(0, limitItems(MAX_PATTERN_MATCHES));
   const cards = shown.map((match, index) => patternCard(match, index)).join("");
   const capNote = report.matches.length > shown.length
     ? `<p class="note-text">Showing the first ${shown.length} of ${report.matches.length} matches; all remain in the embedded report data.</p>` : "";

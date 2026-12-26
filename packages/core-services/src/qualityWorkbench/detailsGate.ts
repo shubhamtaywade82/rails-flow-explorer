@@ -1,4 +1,5 @@
 import type { ComplexityReport } from "../complexityReport.js";
+import { limitItems } from "./limits.js";
 import type { DeadCodeReport } from "../deadCodeAnalyzer.js";
 import type { QualityOverviewReport } from "../qualityOverview.js";
 import type { SolidReport } from "../solidAnalyzer.js";
@@ -47,7 +48,7 @@ const MAX_GATE_DETAILS = 200;
 
 export function gateDetails(report: QualityOverviewReport): Record<string, WorkbenchDetail> {
   const details: Record<string, WorkbenchDetail> = {};
-  report.gate.violations.slice(0, MAX_GATE_DETAILS).forEach((violation, index) => {
+  report.gate.violations.slice(0, limitItems(MAX_GATE_DETAILS)).forEach((violation, index) => {
     details[`gate-${index}`] = gateDetail(violation, index);
   });
   return details;
@@ -153,7 +154,7 @@ const MAX_SOLID_DETAILS = 200;
 
 export function solidDetails(report: SolidReport): Record<string, WorkbenchDetail> {
   const details: Record<string, WorkbenchDetail> = {};
-  report.violations.slice(0, MAX_SOLID_DETAILS).forEach((violation, index) => {
+  report.violations.slice(0, limitItems(MAX_SOLID_DETAILS)).forEach((violation, index) => {
     details[`solid-${index}`] = solidViolationDetail(violation, index);
   });
   return details;
@@ -163,7 +164,7 @@ const MAX_DEAD_DETAILS = 200;
 
 export function deadCodeDetails(report: DeadCodeReport): Record<string, WorkbenchDetail> {
   const details: Record<string, WorkbenchDetail> = {};
-  report.items.slice(0, MAX_DEAD_DETAILS).forEach((item, index) => {
+  report.items.slice(0, limitItems(MAX_DEAD_DETAILS)).forEach((item, index) => {
     const id = `dead-${index}`;
     const tone = confidenceTone(item.confidence);
     details[id] = {

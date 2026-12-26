@@ -1,4 +1,5 @@
 import type { SarifLog, SarifResult, SarifRule } from "../sarifExporter.js";
+import { limitItems } from "./limits.js";
 import {
   badge, detailAttr, emptyBox, esc, formatNumber, metricCard, panel, plural, searchAttr,
   severityTone, viewHead,
@@ -55,7 +56,7 @@ function resultsPanel(sarif: SarifLog): string {
   if (results.length === 0) {
     return panel({ title: "Results", meta: "0 results", body: emptyBox("No SARIF results were emitted because the gate reported no violations.") });
   }
-  const shown = results.slice(0, MAX_RESULT_ROWS);
+  const shown = results.slice(0, limitItems(MAX_RESULT_ROWS));
   const rows = shown.map((result, index) => resultRow(result, index)).join("");
   const note = results.length > shown.length
     ? `<p class="note-text">Showing the first ${shown.length} of ${results.length} results; the raw SARIF below contains all results.</p>` : "";

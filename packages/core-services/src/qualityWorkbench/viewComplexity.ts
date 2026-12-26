@@ -1,4 +1,5 @@
 import type { ComplexityReport, ComplexityViolation } from "../complexityReport.js";
+import { limitItems } from "./limits.js";
 import type { RfeQualityConfig } from "../configLoader.js";
 import type { QualityOverviewReport } from "../qualityOverview.js";
 import { barList, hotspotTreemap, type TreemapItem } from "./charts.js";
@@ -28,7 +29,7 @@ function hotspotRatio(metrics: ComplexityReport["hotspots"][number]["metrics"], 
 }
 
 function treemapItems(report: QualityOverviewReport, config: RfeQualityConfig): TreemapItem[] {
-  return report.complexity.hotspots.slice(0, MAX_TREEMAP_ITEMS).map((hotspot, index) => {
+  return report.complexity.hotspots.slice(0, limitItems(MAX_TREEMAP_ITEMS)).map((hotspot, index) => {
     const metrics = hotspot.metrics;
     const meta = `${metrics.lines} LOC · cyc ${metrics.cyclomatic} · params ${metrics.parameters} · nest ${metrics.nesting}`;
     return {
@@ -95,7 +96,7 @@ function violationsPanel(report: QualityOverviewReport): string {
       body: emptyBox("No method or class exceeded the configured complexity thresholds."),
     });
   }
-  const shown = report.complexity.violations.slice(0, MAX_VIOLATION_CARDS);
+  const shown = report.complexity.violations.slice(0, limitItems(MAX_VIOLATION_CARDS));
   const cards = shown.map((violation, index) => violationCard(violation, index)).join("");
   const capNote = total > MAX_VIOLATION_CARDS
     ? `<p class="note-text">Showing the first ${MAX_VIOLATION_CARDS} of ${total} violations in this view; all violations are embedded in the report data and SARIF export.</p>`

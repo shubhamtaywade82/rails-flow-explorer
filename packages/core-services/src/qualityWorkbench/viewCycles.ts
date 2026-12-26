@@ -1,4 +1,5 @@
 import type { QualityOverviewReport } from "../qualityOverview.js";
+import { limitItems } from "./limits.js";
 import {
   badge, detailAttr, emptyBox, esc, locationLabel, metricCard, panel, plural, searchAttr, viewHead,
 } from "./format.js";
@@ -54,7 +55,7 @@ function cyclesPanel(report: QualityOverviewReport): string {
       body: emptyBox("No circular dependencies were detected: no multi-node strongly connected component and no self-loop."),
     });
   }
-  const shown = cycles.slice(0, MAX_CYCLES);
+  const shown = cycles.slice(0, limitItems(MAX_CYCLES));
   const cards = shown.map((_, index) => cycleCard(report, index)).join("");
   const capNote = cycles.length > shown.length
     ? `<p class="note-text">Showing the first ${shown.length} of ${cycles.length} cycles; all remain in the embedded report data.</p>` : "";

@@ -11,6 +11,8 @@ export interface QualityWorkbenchMetadata {
   includeUndocumentedPatterns?: boolean;
   /** Optional subset of view ids to render. Defaults to all views. */
   views?: string[];
+  /** Optional cap for rendered lists and detail records. Defaults to 200. */
+  maxItems?: number;
 }
 
 export interface ResolvedWorkbenchMeta {
@@ -19,4 +21,6 @@ export interface ResolvedWorkbenchMeta {
   toolVersion: string;
   includeUndocumentedPatterns: boolean;
   views?: string[];
+  /** Optional cap for rendered lists and detail records. Defaults to 200. */
+  maxItems?: number;
 }
