@@ -53,7 +53,7 @@ button.mcard:hover { transform: translateY(-1px); border-color: color-mix(in srg
 .chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 11px; white-space: nowrap; }
 .chip:hover { color: var(--ink); border-color: var(--muted); }
 .chip.is-on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); }
-.item-list { display: flex; flex-direction: column; gap: 8px; }
+.item-list { display: flex; flex-direction: column; gap: 8px; max-height: 72vh; overflow-y: auto; padding-right: 4px; }
 .item-card, .table-row, .mini-row, .sarif-result-row { content-visibility: auto; contain-intrinsic-size: 0 76px; }
 .item-card { display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 11px 13px; border: 1px solid var(--line-soft); border-left: 3px solid var(--tone, var(--line)); border-radius: 10px; background: var(--panel-2); color: var(--ink); text-align: left; transition: background .15s ease, border-color .15s ease; }
 .item-card:hover { background: var(--panel-3); border-color: var(--line); border-left-color: var(--tone, var(--accent)); }

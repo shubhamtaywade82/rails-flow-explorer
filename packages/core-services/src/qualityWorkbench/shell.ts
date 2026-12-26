@@ -51,8 +51,11 @@ export function renderTopbar(report: QualityOverviewReport, meta: ResolvedWorkbe
     + `<button type="button" class="btn btn-accent top-export" data-goto="sarif">SARIF export</button></div></header>`;
 }
 
-export function renderTabbar(report: QualityOverviewReport, sarif: SarifLog): string {
-  const tabs = tabItems(report, sarif).map((item, index) => tabButton(item, index === 0)).join("");
+export function renderTabbar(report: QualityOverviewReport, sarif: SarifLog, viewIds?: readonly string[]): string {
+  const ids = viewIds && viewIds.length > 0 ? [...viewIds] : tabItems(report, sarif).map((item) => item.id);
+  const tabs = tabItems(report, sarif)
+    .filter((item) => ids.includes(item.id))
+    .map((item, index) => tabButton(item, index === 0)).join("");
   return `<div class="tabbar"><label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>`
     + `<input id="global-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search findings, rules, files, symbols…" aria-label="Search findings, rules, files, symbols">`
     + `<kbd>⌘K</kbd></label><nav class="tabs" role="tablist" aria-label="Quality views">${tabs}</nav></div>`;
@@ -69,8 +72,9 @@ function analyzerCount(report: QualityOverviewReport, id: AnalyzerId): number {
   return report.gate.totalViolations;
 }
 
-function analyzerList(report: QualityOverviewReport): string {
-  const rows = ANALYZERS.map((analyzer) => {
+function analyzerList(report: QualityOverviewReport, viewIds?: readonly string[]): string {
+  const visible = viewIds && viewIds.length > 0 ? ANALYZERS.filter((analyzer) => viewIds.includes(analyzer.id)) : [...ANALYZERS];
+  const rows = visible.map((analyzer) => {
     const count = analyzerCount(report, analyzer.id);
     return `<button type="button" class="analyzer-row ${toneClass(analyzer.tone)}" data-goto="${esc(analyzer.id)}" title="Open ${esc(analyzer.label)}">`
       + `<i class="dot"></i><span class="analyzer-copy"><code>${esc(analyzer.tool)}</code>`
@@ -105,10 +109,10 @@ function scopeNotes(meta: ResolvedWorkbenchMeta): string {
     + `<li>Source excerpts are not embedded; evidence records link to repository-relative file and line locations.</li></ul>`;
 }
 
-export function renderSidebar(report: QualityOverviewReport, meta: ResolvedWorkbenchMeta): string {
+export function renderSidebar(report: QualityOverviewReport, meta: ResolvedWorkbenchMeta, viewIds?: readonly string[]): string {
   return `<aside class="sidebar" aria-label="Workbench overview"><section class="side-section"><div class="side-heading"><span>Snapshot</span><span class="meta">STATIC</span></div>`
     + `${snapshotCard(report, meta)}</section>`
-    + `<section class="side-section"><div class="side-heading"><span>Analyzers</span><span class="meta">${ANALYZERS.length} REAL TOOLS</span></div>${analyzerList(report)}</section>`
+    + `<section class="side-section"><div class="side-heading"><span>Analyzers</span><span class="meta">${(viewIds && viewIds.length > 0 ? viewIds.length : ANALYZERS.length)} SELECTED</span></div>${analyzerList(report, viewIds)}</section>`
     + `<section class="side-section"><div class="side-heading"><span>Scope notes</span></div>${scopeNotes(meta)}`
     + `<button type="button" class="btn btn-quiet btn-block" data-reset-filters>Reset search & filters</button></section></aside>`;
 }

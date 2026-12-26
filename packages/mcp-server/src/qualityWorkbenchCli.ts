@@ -15,6 +15,7 @@ export interface QualityWorkbenchCliOptions {
   query: string;
   refresh: boolean;
   includeUndocumentedPatterns: boolean;
+  views?: string[];
   dbPath: string;
   timeoutMs: number;
 }
@@ -29,6 +30,14 @@ export function parseQualityWorkbenchOptions(
   const configPath = flagValue(argv, "--config-path");
   const output = flagValue(argv, "--output") ?? DEFAULT_OUTPUT;
   const query = flagValue(argv, "--query")?.trim() || "routes";
+  const viewsRaw = flagValue(argv, "--views");
+  const views = viewsRaw
+    ? viewsRaw.split(",").map((value) => value.trim()).filter(Boolean)
+    : undefined;
+  const allowed = new Set(["gate", "complexity", "solid", "dead_code", "coupling", "patterns", "tests", "cycles", "sarif"]);
+  if (views && views.some((view) => !allowed.has(view))) {
+    throw new Error(`Unsupported --views value; use a comma-separated list of: ${[...allowed].join(", ")}`);
+  }
   return {
     repoPath: runtime.repo ?? cwd,
     outputPath: path.resolve(cwd, output),
@@ -36,6 +45,7 @@ export function parseQualityWorkbenchOptions(
     query,
     refresh: argv.includes("--refresh"),
     includeUndocumentedPatterns: argv.includes("--include-undocumented-patterns"),
+    ...(views ? { views } : {}),
     dbPath: runtime.dbPath,
     timeoutMs: runtime.mcpTimeoutMs,
   };
@@ -67,22 +77,32 @@ export async function runQualityWorkbenchCli(options: QualityWorkbenchCliOptions
     const repoService = new RepoService(cache, ({ repository, revision, query, readSource }) =>
       exploreRailsFeature({ repository, revision, query, readSource, timeoutMs: options.timeoutMs }),
     );
+    const startedAt = Date.now();
+    let stepStartedAt = startedAt;
+    const logStep = (step: string) => {
+      const now = Date.now();
+      process.stderr.write(`rfe-mcp: ${step} (+${now - stepStartedAt} ms, total ${now - startedAt} ms)\\n`);
+      stepStartedAt = now;
+    };
     process.stderr.write("rfe-mcp: registering repository\\n");
     const repo = await repoService.registerRepo(options.repoPath);
     process.stderr.write("rfe-mcp: building feature graph\\n");
+    const graphStartedAt = Date.now();
     const overview = await repoService.analyzeQualityOverview(repo.id, {
       query: options.query,
       refresh: options.refresh,
       includeUndocumented: options.includeUndocumentedPatterns,
       ...(options.configPath ? { configPath: options.configPath } : {}),
-      onProgress: (step) => process.stderr.write(`rfe-mcp: ${step}\\n`),
+      onProgress: logStep,
     });
+    process.stderr.write(`rfe-mcp: analysis complete (graph ${Date.now() - graphStartedAt} ms)\\n`);
     const config = await loadConfig(repo.path, options.configPath);
     const html = renderQualityWorkbenchHtml(overview, {
       repository: repo.name,
       config,
       toolVersion: RFE_MCP_VERSION,
       includeUndocumentedPatterns: options.includeUndocumentedPatterns,
+      ...(options.views ? { views: options.views } : {}),
     });
     const compressed = html.length > 256 * 1024 ? compressWorkbenchHtml(html) : html;
     const output = compressed.replace(/>\s+</g, "><");
