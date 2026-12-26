@@ -1,4 +1,5 @@
 import type { QualityOverviewReport } from "../qualityOverview.js";
+import { limitItems } from "./limits.js";
 import type { SolidPrinciple, SrViolation } from "../solidAnalyzer.js";
 import {
   badge, detailAttr, emptyBox, esc, formatNumber, locationLabel, metricCard, panel, plural,
@@ -98,7 +99,7 @@ function findingsPanel(report: QualityOverviewReport): string {
       body: emptyBox("No SOLID findings were reported for the implemented and requested principles."),
     });
   }
-  const shown = report.solid.violations.slice(0, MAX_SOLID_FINDINGS);
+  const shown = report.solid.violations.slice(0, limitItems(MAX_SOLID_FINDINGS));
   const cards = shown.map((violation, index) => solidCard(violation, index)).join("");
   const capNote = total > shown.length
     ? `<p class="note-text">Showing the first ${shown.length} of ${total} findings; all remain in the embedded report data.</p>` : "";

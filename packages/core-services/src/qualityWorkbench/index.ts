@@ -2,6 +2,7 @@ import type { QualityOverviewReport } from "../qualityOverview.js";
 import { toSarif } from "../sarifExporter.js";
 import { WORKBENCH_SCRIPT } from "./clientScript.js";
 import { buildWorkbenchDetails } from "./details.js";
+import { configureMaxItems } from "./limits.js";
 import { esc, safeJson } from "./format.js";
 import {
   renderFooter, renderInspector, renderSidebar, renderTabbar, renderTopbar,
@@ -29,12 +30,14 @@ const DEFAULT_TOOL_VERSION = "0.6.0";
 function resolveMeta(metadata: QualityWorkbenchMetadata): ResolvedWorkbenchMeta {
   const requested = metadata.views && metadata.views.length > 0 ? metadata.views : [...WORKBENCH_VIEW_IDS];
   const views = requested.filter((view) => (WORKBENCH_VIEW_IDS as readonly string[]).includes(view));
+  configureMaxItems(metadata.maxItems);
   return {
     repository: metadata.repository,
     config: metadata.config,
     toolVersion: metadata.toolVersion ?? DEFAULT_TOOL_VERSION,
     includeUndocumentedPatterns: metadata.includeUndocumentedPatterns === true,
     views: views.length > 0 ? views : [...WORKBENCH_VIEW_IDS],
+    ...(metadata.maxItems !== undefined ? { maxItems: metadata.maxItems } : {}),
   };
 }
 

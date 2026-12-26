@@ -1,4 +1,5 @@
 import type { CouplingReport } from "../couplingAnalyzer.js";
+import { limitItems } from "./limits.js";
 import type { Cycle, CycleReport } from "../cycleDetector.js";
 import {
   analyzerMeta, locationFields, nodeEvidence, nodeRaw, type WorkbenchDetail,
@@ -43,7 +44,7 @@ const MAX_CYCLE_DETAILS = 200;
 
 export function cycleDetails(report: CycleReport): Record<string, WorkbenchDetail> {
   const details: Record<string, WorkbenchDetail> = {};
-  report.cycles.slice(0, MAX_CYCLE_DETAILS).forEach((cycle, index) => {
+  report.cycles.slice(0, limitItems(MAX_CYCLE_DETAILS)).forEach((cycle, index) => {
     details[`cycle-${index}`] = cycleDetail(cycle, index, analyzerMeta("cycles").tool);
   });
   return details;

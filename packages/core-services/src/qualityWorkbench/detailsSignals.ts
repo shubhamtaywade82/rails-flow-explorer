@@ -1,4 +1,5 @@
 import type { PatternReport } from "../patternDetector.js";
+import { limitItems } from "./limits.js";
 import type { TestQualityReport } from "../testQualityAnalyzer.js";
 import {
   analyzerMeta, locationFields, nodeEvidence, nodeRaw, type WorkbenchDetail,
@@ -13,7 +14,7 @@ const MAX_PATTERN_DETAILS = 200;
 
 export function patternDetails(report: PatternReport): Record<string, WorkbenchDetail> {
   const details: Record<string, WorkbenchDetail> = {};
-  report.matches.slice(0, MAX_PATTERN_DETAILS).forEach((match, index) => {
+  report.matches.slice(0, limitItems(MAX_PATTERN_DETAILS)).forEach((match, index) => {
     const id = `pattern-${index}`;
     const tone = confidenceTone(match.confidence);
     const structuralLabel = match.structuralEvidence ? "structural evidence" : "convention evidence";
@@ -90,6 +91,6 @@ function testSmellDetail(finding: TestQualityReport["smells"][number], index: nu
 export function testDetails(report: TestQualityReport): Record<string, WorkbenchDetail> {
   const details: Record<string, WorkbenchDetail> = {};
   report.metrics.forEach((metric, index) => { details[`test-${index}`] = testFileDetail(metric, index); });
-  report.smells.slice(0, MAX_TEST_SMELLS).forEach((finding, index) => { details[`smell-${index}`] = testSmellDetail(finding, index); });
+  report.smells.slice(0, limitItems(MAX_TEST_SMELLS)).forEach((finding, index) => { details[`smell-${index}`] = testSmellDetail(finding, index); });
   return details;
 }

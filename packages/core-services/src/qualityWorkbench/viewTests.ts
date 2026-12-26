@@ -1,4 +1,5 @@
 import type { TestQualityMetric, TestQualityReport, TestSmellFinding } from "../testQualityAnalyzer.js";
+import { limitItems } from "./limits.js";
 import type { QualityOverviewReport } from "../qualityOverview.js";
 import { coverageBar } from "./charts.js";
 import {
@@ -63,7 +64,7 @@ const MAX_TEST_SMELLS = 200;
 function smellsPanel(report: TestQualityReport): string {
   const body = report.smells.length === 0
     ? emptyBox("No heuristic test smells were detected in the scanned test files.")
-    : `<div class="item-list">${report.smells.slice(0, MAX_TEST_SMELLS).map((finding, index) => smellCard(finding, index)).join("")}</div>`
+    : `<div class="item-list">${report.smells.slice(0, limitItems(MAX_TEST_SMELLS)).map((finding, index) => smellCard(finding, index)).join("")}</div>`
       + (report.smells.length > MAX_TEST_SMELLS ? `<p class="note-text">Showing the first ${MAX_TEST_SMELLS} of ${report.smells.length} smell findings.</p>` : "")
       + `<p class="note-text">Smells are heuristic thresholds: zero assertions, density below 1, more than 5 mocks, global/class variable writes, shared <code>before(:all)</code>/<code>after(:all)</code> hooks, or more than 20 tests per file.</p>`;
   const suggestions = report.suggestions.length > 0
@@ -104,7 +105,7 @@ function fileListPanel(report: TestQualityReport): string {
   if (report.metrics.length === 0) {
     return panel({ title: "Test files", meta: "0 files", body: emptyBox("No test files were scanned for this repository."), id: "test-files" });
   }
-  const shown = report.metrics.slice(0, MAX_TEST_FILES);
+  const shown = report.metrics.slice(0, limitItems(MAX_TEST_FILES));
   const rows = shown.map((metric) => testFileCard(metric, report.metrics.indexOf(metric))).join("");
   const capNote = report.metrics.length > shown.length
     ? `<p class="note-text">Showing the first ${shown.length} of ${report.metrics.length} test files; all files are embedded in the report data.</p>` : "";

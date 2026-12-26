@@ -1,4 +1,5 @@
 import type { QualityOverviewReport } from "../qualityOverview.js";
+import { limitItems } from "./limits.js";
 import { barList, donutRing } from "./charts.js";
 import { GATE_CATEGORIES, gateCategory, type AnalyzerMeta, type GateCategoryId } from "./details.js";
 import {
@@ -111,7 +112,7 @@ function gateFindingsPanel(report: QualityOverviewReport): string {
     return `<section class="panel gate-findings" id="gate-findings"><div class="panel-head"><h2>Gate violations</h2><span class="meta">0 findings</span></div>`
       + `<div class="panel-body">${emptyBox("No gate violations were reported. The gate passed with the current thresholds.")}</div></section>`;
   }
-  const shown = report.gate.violations.slice(0, MAX_GATE_FINDINGS);
+  const shown = report.gate.violations.slice(0, limitItems(MAX_GATE_FINDINGS));
   const cards = shown.map((_, index) => gateFindingCard(report, index)).join("");
   const capNote = total > shown.length
     ? `<p class="note-text">Showing the first ${shown.length} of ${total} gate findings in this view; all findings remain in the embedded report data and SARIF export.</p>` : "";

@@ -16,6 +16,7 @@ export interface QualityWorkbenchCliOptions {
   refresh: boolean;
   includeUndocumentedPatterns: boolean;
   views?: string[];
+  maxItems?: number;
   dbPath: string;
   timeoutMs: number;
 }
@@ -34,6 +35,11 @@ export function parseQualityWorkbenchOptions(
   const views = viewsRaw
     ? viewsRaw.split(",").map((value) => value.trim()).filter(Boolean)
     : undefined;
+  const maxItemsRaw = flagValue(argv, "--max-items");
+  const maxItems = maxItemsRaw ? Number(maxItemsRaw) : undefined;
+  if (maxItems !== undefined && (!Number.isInteger(maxItems) || maxItems <= 0)) {
+    throw new Error("--max-items must be a positive integer");
+  }
   const allowed = new Set(["gate", "complexity", "solid", "dead_code", "coupling", "patterns", "tests", "cycles", "sarif"]);
   if (views && views.some((view) => !allowed.has(view))) {
     throw new Error(`Unsupported --views value; use a comma-separated list of: ${[...allowed].join(", ")}`);
@@ -46,6 +52,7 @@ export function parseQualityWorkbenchOptions(
     refresh: argv.includes("--refresh"),
     includeUndocumentedPatterns: argv.includes("--include-undocumented-patterns"),
     ...(views ? { views } : {}),
+    ...(maxItems !== undefined ? { maxItems } : {}),
     dbPath: runtime.dbPath,
     timeoutMs: runtime.mcpTimeoutMs,
   };
@@ -103,6 +110,7 @@ export async function runQualityWorkbenchCli(options: QualityWorkbenchCliOptions
       toolVersion: RFE_MCP_VERSION,
       includeUndocumentedPatterns: options.includeUndocumentedPatterns,
       ...(options.views ? { views: options.views } : {}),
+      ...(options.maxItems !== undefined ? { maxItems: options.maxItems } : {}),
     });
     const compressed = html.length > 256 * 1024 ? compressWorkbenchHtml(html) : html;
     const output = compressed.replace(/>\s+</g, "><");

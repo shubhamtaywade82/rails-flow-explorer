@@ -19,10 +19,31 @@ export const WORKBENCH_SCRIPT = `
   var DATA = await loadWorkbenchData();
   var DETAILS = null;
   function loadDetailsData() {
-    if (DETAILS) return DETAILS;
+    if (DETAILS) return Promise.resolve(DETAILS);
     var el = document.getElementById("rfe-workbench-details");
-    DETAILS = el ? JSON.parse(el.textContent || "{}") : {};
-    return DETAILS;
+    var text = el ? (el.textContent || "{}") : "{}";
+    if (typeof Worker === "undefined") {
+      DETAILS = JSON.parse(text);
+      return Promise.resolve(DETAILS);
+    }
+    return new Promise(function (resolve) {
+      var blob = new Blob([
+        "self.onmessage=function(e){try{self.postMessage({ok:true,data:JSON.parse(e.data)});}catch(err){self.postMessage({ok:false,error:String(err)});}};"
+      ], { type: "application/javascript" });
+      var worker = new Worker(URL.createObjectURL(blob));
+      worker.onmessage = function (e) {
+        if (e.data && e.data.ok) DETAILS = e.data.data;
+        else DETAILS = JSON.parse(text);
+        worker.terminate();
+        resolve(DETAILS);
+      };
+      worker.onerror = function () {
+        worker.terminate();
+        DETAILS = JSON.parse(text);
+        resolve(DETAILS);
+      };
+      worker.postMessage(text);
+    });
   }
   var RAW_DETAILS = null;
   function loadRawDetails() {
@@ -193,8 +214,8 @@ export const WORKBENCH_SCRIPT = `
     return rows.length ? '<div class="kv-grid">' + rows.join("") + '</div>' : "";
   }
 
-  function openDetail(id, trigger) {
-    var detailsMap = loadDetailsData();
+  async function openDetail(id, trigger) {
+    var detailsMap = await loadDetailsData();
     var detail = detailsMap[id];
     if (!detail) return;
     activeDetail = detail;

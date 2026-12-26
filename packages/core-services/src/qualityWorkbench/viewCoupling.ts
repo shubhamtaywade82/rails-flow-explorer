@@ -1,4 +1,5 @@
 import type { RfeQualityConfig } from "../configLoader.js";
+import { limitItems } from "./limits.js";
 import type { CouplingReport } from "../couplingAnalyzer.js";
 import type { QualityOverviewReport } from "../qualityOverview.js";
 import { couplingScatter, type ScatterNode } from "./charts.js";
@@ -62,7 +63,7 @@ function couplingStats(report: QualityOverviewReport, config: RfeQualityConfig):
 
 function scatterPanel(report: CouplingReport): string {
   const ranked = rankedNodes(report);
-  const shown = ranked.slice(0, MAX_SCATTER_NODES);
+  const shown = ranked.slice(0, limitItems(MAX_SCATTER_NODES));
   const note = ranked.length > shown.length
     ? `Showing the top ${shown.length} of ${ranked.length} nodes by total coupling (afferent + efferent). All nodes remain embedded in the report data.`
     : `All ${ranked.length} graph ${plural(ranked.length, "node")} plotted.`;
@@ -121,7 +122,7 @@ function couplingRow(item: IndexedEntry): string {
 
 function tablePanel(report: CouplingReport): string {
   const ranked = rankedNodes(report);
-  const shown = ranked.slice(0, MAX_TABLE_ROWS);
+  const shown = ranked.slice(0, limitItems(MAX_TABLE_ROWS));
   const kinds = [...new Set(report.nodes.map(({ node }) => node.kind))].sort();
   const kindOptions = kinds.map((kind) => `<option value="${esc(kind)}">${esc(humanize(kind))}</option>`).join("");
   const rows = shown.map(couplingRow).join("");
