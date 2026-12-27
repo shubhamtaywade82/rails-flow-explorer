@@ -21,6 +21,8 @@ export interface VerifiedCaller extends GraphNode {
   verification: CallerVerification;
   relation?: ReferenceRelation;
   lines?: number[];
+  /** Set on a caller that the source check added to what the graph held, whatever its id. `verification.addedFromSource` counts these. */
+  addedFromSource?: true;
 }
 
 export interface ImpactVerification {
@@ -96,6 +98,7 @@ function sourceCaller(file: string, refs: ConstantReference[]): VerifiedCaller {
     startLine: lines[0],
     metadata: {},
     evidence: sourceReferenceEvidence(file, lines),
+    addedFromSource: true,
     verification: "confirmed",
     relation: pickRelation(refs),
     lines,
