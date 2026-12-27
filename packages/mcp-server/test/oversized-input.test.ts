@@ -46,6 +46,7 @@ describe("a tool call with too many values", () => {
     ["rfe_get_feature_graph", "kinds", { query: "x" }],
     ["rfe_get_feature_graph", "confidences", { query: "x" }],
     ["rfe_get_changed_impact", "files", {}],
+    ["rfe_quality_gate", "changedFiles", {}],
     ["rfe_solid_audit", "principles", {}],
   ])("%s refuses an oversized %s before zod reads the list", async (tool, key, required) => {
     const parsed = vi.spyOn(ZodArray.prototype, "_parse");
@@ -64,7 +65,7 @@ describe("a tool call with too many values", () => {
         .map(([key]) => `${tool.name}.${key}`));
     expect(lists.sort()).toEqual([
       "rfe_get_changed_impact.files", "rfe_get_feature_graph.confidences", "rfe_get_feature_graph.kinds",
-      "rfe_search_feature.kinds", "rfe_solid_audit.principles",
+      "rfe_quality_gate.changedFiles", "rfe_search_feature.kinds", "rfe_solid_audit.principles",
     ]);
   });
 

@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ComplexityThresholds, RepoService } from "@rails-flow-explorer/core-services";
-import { isDirtyRevision, readRepositorySource } from "@rails-flow-explorer/core-services";
+import type { ComplexityThresholds, QualityGateReport, QualityGateScopeOptions, RepoService } from "@rails-flow-explorer/core-services";
+import { isDirtyRevision, isRepositoryRelativePath, readRepositorySource } from "@rails-flow-explorer/core-services";
 import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
 // zod 4's own API publishes different input schemas and refusal texts to MCP clients (test/client-contract.test.ts).
 import { z } from "zod/v3";
@@ -653,20 +653,55 @@ function registerComplexityTool(server: McpServer, repoService: RepoService): vo
   });
 }
 
+function gateScopeNotes(report: QualityGateReport): string[] {
+  const notes: string[] = [];
+  if (report.scope) {
+    const kind = report.scope.mode === "changed" ? "Git-changed" : "explicitly listed";
+    notes.push(`Quality gate was scoped to ${report.scope.files.length} ${kind} file(s); violations in other files are not reported.`);
+  }
+  if (report.baseline) {
+    notes.push(`${report.baseline.suppressed} baseline violation(s) were suppressed; only new findings are reported.`);
+  }
+  return notes;
+}
+
+const QUALITY_GATE_INPUT_SCHEMA = {
+  repoId: z.string().min(1),
+  query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
+  refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
+  configPath: z.string().min(1).optional().describe("Path to an RFE config file relative to the repository root."),
+  changedOnly: z.boolean().optional().describe("Scope violations to files changed in Git (working tree, staged, untracked) against base (default HEAD)."),
+  base: z.string().min(1).optional().describe("Git ref used with changedOnly; defaults to HEAD."),
+  changedFiles: z.array(z.string().min(1)).optional().describe("Explicit repository-relative changed files to scope the gate to; overrides changedOnly."),
+  baselinePath: z.string().min(1).optional().describe("Repository-relative path to a baseline JSON file whose known violations are suppressed."),
+};
+
 function registerQualityGateTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_quality_gate", {
-    description: "Run all quality checks (complexity, dead code, cycles, SOLID, coupling) and return pass/fail with violations. Reads .rfe.yml config if present.",
-    inputSchema: {
-      repoId: z.string().min(1),
-      query: z.string().min(1).optional().describe("Feature query scoping the graph; defaults to 'routes' (full app)."),
-      refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."),
-      configPath: z.string().min(1).optional().describe("Path to an RFE config file relative to the repository root."),
-    },
+    description: "Run all quality checks (complexity, dead code, cycles, SOLID, coupling) and return pass/fail with violations. Reads .rfe.yml config if present. Optional scope limits findings to changed files and suppresses baseline findings.",
+    inputSchema: QUALITY_GATE_INPUT_SCHEMA,
     annotations: RO,
-  }, async ({ repoId, query, refresh, configPath }) => {
+  }, async ({ repoId, query, refresh, configPath, changedOnly, base, changedFiles, baselinePath }) => {
     try {
-      const report = await repoService.runQualityGate(repoId, query, refresh, configPath);
-      return envelopeResult(report, { repository: repoId, revision: null });
+      if (baselinePath !== undefined && !isRepositoryRelativePath(baselinePath)) {
+        throw new Error("baselinePath must be a repository-relative path without '..'");
+      }
+      if (base !== undefined && changedOnly !== true) {
+        throw new Error("base requires changedOnly to be true");
+      }
+      const scope: QualityGateScopeOptions = {
+        ...(changedOnly ? { changed: true } : {}),
+        ...(base ? { base } : {}),
+        ...(changedFiles ? { files: changedFiles } : {}),
+        ...(baselinePath ? { baselinePath } : {}),
+      };
+      const report = await repoService.runQualityGateScoped(repoId, {
+        ...(query ? { query } : {}),
+        ...(refresh !== undefined ? { refresh } : {}),
+        ...(configPath ? { configPath } : {}),
+        ...(Object.keys(scope).length > 0 ? { scope } : {}),
+      });
+      return envelopeResult(report, { repository: repoId, revision: null, unverifiedNotes: gateScopeNotes(report) });
     } catch (err) {
       return errorResult(err);
     }

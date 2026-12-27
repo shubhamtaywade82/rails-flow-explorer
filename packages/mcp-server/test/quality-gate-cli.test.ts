@@ -63,6 +63,41 @@ describe("parseQualityGateOptions", () => {
     expect(() => parseQualityGateOptions(["--quality-gate", "--format", "xml"], RUNTIME, "/workspace"))
       .toThrow(/Unsupported --format/);
   });
+
+  it("parses changed-file scope, base, baseline, and baseline-write flags", () => {
+    const options = parseQualityGateOptions(
+      [
+        "--quality-gate",
+        "--changed",
+        "--base", "origin/main",
+        "--changed-file", "app/models/order.rb",
+        "--changed-file", "app/services/checkout.rb",
+        "--baseline", ".rfe-baseline.json",
+        "--baseline-write", "reports/rfe-baseline.json",
+      ],
+      RUNTIME,
+      "/workspace",
+    );
+    expect(options).toMatchObject({
+      changed: true,
+      base: "origin/main",
+      changedFiles: ["app/models/order.rb", "app/services/checkout.rb"],
+      baselinePath: "/workspace/.rfe-baseline.json",
+      baselineWrite: "/workspace/reports/rfe-baseline.json",
+    });
+  });
+
+  it("accepts explicit changed files without --changed and rejects --base alone", () => {
+    const explicit = parseQualityGateOptions(
+      ["--quality-gate", "--changed-file", "app/models/order.rb"],
+      RUNTIME,
+      "/workspace",
+    );
+    expect(explicit.changedFiles).toEqual(["app/models/order.rb"]);
+    expect(explicit.changed).toBeUndefined();
+    expect(() => parseQualityGateOptions(["--quality-gate", "--base", "main"], RUNTIME, "/workspace"))
+      .toThrow(/--base requires --changed/);
+  });
 });
 
 describe("renderGateSummary", () => {
@@ -91,6 +126,17 @@ describe("renderGateSummary", () => {
     expect(markdown).toContain("| Complexity | 1 |");
     expect(markdown).toContain("| app/models/order.rb:12 | method too complex |");
     expect(markdown).toContain("Forbidden \\| pattern");
+  });
+
+  it("notes changed-file scope and baseline suppression", () => {
+    const scoped = {
+      ...report,
+      scope: { mode: "changed" as const, base: "main", files: ["app/models/order.rb"] },
+      baseline: { suppressed: 3 },
+    };
+    const markdown = renderGateSummary(scoped);
+    expect(markdown).toContain("_Scope: changed files (1) vs main._");
+    expect(markdown).toContain("_Baseline suppressed 3 known violation(s)._");
   });
 
   it("bounds the violation table", () => {

@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { CacheStore, RepoService } from "@rails-flow-explorer/core-services";
 import { exploreRailsFeature } from "@rails-flow-explorer/mcp-adapters";
 import { resolveRuntimeConfig, type RuntimeConfig } from "./config.js";
+import { AGENT_RULES_MARKDOWN } from "./agentRules.js";
 import { errorText, formatChecks, probeRailsAiContext, runDoctor } from "./doctor.js";
 import { parseQualityGateOptions, runQualityGateCli } from "./qualityGateCli.js";
 import { parseQualityWorkbenchOptions, runQualityWorkbenchCli } from "./qualityWorkbenchCli.js";
@@ -22,6 +23,10 @@ async function runCheck(config: RuntimeConfig): Promise<number> {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const config = resolveRuntimeConfig(args, process.env, process.cwd());
+  if (args.includes("--print-agent-rules")) {
+    process.stdout.write(AGENT_RULES_MARKDOWN);
+    return;
+  }
   if (args.includes("--check")) {
     process.exitCode = await runCheck(config);
     return;

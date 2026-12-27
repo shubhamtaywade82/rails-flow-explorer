@@ -6,6 +6,7 @@ import { detectCycles, type Cycle, type CycleReport } from "./cycleDetector.js";
 import { analyzeSolid, type SolidReport } from "./solidAnalyzer.js";
 import { detectPatterns, type PatternReport } from "./patternDetector.js";
 import { computeCoupling, type CouplingReport } from "./couplingAnalyzer.js";
+import { buildGateFields, violationFingerprint } from "./qualityGateReport.js";
 
 export interface QualityViolation {
   rule: string;
@@ -15,6 +16,29 @@ export interface QualityViolation {
   line?: number;
   message: string;
   severity: "error" | "warning";
+  /** Stable identity across line moves, used for baselines and SARIF partial fingerprints. */
+  fingerprint?: string;
+  /** Other files touched by the finding (cycles span every node in the cycle). */
+  relatedFiles?: string[];
+}
+
+export interface QualityGateScope {
+  mode: "changed" | "explicit";
+  base?: string;
+  files: string[];
+}
+
+export interface QualityGateBaselineSummary {
+  suppressed: number;
+}
+
+export interface QualityGateSummary {
+  total: number;
+  complexityViolations: number;
+  deadCodeItems: number;
+  cycles: number;
+  solidViolations: number;
+  couplingViolations: number;
 }
 
 export interface QualityGateReport {
@@ -24,14 +48,9 @@ export interface QualityGateReport {
   errors: number;
   warnings: number;
   violations: QualityViolation[];
-  summary: {
-    total: number;
-    complexityViolations: number;
-    deadCodeItems: number;
-    cycles: number;
-    solidViolations: number;
-    couplingViolations: number;
-  };
+  summary: QualityGateSummary;
+  scope?: QualityGateScope;
+  baseline?: QualityGateBaselineSummary;
 }
 
 /** Analyzer outputs the quality gate aggregates; reused so overview and gate stay consistent. */
@@ -106,9 +125,13 @@ function collectCycles(
   for (const cycle of report.cycles) {
     const location = cycleLocation(graph, cycle, config);
     if (!location) continue;
+    const relatedFiles = cycle.nodes
+      .map((n) => n.file)
+      .filter((file): file is string => file !== undefined);
     violations.push({
       rule: "circular_dependency",
       ...location,
+      ...(relatedFiles.length > 0 ? { relatedFiles } : {}),
       message: `Circular dependency: ${cycle.nodes.map((n) => n.label).join(" -> ")}`,
       severity: "error",
     });
@@ -182,28 +205,9 @@ export function buildQualityGateReport(
   const solid = collectSolid(inputs.solid, config);
   const coupling = collectCoupling(inputs.coupling, config);
   const forbidden = collectForbiddenPatterns(inputs.patterns, config);
-  const violations = [...complexity, ...deadCode, ...cycles, ...solid, ...coupling, ...forbidden];
-
-  const errors = violations.filter((v) => v.severity === "error").length;
-  const warnings = violations.filter((v) => v.severity === "warning").length;
-  const passed = config.failOnError ? errors === 0 : true;
-
-  return {
-    status: "ok",
-    passed,
-    totalViolations: violations.length,
-    errors,
-    warnings,
-    violations,
-    summary: {
-      total: violations.length,
-      complexityViolations: complexity.length,
-      deadCodeItems: deadCode.length,
-      cycles: cycles.length,
-      solidViolations: solid.length,
-      couplingViolations: coupling.length,
-    },
-  };
+  const violations = [...complexity, ...deadCode, ...cycles, ...solid, ...coupling, ...forbidden]
+    .map((violation) => ({ ...violation, fingerprint: violationFingerprint(violation) }));
+  return { status: "ok", ...buildGateFields(violations, config.failOnError) };
 }
 
 export async function runQualityGate(

@@ -19,7 +19,8 @@ import { enrichGraphWithPatterns } from "./patternEnrichment.js";
 import { buildRubyGraph } from "./rubyGraphBuilder.js";
 import { detectDeadCode, type DeadCodeReport } from "./deadCodeAnalyzer.js";
 import { detectCycles, type CycleReport } from "./cycleDetector.js";
-import { runQualityGate, type QualityGateReport } from "./qualityGate.js";
+import { runQualityGate, type QualityGateReport, type QualityGateScope } from "./qualityGate.js";
+import { filterQualityGateReport, readQualityGateBaseline } from "./qualityGateScope.js";
 import { analyzeQualityOverview as buildQualityOverview, type QualityOverviewReport } from "./qualityOverview.js";
 import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyzer.js";
 import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
@@ -74,11 +75,29 @@ const WIDENED_NOTE = "The query matched none of the changed files; the graph was
 // A ref must not be read as a git option, and only ref-like characters are accepted.
 const SAFE_GIT_REF = /^[A-Za-z0-9_][A-Za-z0-9_./~^@-]*$/;
 
-async function changedFilesAgainst(repoPath: string, base = "HEAD"): Promise<string[]> {
+export async function changedFilesAgainst(repoPath: string, base = "HEAD"): Promise<string[]> {
   if (!SAFE_GIT_REF.test(base)) throw new RepoValidationError(`Not a usable git ref: ${base}`);
   const diffOut = await runGit(repoPath, ["diff", "--name-only", base], "");
   const untracked = await runGit(repoPath, ["ls-files", "--others", "--exclude-standard"], "");
   return [...new Set([...diffOut.split("\n"), ...untracked.split("\n")].map((s) => s.trim()).filter(Boolean))];
+}
+
+export interface QualityGateScopeOptions {
+  /** Scope to files changed in Git (working tree, staged, untracked) against `base`. */
+  changed?: boolean;
+  /** Git ref for `changed`; defaults to HEAD. */
+  base?: string;
+  /** Explicit repository-relative files; overrides `changed` when non-empty. */
+  files?: string[];
+  /** Baseline JSON path relative to the repository root (absolute paths are allowed by the CLI). */
+  baselinePath?: string;
+}
+
+export interface QualityGateRunOptions {
+  query?: string;
+  refresh?: boolean;
+  configPath?: string;
+  scope?: QualityGateScopeOptions;
 }
 
 /** First among the notes of an answer, because it bears on all the rest. */
@@ -343,14 +362,44 @@ export class RepoService {
   }
 
   async runQualityGate(repoId: string, query?: string, refresh?: boolean, configPath?: string): Promise<QualityGateReport> {
+    return this.runQualityGateScoped(repoId, {
+      ...(query !== undefined ? { query } : {}),
+      ...(refresh !== undefined ? { refresh } : {}),
+      ...(configPath !== undefined ? { configPath } : {}),
+    });
+  }
+
+  async runQualityGateScoped(repoId: string, options: QualityGateRunOptions = {}): Promise<QualityGateReport> {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     const repo = await this.syncSnapshot(stored);
-    const resolvedQuery = (query ?? "routes").trim() || "routes";
+    const resolvedQuery = (options.query ?? "routes").trim() || "routes";
     const graph = resolvedQuery === "routes"
-      ? await this.fullAppGraph(repo, refresh === true)
-      : (await this.baseGraph(repo, resolvedQuery, refresh === true)).graph;
-    return runQualityGate(repo.path, graph, configPath);
+      ? await this.fullAppGraph(repo, options.refresh === true)
+      : (await this.baseGraph(repo, resolvedQuery, options.refresh === true)).graph;
+    const report = await runQualityGate(repo.path, graph, options.configPath);
+    return options.scope ? this.scopeQualityGate(repo.path, report, options.scope) : report;
+  }
+
+  private async scopeQualityGate(
+    repoPath: string,
+    report: QualityGateReport,
+    options: QualityGateScopeOptions,
+  ): Promise<QualityGateReport> {
+    const explicit = (options.files ?? []).map((file) => file.trim()).filter(Boolean);
+    const useChanged = options.changed === true && explicit.length === 0;
+    if (!useChanged && explicit.length === 0 && !options.baselinePath) return report;
+    const files = useChanged ? await changedFilesAgainst(repoPath, options.base) : explicit;
+    const scope: QualityGateScope | undefined = useChanged || explicit.length > 0
+      ? { mode: useChanged ? "changed" : "explicit", ...(useChanged && options.base ? { base: options.base } : {}), files }
+      : undefined;
+    const baseline = options.baselinePath
+      ? await readQualityGateBaseline(repoPath, options.baselinePath)
+      : undefined;
+    return filterQualityGateReport(report, {
+      ...(scope ? { scope } : {}),
+      ...(baseline ? { baseline } : {}),
+    });
   }
 
   async analyzeQualityOverview(
