@@ -14,7 +14,7 @@ function makeMockChild() {
   const mockChild = {
     stdout: { on: (event: string, cb: Handler) => { (handlers[`stdout:${event}`] ??= []).push(cb); } },
     stderr: { on: (event: string, cb: Handler) => { (handlers[`stderr:${event}`] ??= []).push(cb); } },
-    stdin: { end: vi.fn() },
+    stdin: { end: vi.fn(), on: vi.fn() },
     on: (event: string, cb: Handler) => { (handlers[event] ??= []).push(cb); },
     kill: vi.fn(),
   };

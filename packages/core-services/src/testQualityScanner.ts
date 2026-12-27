@@ -43,6 +43,8 @@ export function scanTestQuality(repoRoot: string): Promise<TestQualityScan> {
       }
       resolve(parseScanOutput(stdout));
     });
+    // A child that exits before reading stdin raises EPIPE on the pipe; the exit code already reports the failure.
+    child.stdin.on("error", () => undefined);
     child.stdin.end(TEST_QUALITY_SCRIPT, "utf8");
   });
 }
