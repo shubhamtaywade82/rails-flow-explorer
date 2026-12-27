@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
-import { z } from "zod";
+import { z } from "zod/v3";
 import type { RepoService } from "../services/repoService.js";
 import { RepoValidationError } from "../services/repoService.js";
 import { ScanDirectoryError, discoverRailsProjects } from "../services/repoScanner.js";

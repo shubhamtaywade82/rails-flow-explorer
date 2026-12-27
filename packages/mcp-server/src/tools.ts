@@ -2,7 +2,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ComplexityThresholds, RepoService } from "@rails-flow-explorer/core-services";
 import { isDirtyRevision, readRepositorySource } from "@rails-flow-explorer/core-services";
 import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
-import { z } from "zod";
+// zod 4's own API publishes different input schemas and refusal texts to MCP clients (test/client-contract.test.ts).
+import { z } from "zod/v3";
 import { errorText } from "./doctor.js";
 import {
   CAPABILITY_KINDS,

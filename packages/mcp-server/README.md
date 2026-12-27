@@ -49,6 +49,8 @@ Read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get
 
 `rfe_refresh_graph` is the one exception. It rewrites the cached index for a repository. The kit grants it under its own capability, `code_index.refresh`, and never as a read-only tool.
 
+One tool call may carry at most 100,000 list items and object keys. A larger one is refused before it is validated, so it can't use up the server's memory.
+
 ## Quality gate CLI
 
 ```bash
