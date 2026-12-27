@@ -68,7 +68,8 @@ function outsideTheChange(changed: ChangedFocusImpacts): (node: GraphNode) => bo
   return (node) => !ids.has(node.id) && !(node.file && files.has(normalizeChangedPath(node.file)));
 }
 
-function mergeVerifiedChange(changed: ChangedFocusImpacts, outcome: ScanOutcome, verified: VerifiedImpact[]): VerifiedChangedImpact {
+/** The blast radius of the whole change from the verified impact of each changed symbol. */
+export function mergeVerifiedChange(changed: ChangedFocusImpacts, outcome: ScanOutcome, verified: VerifiedImpact[]): VerifiedChangedImpact {
   const base = assembleChangedImpact(changed);
   const outside = outsideTheChange(changed);
   const directCallers = mergeCallers(verified.flatMap((v) => v.directCallers).filter(outside));

@@ -478,13 +478,26 @@ function registerExplainTool(server: McpServer, repoService: RepoService): void 
 
 const BASE_REF = z.string().min(1).optional().describe("Git ref to diff against when files is empty (default HEAD); origin/main covers committed work");
 
+const SOURCE_ONLY = z.boolean().optional().describe("Answer from the Ruby source alone, without rails-ai-context: confirmed direct callers and tests in seconds. Lists it can't give are left out and named in notComputed. query and refresh don't apply.");
+
 function registerChangedImpactTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_get_changed_impact", {
-    description: "Compute blast radius for git-diffed or explicitly provided changed files; query defaults from the first changed file.",
-    inputSchema: { repoId: z.string().min(1), query: QUERY, files: z.array(z.string()).optional(), base: BASE_REF, limit: LIMIT, refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache.") },
+    description: "Compute blast radius for git-diffed or explicitly provided changed files; query defaults from the first changed file. sourceOnly gives a quick, partial answer after an edit.",
+    inputSchema: { repoId: z.string().min(1), query: QUERY, files: z.array(z.string()).optional(), base: BASE_REF, limit: LIMIT, refresh: z.boolean().optional().describe("Force a fresh graph build instead of using the cache."), sourceOnly: SOURCE_ONLY },
     annotations: RO,
-  }, async ({ repoId, query, files, base, limit, refresh }) => {
+  }, async ({ repoId, query, files, base, limit, refresh, sourceOnly }) => {
     try {
+      if (sourceOnly) {
+        const source = await repoService.analyzeChangedSource(repoId, files, base);
+        const cut = capLists(source, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
+        return envelopeResult(cut.data, {
+          repository: repoId,
+          revision: source.revision,
+          providers: ["rfe-constant-scan"],
+          truncated: cut.truncated,
+          unverifiedNotes: source.unverifiedNotes,
+        });
+      }
       const scopedQuery = query ?? deriveQuery(files?.[0]) ?? "routes";
       const report = await repoService.analyzeChangedImpact(repoId, scopedQuery, files, base, refresh === true);
       const capped = capLists(report, IMPACT_LIST_KEYS, limit ?? DEFAULT_LIST_LIMIT);
