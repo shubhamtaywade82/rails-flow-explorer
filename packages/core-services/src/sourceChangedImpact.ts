@@ -24,14 +24,14 @@ const SOURCE_ONLY_NOTE =
 const plain = (text: string): string => text.replace(/_/g, "").toLowerCase();
 
 /** The constant that a file's path names, when the file defines it. The longest match wins: Api::User over User. */
-function definitionNamedByPath(file: string, definitions: readonly ConstantDefinition[]): ConstantDefinition | undefined {
+export function definitionNamedByPath(file: string, definitions: readonly ConstantDefinition[]): ConstantDefinition | undefined {
   const asPath = plain(`/${file.replace(/\.rb$/, "")}`);
   return definitions
     .filter((def) => def.file === file && asPath.endsWith(`/${plain(def.name.replaceAll("::", "/"))}`))
     .sort((a, b) => b.name.length - a.name.length)[0];
 }
 
-function symbolOf(definition: ConstantDefinition): GraphNode {
+export function symbolOf(definition: ConstantDefinition): GraphNode {
   const { name, file, startLine, endLine } = definition;
   const { kind } = nodeIdentityFromPath(file);
   return {
@@ -46,14 +46,14 @@ function symbolOf(definition: ConstantDefinition): GraphNode {
   };
 }
 
-function notesFor(files: readonly string[], symbols: readonly GraphNode[], parseErrors: readonly string[]): string[] {
+/** What the source scan could not read or name among +files+, so that an empty list is not taken for "none". */
+export function unreadNotes(files: readonly string[], symbols: readonly GraphNode[], parseErrors: readonly string[]): string[] {
   const named = new Set(symbols.map((symbol) => symbol.file));
   const broken = files.filter((file) => parseErrors.includes(file));
   const unnamed = files.filter((file) => !named.has(file));
   return [
     ...broken.map((file) => `${file} has a syntax error, so what it defines and uses may be read only in part.`),
     ...unnamed.map((file) => `No class named by the path in ${file}, so no callers were looked for.`),
-    SOURCE_ONLY_NOTE,
   ];
 }
 
@@ -91,6 +91,6 @@ export function computeSourceChangedImpact(
     scope: "source",
     notComputed: [...NOT_COMPUTED],
     verification: withoutTransitiveCaveat(merged.verification),
-    unverifiedNotes: [...notesFor(files, symbols, scan.parseErrors), ...merged.unverifiedNotes],
+    unverifiedNotes: [...unreadNotes(files, symbols, scan.parseErrors), SOURCE_ONLY_NOTE, ...merged.unverifiedNotes],
   };
 }

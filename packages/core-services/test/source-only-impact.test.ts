@@ -95,7 +95,7 @@ describe.skipIf(!RUBY_WITH_PRISM)("the source-only impact of a change (requires 
     const again = await service.analyzeChangedSource(id, ["app/models/refund.rb"]);
     expect(again.scope).toBe("source");
     expect(full).not.toHaveProperty("scope");
-    expect(full.transitiveCallers).toEqual([]);
+    expect(full.transitiveCallers.map((c) => c.file)).toEqual(["app/services/billing/close_account.rb"]);
 
     const confirmed = full.directCallers.filter((c) => "verification" in c && c.verification === "confirmed").map((c) => c.file);
     for (const caller of quick.directCallers) expect(confirmed).toContain(caller.file);

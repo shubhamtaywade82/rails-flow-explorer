@@ -6,7 +6,7 @@ import {
   type ChangedFocusImpacts,
   type ChangedImpactReport,
 } from "./changedImpact.js";
-import { scanConstantReferences, type ReferenceRelation } from "./constantReferences/scan.js";
+import { scanConstantReferences, type ConstantScan, type ReferenceRelation } from "./constantReferences/scan.js";
 import {
   applyReferenceVerification,
   CONSTANT_NAME,
@@ -26,7 +26,8 @@ export interface VerifiedChangedImpact extends Omit<ChangedImpactReport, "direct
 }
 
 function isConstantFocus(focus: GraphNode): boolean {
-  return focus.kind !== "file" && CONSTANT_NAME.test(focus.label);
+  // A file node's label is its path, which is never a constant name. A class under app/poros has kind "file" too.
+  return CONSTANT_NAME.test(focus.label);
 }
 
 /** The scan outcome as seen from one changed symbol: only references that resolve to that symbol's constant. */
@@ -61,6 +62,11 @@ function dedupeById<T extends GraphNode>(nodes: T[]): T[] {
   return [...byId.values()];
 }
 
+/** A caller that only the source scan reports, whether it is listed by its file or by the class in it. */
+function foundInSourceOnly(caller: VerifiedCaller): boolean {
+  return caller.evidence.length > 0 && caller.evidence.every((item) => item.provider === "rfe-constant-scan");
+}
+
 /** Changed symbols and changed files are never callers of the change. */
 function outsideTheChange(changed: ChangedFocusImpacts): (node: GraphNode) => boolean {
   const ids = new Set(changed.matchedSymbols.map((n) => n.id));
@@ -73,7 +79,7 @@ export function mergeVerifiedChange(changed: ChangedFocusImpacts, outcome: ScanO
   const base = assembleChangedImpact(changed);
   const outside = outsideTheChange(changed);
   const directCallers = mergeCallers(verified.flatMap((v) => v.directCallers).filter(outside));
-  const addedFromSource = directCallers.filter((c) => c.id.startsWith("source-reference:")).length;
+  const addedFromSource = directCallers.filter(foundInSourceOnly).length;
   return {
     ...base,
     directCallers,
@@ -86,17 +92,19 @@ export function mergeVerifiedChange(changed: ChangedFocusImpacts, outcome: ScanO
 /**
  * Blast radius of a change, with callers verified against the Ruby source. One scan serves every changed symbol whose
  * label is a Ruby constant. A change with no such symbol reports verification `skipped`, not an empty confirmed list.
+ * +scanned+ is a scan of every reference that the caller already holds; without it, the changed classes are scanned here.
  */
 export async function computeVerifiedChangedImpact(
   repoPath: string,
   graph: FeatureGraph,
-  changedFiles: string[]
+  changedFiles: string[],
+  scanned?: ConstantScan
 ): Promise<VerifiedChangedImpact> {
   const changed = changedFocusImpacts(graph, changedFiles);
   const targets = [...new Set(changed.focuses.map((entry) => entry.focus).filter(isConstantFocus).map((f) => f.label))];
   const outcome: ScanOutcome = targets.length === 0
     ? { status: "skipped", reason: "no changed symbol is a Ruby constant" }
-    : await scanConstantReferences(repoPath, targets);
+    : scanned ?? await scanConstantReferences(repoPath, targets);
   const verified = changed.focuses.map(({ focus, impact }) =>
     applyReferenceVerification(impact, outcomeForFocus(outcome, focus), focus)
   );
