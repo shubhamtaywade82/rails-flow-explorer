@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.1](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.7.0...v0.7.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **core:** a checkout git refuses to read is never served from the cache ([b115006](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/b11500626d7192580cf525201552e7720b56b77c))
+* **core:** a checkout git refuses to read is never served from the cache ([af84384](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/af84384f55389e05c72baf51341bfec6fbf8ba36))
+* **mcp:** cap tool calls at 100,000 values so zod/v3 can't exhaust memory ([#46](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/46)) ([095aa27](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/095aa279eb15f14f1e68c83ab01acdef8f506287))
+* **mcp:** flag registered repositories whose directory no longer exists ([2ee5242](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/2ee524276e8c1c32b1c1704ff2d26a0179cbabdc))
+* **mcp:** flag registered repositories whose directory no longer exists ([8ac33fc](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/8ac33fcbadf47b99e00fd292ed41866e03b54c5d))
+
 ## [0.7.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.6.0...v0.7.0) (2026-12-26)
 
 
