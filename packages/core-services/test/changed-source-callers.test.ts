@@ -21,6 +21,14 @@ const APP: Record<string, string> = {
   "spec/poros/invoice_total_spec.rb": "RSpec.describe InvoiceTotal do\nend\n",
   "spec/services/billing/close_account_spec.rb": "RSpec.describe Billing::CloseAccount do\nend\n",
   "lib/odd_name.rb": "class SomethingElse\nend\n",
+  "app/services/activitypub/fetch_service.rb": "class ActivityPub::FetchService\nend\n",
+  "app/workers/fetch_worker.rb": "class FetchWorker\n  def perform = ActivityPub::FetchService.new\nend\n",
+};
+
+/** rails-ai-context names a class from its path, so it can get the capitals of an acronym wrong. */
+const FETCH: GraphNode = {
+  id: "service:Activitypub::FetchService", kind: "service", label: "Activitypub::FetchService", file: "app/services/activitypub/fetch_service.rb", metadata: {},
+  evidence: [{ provider: "rails-ai-context", kind: "static_analysis", description: "service Activitypub::FetchService" }],
 };
 
 /** The one class that the provider knows: a service, found when it is asked for by name. */
@@ -31,7 +39,7 @@ const REFUND: GraphNode = {
 
 const fetchGraph: GraphFetcher = async ({ repository, revision, query }): Promise<FeatureGraph> => ({
   repository, revision, query, generatedAt: "2026-12-27T00:00:00.000Z", providers: ["rails-ai-context"],
-  nodes: query === "Billing::IssueRefund" || query === "refunds" ? [REFUND] : [],
+  nodes: query === "Billing::IssueRefund" || query === "refunds" ? [REFUND] : query === "fetch" ? [FETCH] : [],
   edges: [],
 });
 
@@ -40,14 +48,15 @@ describe.skipIf(!RUBY_WITH_PRISM)("callers in the full changed impact (requires 
   let cache: CacheStore;
   let service: RepoService;
   let id: string;
+  const write = async (file: string, text: string) => {
+    await mkdir(path.dirname(path.join(tmp, "shop", file)), { recursive: true });
+    await writeFile(path.join(tmp, "shop", file), text);
+  };
 
   beforeEach(async () => {
     tmp = await mkdtemp(path.join(os.tmpdir(), "rfe-source-callers-"));
     const repo = path.join(tmp, "shop");
-    for (const [file, text] of Object.entries(APP)) {
-      await mkdir(path.dirname(path.join(repo, file)), { recursive: true });
-      await writeFile(path.join(repo, file), text);
-    }
+    for (const [file, text] of Object.entries(APP)) await write(file, text);
     execFileSync("git", ["-C", repo, "init", "-q"]);
     cache = new CacheStore(path.join(tmp, "cache.db"));
     service = new RepoService(cache, fetchGraph, { mode: "off", stateRoot: tmp });
@@ -63,7 +72,7 @@ describe.skipIf(!RUBY_WITH_PRISM)("callers in the full changed impact (requires 
   const ask = (file: string, query = "unrelated") => service.analyzeChangedImpact(id, query, [file]);
 
   it.each([
-    { area: "lib/", file: "lib/money/rounding.rb", name: "Money::Rounding", direct: ["app/poros/invoice_total.rb"], indirect: ["app/jobs/invoice_job.rb", "app/services/send_invoice.rb"] },
+    { area: "lib/", file: "lib/money/rounding.rb", name: "Money::Rounding", direct: ["app/poros/invoice_total.rb"], indirect: ["app/services/send_invoice.rb"] },
     { area: "app/poros", file: "app/poros/invoice_total.rb", name: "InvoiceTotal", direct: ["app/services/send_invoice.rb", "spec/poros/invoice_total_spec.rb"], indirect: ["app/jobs/invoice_job.rb"] },
     { area: "app/services, nested namespace", file: "app/services/billing/issue_refund.rb", name: "Billing::IssueRefund", direct: ["app/services/billing/close_account.rb"], indirect: ["app/controllers/accounts_controller.rb"] },
   ])("names the class and finds direct and indirect callers for $area", async ({ file, name, direct, indirect }) => {
@@ -83,6 +92,26 @@ describe.skipIf(!RUBY_WITH_PRISM)("callers in the full changed impact (requires 
     const report = await ask("app/services/billing/issue_refund.rb", "refunds");
     expect(files(report.transitiveCallers)).toEqual(["app/controllers/accounts_controller.rb"]);
     expect(report.matchedSymbols).toHaveLength(1);
+  });
+
+  it("uses the class name from the source when the graph has its capitals wrong", async () => {
+    const report = await ask("app/services/activitypub/fetch_service.rb", "fetch");
+    expect(report.matchedSymbols.map((symbol) => symbol.label)).toEqual(["ActivityPub::FetchService"]);
+    expect(files(report.directCallers)).toEqual(["app/workers/fetch_worker.rb"]);
+    expect(report.verification).toMatchObject({ confirmed: 1, unverified: 0 });
+  });
+
+  it.each([
+    { users: 20, followed: 20, note: false },
+    { users: 21, followed: 0, note: true },
+  ])("follows a caller that $users files use: $followed indirect callers", async ({ users, followed, note }) => {
+    await write("lib/money/format.rb", "module Money\n  class Format\n  end\nend\n");
+    await write("app/services/formatter.rb", "class Formatter\n  def call = Money::Format.new\nend\n");
+    for (let i = 0; i < users; i++) await write(`app/jobs/user_${i}_job.rb`, `class User${i}Job\n  def perform = Formatter.new\nend\n`);
+    const report = await ask("lib/money/format.rb");
+    expect(files(report.directCallers)).toEqual(["app/services/formatter.rb"]);
+    expect(report.transitiveCallers).toHaveLength(followed);
+    expect(report.unverifiedNotes.join(" ").includes("more than 20 files use each: Formatter")).toBe(note);
   });
 
   it("says that it looked for no callers of a file whose path names no class", async () => {
