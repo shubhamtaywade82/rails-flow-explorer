@@ -124,7 +124,8 @@ describe("a checkout git does not read", () => {
     const { id } = await service.registerRepo(repo);
     const first = await ask(id);
     expect((await ask(id)).revision).not.toBe(first.revision);
-    expect(first.notes?.[0]).toMatch(/not a git repository/);
+    // Git 2.43 and 2.56 word this differently; what matters is that git is quoted.
+    expect(first.notes?.[0]).toMatch(/^Git could not read this checkout: fatal: \S/);
   });
 
   it("still keeps the graph of a folder that is no git repository", async () => {
