@@ -381,7 +381,7 @@
   },
   {
     "name": "rfe_get_changed_impact",
-    "description": "Compute blast radius for git-diffed or explicitly provided changed files; query defaults from the first changed file.",
+    "description": "Compute blast radius for git-diffed or explicitly provided changed files; query defaults from the first changed file. sourceOnly gives a quick, partial answer after an edit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -413,6 +413,10 @@
         "refresh": {
           "type": "boolean",
           "description": "Force a fresh graph build instead of using the cache."
+        },
+        "sourceOnly": {
+          "type": "boolean",
+          "description": "Answer from the Ruby source alone, without rails-ai-context: confirmed direct callers and tests in seconds. Lists it can't give are left out and named in notComputed. query and refresh don't apply."
         }
       },
       "required": [

@@ -6,6 +6,7 @@ export * from "./impactVerification.js";
 export * from "./repoScanner.js";
 export * from "./repoService.js";
 export * from "./runtime.js";
+export * from "./sourceChangedImpact.js";
 export * from "./sourceReader.js";
 export * from "./complexityAnalyzer.js";
 export * from "./complexityReport.js";
