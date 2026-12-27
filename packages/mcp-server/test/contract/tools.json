@@ -1,0 +1,833 @@
+[
+  {
+    "name": "rfe_list_repositories",
+    "description": "List registered Rails repositories and their Git branch/revision state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_search_feature",
+    "description": "Find relevant Rails entrypoints and matching symbols for a feature query, optionally filtered by node kind.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Node kinds to include, e.g. model, service, controller."
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 50
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId",
+        "query"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_get_feature_graph",
+    "description": "Retrieve a bounded, evidence-annotated FeatureGraph slice and UI deep link.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "feature_flow",
+            "call_graph",
+            "sequence_view",
+            "data_flow",
+            "impact_analysis"
+          ],
+          "default": "feature_flow"
+        },
+        "focus": {
+          "type": "string",
+          "description": "Node id to center the graph on."
+        },
+        "focusNodeId": {
+          "type": "string",
+          "description": "Alias for focus."
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidences": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "includeEvidence": {
+          "type": "boolean"
+        },
+        "maxDepth": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId",
+        "query"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_get_symbol",
+    "description": "Inspect a single symbol node along with incoming/outgoing relationships and evidence; query defaults from the symbol.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to a term derived from the symbol, file, or edge when omitted."
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Symbol id or label, e.g. model:Order."
+        },
+        "symbolId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Alias for symbol."
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 250
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_get_source",
+    "description": "Read a bounded, secret-checked source range with line numbers from a registered Rails repository; file or symbol may be given, and symbol resolves the file and line range.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to a term derived from the symbol, file, or edge when omitted."
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repository-relative file path."
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Symbol id or label; resolves file and line range when file is omitted."
+        },
+        "symbolId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Alias for symbol."
+        },
+        "startLine": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "endLine": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build when resolving a symbol."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_find_path",
+    "description": "Find shortest directed relationship path between two symbols or labels; query defaults from the endpoints and retries alternate endpoint-derived queries when one graph lacks both symbols.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to a term derived from the symbol, file, or edge when omitted."
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_impact_analysis",
+    "description": "Analyze separated invocation callers, data/schema links, and related tests for a symbol; query defaults from focusNodeId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to a term derived from the symbol, file, or edge when omitted."
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 250
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        },
+        "focusNodeId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Node id to analyze."
+        },
+        "focus": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Alias for focusNodeId."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_explain_edge",
+    "description": "Explain why two symbols are connected using stored confidence and provider evidence; edgeId or sourceId+targetId may be given, and query defaults from the source.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to a term derived from the symbol, file, or edge when omitted."
+        },
+        "edgeId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact edge id, e.g. source->calls->target."
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source node id when edgeId is omitted."
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Target node id when edgeId is omitted."
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Edge kind filter when resolving by endpoints."
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_get_changed_impact",
+    "description": "Compute blast radius for git-diffed or explicitly provided changed files; query defaults from the first changed file.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to a term derived from the symbol, file, or edge when omitted."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "base": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Git ref to diff against when files is empty (default HEAD); origin/main covers committed work"
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 250
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_complexity_report",
+    "description": "Report complexity hotspots: methods over 30 lines, cyclomatic > 10, params > 4, nesting > 3, classes over 300 lines. Sortable by metric.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "thresholds": {
+          "type": "object",
+          "properties": {
+            "maxMethodLines": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "maxClassLines": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "maxCyclomatic": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "maxParameters": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "maxNesting": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "description": "Optional threshold overrides."
+        },
+        "sortBy": {
+          "type": "string",
+          "enum": [
+            "cyclomatic",
+            "lines",
+            "parameters",
+            "nesting"
+          ],
+          "description": "Hotspot sort metric (default cyclomatic)."
+        },
+        "maxMethodLines": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "maxClassLines": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "maxCyclomatic": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "maxParameters": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "maxNesting": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_dead_code",
+    "description": "Detect potentially unused methods, unreferenced classes, orphaned tests, and unrouted controllers from the feature graph.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to 'routes' (full app)."
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_dependency_cycles",
+    "description": "Detect circular dependencies in the feature graph using Tarjan's strongly connected components algorithm.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to 'routes' (full app)."
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_solid_audit",
+    "description": "Audit SOLID principle violations derived from the graph (SRP implemented): classes with multiple responsibility clusters, suspicious names, too many methods. Use principles to filter by SOLID letter; implementedPrinciples reports what RFE can currently detect.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to 'routes' (full app)."
+        },
+        "principles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "S",
+              "O",
+              "L",
+              "I",
+              "D"
+            ]
+          },
+          "description": "Filter findings to these SOLID principles (only S/SRP is currently implemented)."
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_quality_gate",
+    "description": "Run all quality checks (complexity, dead code, cycles, SOLID, coupling) and return pass/fail with violations. Reads .rfe.yml config if present.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to 'routes' (full app)."
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        },
+        "configPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to an RFE config file relative to the repository root."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_design_patterns",
+    "description": "Detect design patterns (service object, form object, query object, value object, repository, PORO, strategy, observer, decorator, factory) with confidence and multi-signal evidence. Single-signal naming matches are hidden unless includeUndocumented is true.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to 'routes' (full app)."
+        },
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "service_object",
+            "form_object",
+            "query_object",
+            "value_object",
+            "repository",
+            "poro",
+            "strategy",
+            "observer",
+            "decorator",
+            "factory"
+          ],
+          "description": "Filter to a specific pattern name."
+        },
+        "includeUndocumented": {
+          "type": "boolean",
+          "description": "Include low-confidence matches backed by only one naming/path signal."
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_test_quality",
+    "description": "Analyze test quality: test-to-code ratio, assertion density, untested sources, test smells. Optional focus narrows the report by test/source path or symbol name.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feature query scoping the graph; defaults to 'routes' (full app)."
+        },
+        "focus": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path, file name, or symbol name to focus test metrics and coverage on."
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Force a fresh graph build instead of using the cache."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_refresh_graph",
+    "description": "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "idempotentHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_get_repository",
+    "description": "Inspect one registered Rails repository's path, branch, revision, and freshness state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_get_capabilities",
+    "description": "Report the RFE MCP provider version, supported tools, graph kinds, and limits.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "rfe_health",
+    "description": "Report process, cache, and provider readiness without failing the request.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  }
+]
