@@ -63,10 +63,10 @@ describe.skipIf(!RUBY_WITH_PRISM)("callers in the full changed impact (requires 
   const ask = (file: string, query = "unrelated") => service.analyzeChangedImpact(id, query, [file]);
 
   it.each([
-    ["lib/", "lib/money/rounding.rb", "Money::Rounding", ["app/poros/invoice_total.rb"], ["app/jobs/invoice_job.rb", "app/services/send_invoice.rb"]],
-    ["app/poros", "app/poros/invoice_total.rb", "InvoiceTotal", ["app/services/send_invoice.rb", "spec/poros/invoice_total_spec.rb"], ["app/jobs/invoice_job.rb"]],
-    ["app/services, nested namespace", "app/services/billing/issue_refund.rb", "Billing::IssueRefund", ["app/services/billing/close_account.rb"], ["app/controllers/accounts_controller.rb"]],
-  ])("names the class and finds direct and indirect callers for %s", async (_area, file, name, direct, indirect) => {
+    { area: "lib/", file: "lib/money/rounding.rb", name: "Money::Rounding", direct: ["app/poros/invoice_total.rb"], indirect: ["app/jobs/invoice_job.rb", "app/services/send_invoice.rb"] },
+    { area: "app/poros", file: "app/poros/invoice_total.rb", name: "InvoiceTotal", direct: ["app/services/send_invoice.rb", "spec/poros/invoice_total_spec.rb"], indirect: ["app/jobs/invoice_job.rb"] },
+    { area: "app/services, nested namespace", file: "app/services/billing/issue_refund.rb", name: "Billing::IssueRefund", direct: ["app/services/billing/close_account.rb"], indirect: ["app/controllers/accounts_controller.rb"] },
+  ])("names the class and finds direct and indirect callers for $area", async ({ file, name, direct, indirect }) => {
     const report = await ask(file);
     expect(report.matchedSymbols.map((symbol) => symbol.label)).toEqual([name]);
     expect(files(report.directCallers)).toEqual(direct);

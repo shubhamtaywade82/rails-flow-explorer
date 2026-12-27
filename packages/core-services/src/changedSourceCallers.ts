@@ -109,20 +109,24 @@ function follow(source: Source, target: Target, ref: ConstantReference, depth: n
   return !mixedIn && name ? { name, node } : undefined;
 }
 
+/** One level up: the references to each of +frontier+, and the callers not seen before. */
+function nextCallers(source: Source, frontier: readonly Target[], depth: number, seen: Set<string>): Target[] {
+  const next: Target[] = [];
+  const refs = frontier.flatMap((target) => (source.refsByName.get(target.name) ?? []).map((ref) => ({ target, ref })));
+  for (const { target, ref } of refs) {
+    const caller = follow(source, target, ref, depth);
+    if (!caller || seen.has(caller.name)) continue;
+    seen.add(caller.name);
+    next.push(caller);
+  }
+  return next;
+}
+
 function walkCallers(source: Source, targets: readonly Target[]): void {
   const seen = new Set(targets.map((target) => target.name));
   let frontier = [...targets];
   for (let depth = 0; depth < MAX_DEPTH && frontier.length > 0; depth++) {
-    const next: Target[] = [];
-    for (const target of frontier) {
-      for (const ref of source.refsByName.get(target.name) ?? []) {
-        const caller = follow(source, target, ref, depth);
-        if (!caller || seen.has(caller.name)) continue;
-        seen.add(caller.name);
-        next.push(caller);
-      }
-    }
-    frontier = next;
+    frontier = nextCallers(source, frontier, depth, seen);
   }
 }
 
