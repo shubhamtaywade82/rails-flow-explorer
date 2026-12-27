@@ -83,6 +83,21 @@ describe.skipIf(!RUBY_WITH_PRISM)("callers in the full changed impact (requires 
     expect(report.verification.status).toBe("ok");
   });
 
+  it("marks a caller that the source check added under its class, so a consumer need not read its id", async () => {
+    const report = await ask("app/poros/invoice_total.rb");
+    expect(report.directCallers.map((c) => [c.id, c.addedFromSource])).toEqual([
+      ["service:SendInvoice", true],
+      ["source-reference:spec/poros/invoice_total_spec.rb", true],
+    ]);
+    expect(report.verification.addedFromSource).toBe(2);
+  });
+
+  it("does not mark a caller that the graph already held", async () => {
+    const report = await ask("app/services/billing/issue_refund.rb");
+    expect(report.directCallers.map((c) => [c.id, c.addedFromSource])).toEqual([["service:Billing::CloseAccount", undefined]]);
+    expect(report.verification.addedFromSource).toBe(0);
+  });
+
   it("lists the tests of the changed class and of its callers", async () => {
     expect(files((await ask("lib/money/rounding.rb")).relatedTests)).toEqual(["spec/poros/invoice_total_spec.rb"]);
     expect(files((await ask("app/services/billing/issue_refund.rb")).relatedTests)).toEqual(["spec/services/billing/close_account_spec.rb"]);

@@ -63,6 +63,14 @@ describe.skipIf(!RUBY_WITH_PRISM)("computeVerifiedChangedImpact (requires ruby w
     expect(report.relatedTests.map((t) => t.file)).toContain("test/models/budget_test.rb");
   });
 
+  it("marks the callers that the source check added, not those the provider reported", async () => {
+    const report = await computeVerifiedChangedImpact(FIXTURE, graph, ["app/models/budget.rb", "app/services/budget_service.rb"]);
+    const marked = report.directCallers.filter((c) => c.addedFromSource === true).map((c) => c.id);
+    expect(marked).toHaveLength(report.verification.addedFromSource);
+    expect(marked.every((id) => id.startsWith("source-reference:"))).toBe(true);
+    expect(report.directCallers.find((c) => c.id === "service:Messages")).not.toHaveProperty("addedFromSource");
+  });
+
   it("keeps non-Ruby matches out of callers and reports the verification summary", async () => {
     const report = await computeVerifiedChangedImpact(FIXTURE, graph, ["app/models/budget.rb", "app/services/budget_service.rb"]);
     expect(report.textualReferences.map((n) => n.file)).toEqual(["README.md"]);
