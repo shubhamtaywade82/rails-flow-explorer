@@ -5,11 +5,12 @@
 
 ### Bug Fixes
 
-* **core:** a checkout git refuses to read is never served from the cache ([b115006](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/b11500626d7192580cf525201552e7720b56b77c))
-* **core:** a checkout git refuses to read is never served from the cache ([af84384](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/af84384f55389e05c72baf51341bfec6fbf8ba36))
-* **mcp:** cap tool calls at 100,000 values so zod/v3 can't exhaust memory ([#46](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/46)) ([095aa27](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/095aa279eb15f14f1e68c83ab01acdef8f506287))
-* **mcp:** flag registered repositories whose directory no longer exists ([2ee5242](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/2ee524276e8c1c32b1c1704ff2d26a0179cbabdc))
-* **mcp:** flag registered repositories whose directory no longer exists ([8ac33fc](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/8ac33fcbadf47b99e00fd292ed41866e03b54c5d))
+* **core:** edits to an untracked Ruby, template or YAML file change the revision, so an old graph is no longer shown as current ([#43](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/43)) ([2a214b5](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/2a214b52114eb664f7fec8ea97b0904de5041963))
+* **core:** a Ruby scan that exits early no longer ends the server ([#43](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/43)) ([c8a01b0](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/c8a01b08aef9465bbe3d6adefdc6e5ab26ff7c4b))
+* **core:** the revision sees every change, whatever the size of the diff; cached graphs of checkouts with uncommitted work are rebuilt once after the upgrade ([#44](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/44)) ([a77ffd9](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/a77ffd9a07ea7ed44d5ceba126f3f2ce44f42b7c))
+* **core:** a checkout git refuses to read is never served from the cache, and graph answers say why git could not read it ([#45](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/45)) ([b115006](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/b11500626d7192580cf525201552e7720b56b77c))
+* **mcp:** flag registered repositories whose directory no longer exists ([#41](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/41)) ([2ee5242](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/2ee524276e8c1c32b1c1704ff2d26a0179cbabdc))
+* **mcp:** a tool call with more than 100,000 values is refused before validation, so it can't use up the server's memory ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)). zod moves to 4.6.7, but its `zod/v3` entry, which rfe-mcp uses, still has the behaviour itself: the limit is what keeps it out of reach ([#46](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/46)) ([095aa27](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/095aa279eb15f14f1e68c83ab01acdef8f506287))
 
 ## [0.7.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.6.0...v0.7.0) (2026-12-26)
 
