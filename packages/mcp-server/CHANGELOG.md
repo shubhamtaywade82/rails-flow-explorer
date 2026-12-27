@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.8.0...v0.9.0) (2026-12-27)
+
+
+### Features
+
+* **quality:** scope the gate to changed files and add baselines ([e3cdf49](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/e3cdf490c69064e1b7fce2325a39be2dea24fe28))
+* **quality:** scope the gate to changed files and add baselines ([106084e](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/106084e7686a54626a5c98d01c39ef0473103f2b))
+
 ## [0.8.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.7.1...v0.8.0) (2026-12-27)
 
 
