@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.9.0...v0.10.0) (2026-12-27)
+
+
+### Features
+
+* **core-services:** mark the callers that the source check added ([#55](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/55)) ([b615621](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/b615621135c7efe8e0c746c89a2d4a14e415f994))
+
+
+### Bug Fixes
+
+* **core-services:** full changed impact covers POROs and follows indirect callers ([#54](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/54)) ([26710ab](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/26710ab64e80e6ff4e51403a5134be19de64b9be))
+
 ## [0.9.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.8.0...v0.9.0) (2026-12-27)
 
 
