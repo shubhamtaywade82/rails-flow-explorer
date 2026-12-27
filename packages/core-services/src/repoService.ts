@@ -27,6 +27,7 @@ import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyze
 import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
 import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
+import { gitDigest } from "./gitDigest.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
 import { tryReadRepositoryText } from "./sourceReader.js";
@@ -67,9 +68,12 @@ export class RepoValidationError extends Error {
   }
 }
 
+/** Room for the names of every changed file; Node's own limit of 1 MB turns a longer list into none. */
+const MAX_GIT_OUTPUT = 64 * 1024 * 1024;
+
 async function runGit(repoPath: string, args: string[], fallback: string): Promise<string> {
   try {
-    const { stdout } = await execFileAsync("git", ["-C", repoPath, ...args], { timeout: 5000 });
+    const { stdout } = await execFileAsync("git", ["-C", repoPath, ...args], { timeout: 5000, maxBuffer: MAX_GIT_OUTPUT });
     return stdout.trim() || fallback;
   } catch {
     return fallback;
@@ -92,11 +96,11 @@ async function changedFilesAgainst(repoPath: string, base = "HEAD"): Promise<str
 async function readGitSnapshot(repoPath: string): Promise<{ branch: string; revision: string }> {
   const branch = await runGit(repoPath, ["rev-parse", "--abbrev-ref", "HEAD"], "local");
   const headSha = await runGit(repoPath, ["rev-parse", "--short", "HEAD"], "working-tree");
-  const statusOut = await runGit(repoPath, ["status", "--porcelain"], "");
-  if (!statusOut) return { branch, revision: headSha };
-  const diffOut = await runGit(repoPath, ["diff", "HEAD"], "");
+  const status = await gitDigest(repoPath, ["status", "--porcelain"]);
+  if (!status.printed) return { branch, revision: headSha };
+  const diff = await gitDigest(repoPath, ["diff", "HEAD"]);
   const untracked = await untrackedSourcesDigest(repoPath);
-  const dirtyHash = createHash("sha256").update(`${statusOut}\n${diffOut}${untracked}`).digest("hex").slice(0, 8);
+  const dirtyHash = createHash("sha256").update(`${status.digest}\n${diff.digest}\n${untracked}`).digest("hex").slice(0, 8);
   return { branch, revision: `${headSha}+dirty.${dirtyHash}` };
 }
 
