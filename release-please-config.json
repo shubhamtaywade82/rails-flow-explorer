@@ -1,9 +1,15 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "packages": {
-    "packages/mcp-server": {
-      "release-type": "node",
-      "include-component-in-tag": false
+    ".": {
+      "release-type": "simple",
+      "component": "rfe-mcp",
+      "include-component-in-tag": false,
+      "changelog-path": "packages/mcp-server/CHANGELOG.md",
+      "extra-files": [
+        { "type": "json", "path": "packages/mcp-server/package.json", "jsonpath": "$.version" }
+      ],
+      "exclude-paths": [".github", "apps", "docs", "scripts", "spikes"]
     }
   },
   "pull-request-title-pattern": "chore: release ${version}"

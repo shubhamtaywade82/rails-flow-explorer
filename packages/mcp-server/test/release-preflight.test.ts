@@ -93,14 +93,15 @@ describe("planReleasePreflight", () => {
     expect(readme).toMatch(/\bMIT\b/);
   });
 
-  it("wires release-please tag output for packages/mcp-server and enforces publish guards", () => {
+  it("wires release-please tag output for the root release package and enforces publish guards", () => {
     const repoRoot = path.resolve(MCP_SERVER_DIR, "../..");
     const releasePlease = readFileSync(path.join(repoRoot, ".github/workflows/release-please.yml"), "utf8");
     const publishWorkflow = readFileSync(path.join(repoRoot, ".github/workflows/publish.yml"), "utf8");
 
-    expect(releasePlease).toContain("steps.release.outputs['packages/mcp-server--tag_name']");
-    expect(releasePlease).toContain("steps.release.outputs['packages/mcp-server--release_created']");
-    expect(releasePlease).not.toMatch(/steps\.release\.outputs\.tag_name/);
+    // The action leaves outputs unprefixed for the "." package and prefixes them with the folder for any other.
+    expect(releasePlease).toContain("tag_name: ${{ steps.release.outputs.tag_name }}");
+    expect(releasePlease).toContain("release_created: ${{ steps.release.outputs.release_created }}");
+    expect(releasePlease).not.toMatch(/steps\.release\.outputs\[/);
 
     expect(publishWorkflow).toMatch(/npm install -g npm@\^11\.21\.0/);
     expect(publishWorkflow).toMatch(/pnpm --filter rfe-mcp smoke/);
