@@ -149,7 +149,11 @@ function registerSystemTools(server: McpServer, repoService: RepoService, health
         dirty: freshness?.dirty ?? isDirtyRevision(repo.revision),
         stale: freshness?.stale ?? false,
         missing: freshness?.missing ?? false,
-      }, { repository: repo.id, revision: freshness?.currentRevision ?? repo.revision });
+      }, {
+        repository: repo.id,
+        revision: freshness?.currentRevision ?? repo.revision,
+        unverifiedNotes: freshness?.unread ? [freshness.unread] : [],
+      });
     } catch (err) {
       return errorResult(err);
     }
@@ -180,7 +184,7 @@ function registerListAndSearch(server: McpServer, repoService: RepoService): voi
     const freshById = new Map(freshnessList.map((r) => [r.id, r]));
     const repos = repoService.listRepos().map((r) => {
       const f = freshById.get(r.id);
-      return { ...r, revision: f?.currentRevision ?? r.revision, dirty: f?.dirty ?? isDirtyRevision(r.revision), stale: f?.stale ?? false, missing: f?.missing ?? false };
+      return { ...r, revision: f?.currentRevision ?? r.revision, dirty: f?.dirty ?? isDirtyRevision(r.revision), stale: f?.stale ?? false, missing: f?.missing ?? false, ...(f?.unread ? { unread: f.unread } : {}) };
     });
     return envelopeResult({ repos });
   });
@@ -370,7 +374,7 @@ function registerPathTool(server: McpServer, repoService: RepoService): void {
         return errorResult(new Error(`Target symbol not found: ${targetId} for queries ${JSON.stringify(candidates)}. Call rfe_search_feature with a broader query.`));
       }
       const found = await repoService.findPath(repoId, resolved.query, resolved.sourceNode.id, resolved.targetNode.id, refresh === true);
-      const notes = revisionNotes(found.revision, []);
+      const notes = revisionNotes(found.revision, found.notes);
       if (refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
       return envelopeResult({ path: found.path }, { repository: repoId, revision: found.revision, unverifiedNotes: notes });
     } catch (err) {
@@ -456,7 +460,7 @@ function registerExplainTool(server: McpServer, repoService: RepoService): void 
           : `No edge found from ${sourceId} to ${targetId}${kind ? ` of kind ${kind}` : ""} for query "${scopedQuery}".`;
         return errorResult(new Error(`${hint} Edge ids are scoped to the feature graph; call rfe_get_feature_graph with a query covering the edge or use rfe_search_feature first.`));
       }
-      const notes = revisionNotes(graph.revision, []);
+      const notes = revisionNotes(graph.revision, graph.notes);
       if (refreshed) notes.unshift("Repository revision changed during this call; cached graphs were rebuilt.");
       return envelopeResult({ edge }, {
         repository: repoId,
