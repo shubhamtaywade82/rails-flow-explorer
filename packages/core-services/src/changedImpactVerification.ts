@@ -62,9 +62,10 @@ function dedupeById<T extends GraphNode>(nodes: T[]): T[] {
   return [...byId.values()];
 }
 
-/** A caller that only the source scan reports, whether it is listed by its file or by the class in it. */
-function foundInSourceOnly(caller: VerifiedCaller): boolean {
-  return caller.evidence.length > 0 && caller.evidence.every((item) => item.provider === "rfe-constant-scan");
+/** Marks a caller that only the reference scan reports, whether it is listed by its file or by the class in it. */
+function markSourceOnly(caller: VerifiedCaller): VerifiedCaller {
+  const sourceOnly = caller.evidence.length > 0 && caller.evidence.every((item) => item.provider === "rfe-constant-scan");
+  return sourceOnly ? { ...caller, addedFromSource: true } : caller;
 }
 
 /** Changed symbols and changed files are never callers of the change. */
@@ -78,8 +79,8 @@ function outsideTheChange(changed: ChangedFocusImpacts): (node: GraphNode) => bo
 export function mergeVerifiedChange(changed: ChangedFocusImpacts, outcome: ScanOutcome, verified: VerifiedImpact[]): VerifiedChangedImpact {
   const base = assembleChangedImpact(changed);
   const outside = outsideTheChange(changed);
-  const directCallers = mergeCallers(verified.flatMap((v) => v.directCallers).filter(outside));
-  const addedFromSource = directCallers.filter(foundInSourceOnly).length;
+  const directCallers = mergeCallers(verified.flatMap((v) => v.directCallers).filter(outside)).map(markSourceOnly);
+  const addedFromSource = directCallers.filter((c) => c.addedFromSource).length;
   return {
     ...base,
     directCallers,
