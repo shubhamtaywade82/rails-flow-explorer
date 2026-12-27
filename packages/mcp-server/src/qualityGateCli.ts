@@ -1,6 +1,14 @@
 import { appendFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { CacheStore, RepoService, toSarif, type QualityGateReport } from "@rails-flow-explorer/core-services";
+import {
+  buildQualityGateBaseline,
+  CacheStore,
+  RepoService,
+  serializeQualityGateBaseline,
+  toSarif,
+  type QualityGateReport,
+  type QualityGateScopeOptions,
+} from "@rails-flow-explorer/core-services";
 import { exploreRailsFeature } from "@rails-flow-explorer/mcp-adapters";
 import { flagValue, type RuntimeConfig } from "./config.js";
 import { RFE_MCP_VERSION } from "./toolHelpers.js";
@@ -12,11 +20,40 @@ export interface QualityGateCliOptions {
   outputPath?: string;
   markdownOutput?: string;
   allowFailures: boolean;
+  changed?: boolean;
+  base?: string;
+  changedFiles?: string[];
+  baselinePath?: string;
+  baselineWrite?: string;
   dbPath: string;
   timeoutMs: number;
 }
 
 const MAX_SUMMARY_VIOLATIONS = 20;
+
+function collectFlagValues(argv: readonly string[], flag: string): string[] {
+  const values: string[] = [];
+  for (let index = 0; index < argv.length; index += 1) {
+    const value = argv[index + 1];
+    if (argv[index] === flag && value !== undefined) values.push(value);
+  }
+  return values;
+}
+
+function parseScopeFlags(argv: readonly string[], cwd: string): Partial<QualityGateCliOptions> {
+  const base = flagValue(argv, "--base");
+  if (base && !argv.includes("--changed")) throw new Error("--base requires --changed");
+  const changedFiles = collectFlagValues(argv, "--changed-file").filter((value) => value.trim() !== "");
+  const baseline = flagValue(argv, "--baseline");
+  const baselineWrite = flagValue(argv, "--baseline-write");
+  return {
+    ...(argv.includes("--changed") ? { changed: true } : {}),
+    ...(base ? { base } : {}),
+    ...(changedFiles.length > 0 ? { changedFiles } : {}),
+    ...(baseline ? { baselinePath: path.resolve(cwd, baseline) } : {}),
+    ...(baselineWrite ? { baselineWrite: path.resolve(cwd, baselineWrite) } : {}),
+  };
+}
 
 export function parseQualityGateOptions(
   argv: readonly string[],
@@ -37,13 +74,17 @@ export function parseQualityGateOptions(
     ...(output ? { outputPath: path.resolve(cwd, output) } : {}),
     ...(markdownOutput ? { markdownOutput: path.resolve(cwd, markdownOutput) } : {}),
     allowFailures: argv.includes("--allow-failures"),
+    ...parseScopeFlags(argv, cwd),
     dbPath: runtime.dbPath,
     timeoutMs: runtime.mcpTimeoutMs,
   };
 }
 
 function summaryLine(report: QualityGateReport): string {
-  return `RFE quality gate: ${report.passed ? "passed" : "failed"} (${report.errors} errors, ${report.warnings} warnings, ${report.totalViolations} violations)\n`;
+  const line = `RFE quality gate: ${report.passed ? "passed" : "failed"} (${report.errors} errors, ${report.warnings} warnings, ${report.totalViolations} violations)`;
+  const scope = report.scope ? ` [scope: ${report.scope.files.length} files]` : "";
+  const baseline = report.baseline ? ` [baseline suppressed: ${report.baseline.suppressed}]` : "";
+  return `${line}${scope}${baseline}\n`;
 }
 
 function mdCell(value: string): string {
@@ -63,6 +104,19 @@ function violationRows(report: QualityGateReport): string[] {
   return rows;
 }
 
+function scopeLines(report: QualityGateReport): string[] {
+  const lines: string[] = [];
+  if (report.scope) {
+    const kind = report.scope.mode === "changed" ? "changed files" : "selected files";
+    const base = report.scope.base ? ` vs ${report.scope.base}` : "";
+    lines.push(`_Scope: ${kind} (${report.scope.files.length})${base}._`, "");
+  }
+  if (report.baseline) {
+    lines.push(`_Baseline suppressed ${report.baseline.suppressed} known violation(s)._`, "");
+  }
+  return lines;
+}
+
 /** Markdown summary used for GitHub step summaries, PR comments, and `--markdown-output`. */
 export function renderGateSummary(report: QualityGateReport): string {
   const status = report.passed ? "Passed" : "Failed";
@@ -72,6 +126,7 @@ export function renderGateSummary(report: QualityGateReport): string {
     "",
     `**${status}**: ${report.errors} errors, ${report.warnings} warnings, ${report.totalViolations} violations.`,
     "",
+    ...scopeLines(report),
     "| Check | Findings |",
     "| --- | --- |",
     `| Complexity | ${summary.complexityViolations} |`,
@@ -91,6 +146,32 @@ async function appendStepSummary(env: NodeJS.ProcessEnv, markdown: string): Prom
   await appendFile(summaryPath, markdown, "utf8").catch(() => undefined);
 }
 
+function scopeOptions(options: QualityGateCliOptions): QualityGateScopeOptions | undefined {
+  const scope: QualityGateScopeOptions = {
+    ...(options.changed ? { changed: true } : {}),
+    ...(options.base ? { base: options.base } : {}),
+    ...(options.changedFiles ? { files: options.changedFiles } : {}),
+    ...(options.baselinePath ? { baselinePath: options.baselinePath } : {}),
+  };
+  return Object.keys(scope).length > 0 ? scope : undefined;
+}
+
+function runOptions(options: QualityGateCliOptions, scope: QualityGateScopeOptions | undefined) {
+  return {
+    ...(options.configPath ? { configPath: options.configPath } : {}),
+    ...(scope ? { scope } : {}),
+  };
+}
+
+async function writeBaseline(
+  report: QualityGateReport,
+  revision: string | undefined,
+  target: string,
+): Promise<void> {
+  const baseline = buildQualityGateBaseline(report, revision);
+  await writeFile(target, serializeQualityGateBaseline(baseline), "utf8");
+}
+
 /** Run the quality gate for a repository path and emit JSON or SARIF. Returns the process exit code. */
 export async function runQualityGateCli(
   options: QualityGateCliOptions,
@@ -102,7 +183,12 @@ export async function runQualityGateCli(
       exploreRailsFeature({ repository, revision, query, readSource, timeoutMs: options.timeoutMs }),
     );
     const repo = await repoService.registerRepo(options.repoPath);
-    const report = await repoService.runQualityGate(repo.id, "routes", false, options.configPath);
+    const scope = scopeOptions(options);
+    const report = await repoService.runQualityGateScoped(repo.id, runOptions(options, scope));
+    if (options.baselineWrite) {
+      const full = scope ? await repoService.runQualityGateScoped(repo.id, runOptions(options, undefined)) : report;
+      await writeBaseline(full, repo.revision, options.baselineWrite);
+    }
     const payload = options.format === "sarif" ? toSarif(report, RFE_MCP_VERSION) : report;
     const serialized = `${JSON.stringify(payload, null, 2)}\n`;
     if (options.outputPath) {

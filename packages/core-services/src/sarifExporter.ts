@@ -1,4 +1,5 @@
 import type { QualityGateReport } from "./qualityGate.js";
+import { violationFingerprint } from "./qualityGateReport.js";
 
 export interface SarifLog {
   $schema: string;
@@ -22,6 +23,7 @@ export interface SarifResult {
   ruleId: string;
   level: "error" | "warning" | "note";
   message: { text: string };
+  partialFingerprints: Record<string, string>;
   locations: Array<{
     physicalLocation: {
       artifactLocation: { uri: string };
@@ -67,6 +69,7 @@ export function toSarif(report: QualityGateReport, toolVersion = "0.6.0"): Sarif
     ruleId: v.rule,
     level: v.severity === "error" ? "error" : "warning",
     message: { text: v.message },
+    partialFingerprints: { "rfe/violation/v1": v.fingerprint ?? violationFingerprint(v) },
     locations: [
       {
         physicalLocation: {

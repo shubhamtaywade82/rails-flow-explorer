@@ -61,6 +61,12 @@ rfe-mcp --quality-gate --repo /path/to/app --format sarif --output rfe.sarif
 
 `--format` accepts `json` (default) or `sarif` (SARIF 2.1.0); `--config-path` selects an explicit `.rfe.yml`/`.rfe.yaml`/`.rfe.json`; `--markdown-output` writes the Markdown summary (also appended to `GITHUB_STEP_SUMMARY` when set); `--allow-failures` makes the command exit 0 even when the gate reports errors. Thresholds default to the code-quality guide and can be overridden in the repository's `.rfe.yml`.
 
+For changed-files and baseline workflows: `--changed` scopes findings to files changed in Git (working tree, staged, untracked) against `--base <ref>` (default `HEAD`, requires `--changed`); `--changed-file <path>` (repeatable) scopes to explicit files and overrides `--changed`; `--baseline <file>` suppresses findings whose stable fingerprints already exist in a baseline document; `--baseline-write <file>` writes a baseline from the current full report. Counts and exit status reflect only visible findings, and the JSON report includes optional `scope` and `baseline.suppressed` metadata. The `rfe_quality_gate` MCP tool accepts the read-only equivalents `changedOnly`, `base`, `changedFiles` and `baselinePath` (repository-relative).
+
+## Agent workflow
+
+`rfe-mcp --print-agent-rules` prints a markdown rules snippet to paste into an analyzed repository's `AGENTS.md` or `CLAUDE.md`. It covers grounding edits through the `rfe_*` tools, fixing new violations found by a scoped `rfe_quality_gate`, and honest reporting of static-analysis limits. See `docs/agents/rfe-rails-quality-rules.md`, the `rails-quality` skill at `docs/agents/skills/rails-quality/SKILL.md`, and the Claude Code Stop hook example at `docs/agents/hooks/claude-stop-quality-gate.sh`.
+
 ## Quality workbench export
 
 ```bash

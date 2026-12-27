@@ -628,7 +628,7 @@
   },
   {
     "name": "rfe_quality_gate",
-    "description": "Run all quality checks (complexity, dead code, cycles, SOLID, coupling) and return pass/fail with violations. Reads .rfe.yml config if present.",
+    "description": "Run all quality checks (complexity, dead code, cycles, SOLID, coupling) and return pass/fail with violations. Reads .rfe.yml config if present. Optional scope limits findings to changed files and suppresses baseline findings.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -649,6 +649,28 @@
           "type": "string",
           "minLength": 1,
           "description": "Path to an RFE config file relative to the repository root."
+        },
+        "changedOnly": {
+          "type": "boolean",
+          "description": "Scope violations to files changed in Git (working tree, staged, untracked) against base (default HEAD)."
+        },
+        "base": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Git ref used with changedOnly; defaults to HEAD."
+        },
+        "changedFiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Explicit repository-relative changed files to scope the gate to; overrides changedOnly."
+        },
+        "baselinePath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repository-relative path to a baseline JSON file whose known violations are suppressed."
         }
       },
       "required": [

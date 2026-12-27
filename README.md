@@ -87,7 +87,7 @@ Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `r
 | `rfe_dependency_cycles` | yes | Circular dependencies between components using strongly connected components |
 | `rfe_solid_audit` | yes | SOLID violations from the graph (SRP implemented; `principles` filters by letter and `implementedPrinciples` reports coverage) |
 | `rfe_design_patterns` | yes | Recognized Ruby/Rails patterns with confidence, multi-signal evidence, pattern filter and `includeUndocumented` |
-| `rfe_quality_gate` | yes | Aggregated quality gate with `.rfe.yml` thresholds, excluded paths, error/warning counts and pass/fail |
+| `rfe_quality_gate` | yes | Aggregated quality gate with `.rfe.yml` thresholds, excluded paths, error/warning counts and pass/fail. Optional `changedOnly`/`base`/`changedFiles` scope findings to changed files and `baselinePath` suppresses known baseline findings |
 | `rfe_test_quality` | yes | Test-to-code coverage, assertion density, mock counts and heuristic test smells, optionally narrowed by `focus` |
 | `rfe_refresh_graph` | **no** | Re-reads Git state and invalidates cached graphs. It writes only the RFE cache, never repository files |
 
@@ -120,6 +120,8 @@ rfe-mcp --quality-gate --repo . --format sarif --output rfe-quality-gate.sarif
 
 `--format json|sarif` selects the report format (SARIF 2.1.0 for GitHub Code Scanning), `--config-path` points at an explicit config file, `--markdown-output` writes the Markdown summary to a file, and `--allow-failures` exits 0 even when the gate fails. When `GITHUB_STEP_SUMMARY` is set, the same Markdown summary is appended. The composite GitHub Action in `action.yml` wraps this command, exposes `sarif-file` and `passed` outputs, and posts or updates a pull request comment with the summary when `comment-on-pr` is enabled (default).
 
+For iterative agent and PR loops, `--changed` scopes findings to Git-changed files (working tree, staged and untracked) against `--base <ref>` (default `HEAD`), and `--changed-file <path>` (repeatable) scopes to explicit files instead. `--baseline <file>` suppresses findings whose stable fingerprints are already in a baseline document (line numbers are excluded from fingerprints, so code movement does not create false new findings), and `--baseline-write <file>` writes the current full report as a baseline. The JSON report adds optional `scope` and `baseline.suppressed` fields, counts and pass/fail describe only visible findings, Markdown notes scope and suppression, and SARIF results carry `partialFingerprints` (`rfe/violation/v1`).
+
 ## Configuration
 
 | Variable | Default | Purpose |
@@ -135,6 +137,23 @@ rfe-mcp --quality-gate --repo . --format sarif --output rfe-quality-gate.sarif
 
 The cache is versioned. When the normalized graph format changes, older cached graphs are discarded
 on the next start and the repository registry is kept.
+
+## Agent workflow (Claude Code, Cursor, opencode, Codex CLI)
+
+Print a drop-in rules snippet for an analyzed repository's `AGENTS.md` or `CLAUDE.md`:
+
+```bash
+rfe-mcp --print-agent-rules
+```
+
+The snippet (`docs/agents/rfe-rails-quality-rules.md`) tells agents to ground edits with `rfe_search_feature`, `rfe_get_symbol`, `rfe_get_source` and `rfe_impact_analysis`, verify with scoped `rfe_quality_gate` (`changedOnly: true`, optional `baselinePath`), and report static-analysis limits honestly. A reusable Agent Skill lives at `docs/agents/skills/rails-quality/SKILL.md`, and a Claude Code Stop hook example that blocks completion on new violations is at `docs/agents/hooks/claude-stop-quality-gate.sh`.
+
+Typical baseline-then-loop setup in a repository:
+
+```bash
+rfe-mcp --quality-gate --repo . --baseline-write .rfe-baseline.json --allow-failures
+rfe-mcp --quality-gate --repo . --changed --baseline .rfe-baseline.json --format json
+```
 
 ## Workbench (optional)
 

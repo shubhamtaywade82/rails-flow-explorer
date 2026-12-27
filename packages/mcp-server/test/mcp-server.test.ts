@@ -120,6 +120,8 @@ describe("@rails-flow-explorer/mcp-server", () => {
     // rfe_refresh_graph writes the RFE cache, so it is not read-only; no tool writes repository files.
     expect(tools.find((t) => t.name === "rfe_refresh_graph")?.annotations?.readOnlyHint).toBe(false);
     expect(tools.filter((t) => t.name !== "rfe_refresh_graph").every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
+    const gateProps = (tools.find((t) => t.name === "rfe_quality_gate")?.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {};
+    expect(Object.keys(gateProps)).toEqual(expect.arrayContaining(["changedOnly", "base", "changedFiles", "baselinePath"]));
 
     const capabilities = parseJsonResult<Envelope<{
       provider: string;
@@ -251,6 +253,23 @@ describe("@rails-flow-explorer/mcp-server", () => {
     }
     const explain = parseJsonResult<Envelope<unknown>>(await call("rfe_explain_edge", { edgeId: "e1" }));
     expect(explain.evidence[0]?.description).toBe("Route invokes service");
+    await close();
+  });
+
+  it("scopes rfe_quality_gate to explicit files and rejects baseline path traversal", async () => {
+    const { call, close } = await connectClient();
+    const scoped = parseJsonResult<Envelope<{
+      scope?: { mode: string; files: string[] };
+      violations: unknown[];
+      baseline?: { suppressed: number };
+    }>>(await call("rfe_quality_gate", { changedFiles: ["app/services/checkout_service.rb"] }));
+    expect(scoped.schemaVersion).toBe("1.0");
+    expect(scoped.data.scope).toEqual({ mode: "explicit", files: ["app/services/checkout_service.rb"] });
+    expect(scoped.unverifiedNotes.some((note) => note.includes("scoped to 1"))).toBe(true);
+    const escaped = await call("rfe_quality_gate", { baselinePath: "../outside.json" });
+    expect(escaped.isError).toBe(true);
+    const baseOnly = await call("rfe_quality_gate", { base: "main" });
+    expect(baseOnly.isError).toBe(true);
     await close();
   });
 
