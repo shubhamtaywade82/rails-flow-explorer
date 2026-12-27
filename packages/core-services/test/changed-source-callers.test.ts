@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FeatureGraph, GraphNode } from "@rails-flow-explorer/graph-core";
+import { addSourceCallers } from "../src/changedSourceCallers.js";
 import { CacheStore, RepoService, type GraphFetcher } from "../src/index.js";
 
 const RUBY_WITH_PRISM = spawnSync("ruby", ["-rprism", "-e", "exit 0"]).status === 0;
@@ -89,5 +90,17 @@ describe.skipIf(!RUBY_WITH_PRISM)("callers in the full changed impact (requires 
     expect(report.matchedSymbols).toEqual([]);
     expect(report.verification.status).toBe("skipped");
     expect(report.unverifiedNotes.join(" ")).toContain("No class named by the path in lib/odd_name.rb, so no callers were looked for.");
+  });
+});
+
+describe("callers from source when the scan cannot run", () => {
+  it("says that callers may be missing instead of reporting none", async () => {
+    const graph: FeatureGraph = {
+      repository: "/nowhere", revision: "r", query: "q", generatedAt: "t", providers: [], nodes: [], edges: [],
+    };
+    const result = await addSourceCallers("/nowhere-at-all", graph, ["lib/money/rounding.rb"]);
+    expect(result.graph).toBe(graph);
+    expect(result.scan).toBeUndefined();
+    expect(result.notes.join(" ")).toMatch(/source scan did not finish.*lib\/money\/rounding\.rb may be missing/);
   });
 });

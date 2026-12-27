@@ -26,6 +26,7 @@ import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyze
 import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
 import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
+import { addSourceCallers, type SourceCallers } from "./changedSourceCallers.js";
 import { scanConstantReferences } from "./constantReferences/scan.js";
 import { NO_COMMIT, readGitSnapshot, runGit } from "./gitSnapshot.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
@@ -307,8 +308,11 @@ export class RepoService {
     const repo = this.cache.getRepo(repoId)!;
     const changed = files?.length ? files : await changedFilesAgainst(repo.path, base);
     const { graph, widened } = await this.graphCoveringChange(repoId, explored.graph, changed, refresh === true);
-    const report = await computeVerifiedChangedImpact(repo.path, graph, changed);
-    const notes = [...(graph.notes ?? []), ...report.unverifiedNotes, ...(widened ? [WIDENED_NOTE] : [])];
+    // A plain Ruby repo's graph is already built from every source file, so only a Rails app needs the callers added.
+    const railsRepo = !repo.kind || repo.kind === "rails";
+    const source: SourceCallers = railsRepo ? await addSourceCallers(repo.path, graph, changed) : { graph, notes: [] };
+    const report = await computeVerifiedChangedImpact(repo.path, source.graph, changed, source.scan);
+    const notes = [...(graph.notes ?? []), ...source.notes, ...report.unverifiedNotes, ...(widened ? [WIDENED_NOTE] : [])];
     return { ...report, unverifiedNotes: notes };
   }
 
