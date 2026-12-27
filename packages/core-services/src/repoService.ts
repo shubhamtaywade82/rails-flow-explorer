@@ -25,9 +25,11 @@ import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyze
 import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
 import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
+import { scanConstantReferences } from "./constantReferences/scan.js";
 import { NO_COMMIT, readGitSnapshot, runGit } from "./gitSnapshot.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
+import { computeSourceChangedImpact, type SourceChangedImpact } from "./sourceChangedImpact.js";
 import { tryReadRepositoryText } from "./sourceReader.js";
 import { enrichGraphWithYard, yardVariant, type YardOptions } from "./yardDocs/enrich.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
@@ -289,6 +291,21 @@ export class RepoService {
     const report = await computeVerifiedChangedImpact(repo.path, graph, changed);
     const notes = [...(graph.notes ?? []), ...report.unverifiedNotes, ...(widened ? [WIDENED_NOTE] : [])];
     return { ...report, unverifiedNotes: notes };
+  }
+
+  /**
+   * The part of analyzeChangedImpact that the Ruby source alone can give: confirmed direct callers and tests.
+   * It starts no Rails process and neither reads nor fills the graph cache, so it always describes the tree as it is.
+   */
+  async analyzeChangedSource(repoId: string, files?: string[], base?: string): Promise<SourceChangedImpact> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    const repo = await this.syncSnapshot(stored);
+    const changed = files?.length ? files : await changedFilesAgainst(repo.path, base);
+    const scan = await scanConstantReferences(repo.path, []);
+    if (scan.status !== "ok") throw new Error(`The source scan did not finish: ${scan.reason}`);
+    const report = computeSourceChangedImpact(scan, { repository: repo.path, revision: repo.revision }, changed);
+    return { ...report, unverifiedNotes: withUnreadNote(repo, report.unverifiedNotes) };
   }
 
   async analyzeCycles(repoId: string, query?: string, refresh?: boolean): Promise<CycleReport> {

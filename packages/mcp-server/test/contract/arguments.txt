@@ -392,6 +392,12 @@ rfe_get_changed_impact refresh [zero, negative, one, fraction, 251, 2^53, 1e300]
 rfe_get_changed_impact refresh [true] accepted
 rfe_get_changed_impact refresh [empty list, text list, S list, number list, mixed list] "Expected boolean, received array at refresh"
 rfe_get_changed_impact refresh [object] "Expected boolean, received object at refresh"
+rfe_get_changed_impact sourceOnly [null] "Expected boolean, received null at sourceOnly"
+rfe_get_changed_impact sourceOnly [empty text, text, number text] "Expected boolean, received string at sourceOnly"
+rfe_get_changed_impact sourceOnly [zero, negative, one, fraction, 251, 2^53, 1e300] "Expected boolean, received number at sourceOnly"
+rfe_get_changed_impact sourceOnly [true] accepted
+rfe_get_changed_impact sourceOnly [empty list, text list, S list, number list, mixed list] "Expected boolean, received array at sourceOnly"
+rfe_get_changed_impact sourceOnly [object] "Expected boolean, received object at sourceOnly"
 rfe_complexity_report * [required only, an unknown argument] accepted
 rfe_complexity_report * [nothing] "Required at repoId"
 rfe_complexity_report repoId [null] "Expected string, received null at repoId"

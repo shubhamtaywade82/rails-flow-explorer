@@ -51,6 +51,8 @@ Read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get
 
 One tool call may carry at most 100,000 list items and object keys. A larger one is refused before it is validated, so it can't use up the server's memory.
 
+`rfe_get_changed_impact` with `sourceOnly: true` answers from the Ruby source alone, without starting rails-ai-context: the changed classes, their confirmed direct callers and their tests. It takes about a second where the full answer takes several. The lists it can't give are left out and named in `notComputed`. Ruby with Prism is required.
+
 ## Quality gate CLI
 
 ```bash
