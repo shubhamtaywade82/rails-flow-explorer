@@ -1,4 +1,6 @@
 # Versioning and release for rfe-mcp (packages/mcp-server).
+# The release package is the repository root, because the published bundle inlines
+# the other workspace packages: a fix in any of them has to start a release.
 # Merging the release-please PR tags vX.Y.Z and calls publish.yml, which
 # publishes to npm via OIDC trusted publishing and attaches the verified
 # tarball + SHA256SUMS to the GitHub release.
@@ -35,8 +37,8 @@ jobs:
       contents: write
       pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs['packages/mcp-server--release_created'] || steps.release.outputs.releases_created }}
-      tag_name: ${{ steps.release.outputs['packages/mcp-server--tag_name'] }}
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
         id: release
