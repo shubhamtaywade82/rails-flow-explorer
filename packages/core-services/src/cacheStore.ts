@@ -14,6 +14,8 @@ export interface RepoRecord {
   branch: string;
   revision: string;
   updatedAt: string;
+  /** Why git did not read the checkout, for the answers of this moment. Not stored. */
+  unread?: string;
 }
 
 const REPOSITORIES_SQL = `

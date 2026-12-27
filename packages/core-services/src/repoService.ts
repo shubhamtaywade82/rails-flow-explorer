@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { access, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
 import {
   buildSequenceSteps,
   findShortestPath,
@@ -27,15 +25,12 @@ import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyze
 import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
 import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
-import { gitDigest } from "./gitDigest.js";
+import { NO_COMMIT, readGitSnapshot, runGit } from "./gitSnapshot.js";
 import { enrichGraphFromRubySource } from "./graphEnrichment.js";
 import { defaultYardStateRoot, parseYardMode } from "./runtime.js";
 import { tryReadRepositoryText } from "./sourceReader.js";
 import { enrichGraphWithYard, yardVariant, type YardOptions } from "./yardDocs/enrich.js";
-import { untrackedSourcesDigest } from "./untrackedSources.js";
 import { computeVerifiedImpact, type VerifiedImpact } from "./impactVerification.js";
-
-const execFileAsync = promisify(execFile);
 
 export type GraphFetcher = (params: {
   repository: string;
@@ -57,6 +52,8 @@ export interface RepoFreshnessReport {
   currentRevision: string;
   dirty: boolean;
   stale: boolean;
+  /** Why git did not read the checkout. Its revision then matches no other, so no cached graph is used. */
+  unread?: string;
   /** The registered directory no longer exists, so no graph can be built for it. */
   missing: boolean;
 }
@@ -68,20 +65,9 @@ export class RepoValidationError extends Error {
   }
 }
 
-/** Room for the names of every changed file; Node's own limit of 1 MB turns a longer list into none. */
-const MAX_GIT_OUTPUT = 64 * 1024 * 1024;
-
-async function runGit(repoPath: string, args: string[], fallback: string): Promise<string> {
-  try {
-    const { stdout } = await execFileAsync("git", ["-C", repoPath, ...args], { timeout: 5000, maxBuffer: MAX_GIT_OUTPUT });
-    return stdout.trim() || fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 const MAX_ANCHOR_QUERIES = 8;
 const ANCHOR_CONCURRENCY = 3;
+const UNREAD_CONSEQUENCE = "Rails Flow Explorer can't tell what changed here, so it builds every answer afresh, which is slower, and the revision doesn't identify the code.";
 const WIDENED_NOTE = "The query matched none of the changed files; the graph was widened with each changed class as its own query.";
 // A ref must not be read as a git option, and only ref-like characters are accepted.
 const SAFE_GIT_REF = /^[A-Za-z0-9_][A-Za-z0-9_./~^@-]*$/;
@@ -93,15 +79,9 @@ async function changedFilesAgainst(repoPath: string, base = "HEAD"): Promise<str
   return [...new Set([...diffOut.split("\n"), ...untracked.split("\n")].map((s) => s.trim()).filter(Boolean))];
 }
 
-async function readGitSnapshot(repoPath: string): Promise<{ branch: string; revision: string }> {
-  const branch = await runGit(repoPath, ["rev-parse", "--abbrev-ref", "HEAD"], "local");
-  const headSha = await runGit(repoPath, ["rev-parse", "--short", "HEAD"], "working-tree");
-  const status = await gitDigest(repoPath, ["status", "--porcelain"]);
-  if (!status.printed) return { branch, revision: headSha };
-  const diff = await gitDigest(repoPath, ["diff", "HEAD"]);
-  const untracked = await untrackedSourcesDigest(repoPath);
-  const dirtyHash = createHash("sha256").update(`${status.digest}\n${diff.digest}\n${untracked}`).digest("hex").slice(0, 8);
-  return { branch, revision: `${headSha}+dirty.${dirtyHash}` };
+/** First among the notes of an answer, because it bears on all the rest. */
+function withUnreadNote(repo: RepoRecord, notes: readonly string[] = []): string[] {
+  return repo.unread ? [`${repo.unread} ${UNREAD_CONSEQUENCE}`, ...notes] : [...notes];
 }
 
 export type RepoKind = "rails" | "ruby_gem" | "ruby_app";
@@ -164,6 +144,7 @@ export class RepoService {
       branch: snapshot.branch,
       revision: snapshot.revision,
       updatedAt: new Date().toISOString(),
+      ...(snapshot.unread ? { unread: snapshot.unread } : {}),
     };
     this.cache.upsertRepo(updated);
     return updated;
@@ -181,9 +162,9 @@ export class RepoService {
     const repos = this.cache.listRepos();
     return Promise.all(
       repos.map(async (repo) => {
-        const snapshot = await readGitSnapshot(repo.path);
-        const currentRevision = snapshot.revision;
         const missing = await access(repo.path).then(() => false, () => true);
+        const snapshot = missing ? NO_COMMIT : await readGitSnapshot(repo.path);
+        const currentRevision = snapshot.revision;
         return {
           id: repo.id,
           name: repo.name,
@@ -193,6 +174,7 @@ export class RepoService {
           dirty: isDirtyRevision(currentRevision),
           stale: missing || repo.revision !== currentRevision,
           missing,
+          ...(snapshot.unread ? { unread: snapshot.unread } : {}),
         };
       }),
     );
@@ -246,8 +228,10 @@ export class RepoService {
     const patternEnriched = enrichGraphWithPatterns(complexityEnriched);
     const documented = await enrichGraphWithYard(repo.path, patternEnriched, this.yard);
     // Summarised from the final graph, after every enrichment, so the counts describe what is cached and served.
+    const notes = withUnreadNote(repo, documented.notes);
     const graph: FeatureGraph = {
       ...documented,
+      ...(notes.length > 0 ? { notes } : {}),
       revision: repo.revision,
       query,
       sourceLocations: summarizeSourceLocations(documented),
@@ -266,7 +250,7 @@ export class RepoService {
     sourceId: string,
     targetId: string,
     refresh: boolean = false,
-  ): Promise<{ path: string[]; repository: string; revision: string }> {
+  ): Promise<{ path: string[]; repository: string; revision: string; notes: string[] }> {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
     const repo = await this.syncSnapshot(stored);
@@ -278,6 +262,7 @@ export class RepoService {
       path: findShortestPath(graph, sourceId, targetId),
       repository: graph.repository,
       revision: graph.revision,
+      notes: graph.notes ?? [],
     };
   }
 
@@ -302,7 +287,8 @@ export class RepoService {
     const changed = files?.length ? files : await changedFilesAgainst(repo.path, base);
     const { graph, widened } = await this.graphCoveringChange(repoId, explored.graph, changed, refresh === true);
     const report = await computeVerifiedChangedImpact(repo.path, graph, changed);
-    return widened ? { ...report, unverifiedNotes: [...report.unverifiedNotes, WIDENED_NOTE] } : report;
+    const notes = [...(graph.notes ?? []), ...report.unverifiedNotes, ...(widened ? [WIDENED_NOTE] : [])];
+    return { ...report, unverifiedNotes: notes };
   }
 
   async analyzeCycles(repoId: string, query?: string, refresh?: boolean): Promise<CycleReport> {
@@ -342,12 +328,12 @@ export class RepoService {
   async runQualityGate(repoId: string, query?: string, refresh?: boolean, configPath?: string): Promise<QualityGateReport> {
     const stored = this.cache.getRepo(repoId);
     if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
-    await this.syncSnapshot(stored);
+    const repo = await this.syncSnapshot(stored);
     const resolvedQuery = (query ?? "routes").trim() || "routes";
     const graph = resolvedQuery === "routes"
-      ? await this.fullAppGraph(stored, refresh === true)
-      : (await this.baseGraph(stored, resolvedQuery, refresh === true)).graph;
-    return runQualityGate(stored.path, graph, configPath);
+      ? await this.fullAppGraph(repo, refresh === true)
+      : (await this.baseGraph(repo, resolvedQuery, refresh === true)).graph;
+    return runQualityGate(repo.path, graph, configPath);
   }
 
   async analyzeQualityOverview(
