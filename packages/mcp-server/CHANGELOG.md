@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.7.1...v0.8.0) (2026-12-27)
+
+
+### Features
+
+* **mcp:** answer a change from the Ruby source alone, in about a second ([#48](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/48)) ([a49ad3d](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/a49ad3d843ada59bc684d30cc3bfa678fe785203))
+
 ## [0.7.1](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.7.0...v0.7.1) (2026-12-27)
 
 
