@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.12.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.11.0...v0.12.0) (2026-12-29)
+
+
+### Features
+
+* add optional test, coverage and Rails checks providers (FEAT-018) ([#61](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/61)) ([10b6cc3](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/10b6cc3daa24ebf26f0b754095638d6dd9c58bd5))
+* add patch verification harness and closed agent loop (FEAT-020) ([#63](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/63)) ([11564bf](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/11564bff08552c553b2949c49393baae26b02f70))
+* add quality gate ratchet, agent stop hook and CI enforcement (FEAT-019) ([#62](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/62)) ([4e13cd7](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/4e13cd72ba97872a5a63d015396c15fcd7e5e680))
+* optional RuboCop, Brakeman and bundler-audit quality providers (FEAT-017) ([#60](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/60)) ([905b61c](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/905b61ca9dbda2211d2248f3725e9f297140de13))
+
 ## [0.11.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.10.0...v0.11.0) (2026-12-29)
 
 
