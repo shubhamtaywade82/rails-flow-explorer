@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-017",
+  "title": "Optional RuboCop, Brakeman and bundler-audit quality providers",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Shared bounded external-tool runner and RuboCop provider",
+      "description": "Create the externalQuality module with shared types, constants, diagnostics sanitizer, bounded process runner (sanitized env, timeout, report file read, scratch cleanup), the RuboCop JSON normalizer/adapter, and fixture-backed tests covering parsing, severity mapping, malformed JSON, missing executable, non-zero exit, timeout, no repo writes and fingerprints.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003", "ACC-005"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core-services/src/externalQuality/types.ts",
+        "packages/core-services/src/externalQuality/constants.ts",
+        "packages/core-services/src/externalQuality/diagnostics.ts",
+        "packages/core-services/src/externalQuality/runner.ts",
+        "packages/core-services/src/externalQuality/rubocop.ts",
+        "packages/core-services/src/externalQuality/index.ts",
+        "packages/core-services/test/external-quality-rubocop.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/external-quality-rubocop.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Brakeman and bundler-audit providers",
+      "description": "Implement Brakeman security-warning and bundler-audit vulnerability normalizers and bounded adapters with fixture-backed tests for JSON validation, confidence/criticality severity mapping, path handling, fingerprints, missing/unavailable, timeout and no repository writes.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003", "ACC-005"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core-services/src/externalQuality/brakeman.ts",
+        "packages/core-services/src/externalQuality/bundlerAudit.ts",
+        "packages/core-services/src/externalQuality/index.ts",
+        "packages/core-services/test/external-quality-security.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/external-quality-security.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Config, quality gate, SARIF, overview and RepoService integration",
+      "description": "Add config/runtime fields and settings resolution for the three providers; map normalized findings into gate violations, summaries, baselines and SARIF; include externalQuality in the quality overview; add RepoService analysis entry points; cover integration with tests and update existing summary fixtures.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002", "ACC-004", "ACC-005"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/core-services/src/externalQuality/settings.ts",
+        "packages/core-services/src/configLoader.ts",
+        "packages/core-services/src/runtime.ts",
+        "packages/core-services/src/qualityGate.ts",
+        "packages/core-services/src/qualityGateReport.ts",
+        "packages/core-services/src/sarifExporter.ts",
+        "packages/core-services/src/qualityOverview.ts",
+        "packages/core-services/src/repoService.ts",
+        "packages/core-services/src/index.ts",
+        "packages/core-services/test/external-quality-integration.test.ts",
+        "packages/core-services/test/quality-gate-scope.test.ts",
+        "packages/core-services/test/sarif-exporter.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/external-quality-integration.test.ts", "test/quality-gate-scope.test.ts", "test/sarif-exporter.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "MCP external quality report tool and contracts",
+      "description": "Export externalQuality from core services, expose read-only rfe_external_quality_report MCP tool, add it to RFE_TOOL_NAMES, capabilities and contract fixtures, document the tool and verify envelopes, disabled/unavailable states and provider evidence.",
+      "acceptanceCriteria": ["ACC-006", "ACC-007"],
+      "dependencies": ["TASK-003"],
+      "likelyFiles": [
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/src/toolHelpers.ts",
+        "packages/mcp-server/test/external-quality-mcp.test.ts",
+        "packages/mcp-server/test/contract/tools.json",
+        "packages/mcp-server/test/contract/arguments.txt",
+        "packages/mcp-server/README.md"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "exec", "vitest", "run", "test/external-quality-mcp.test.ts", "test/mcp-server.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-005",
+      "title": "Documentation and real-tool compatibility tests",
+      "description": "Add a compatibility test that runs real RuboCop, Brakeman and bundler-audit when installed and skips honestly when absent; document installation, config/env, compatibility, limitations, read-only guarantees and CI usage in README, action/CI docs; run full verification.",
+      "acceptanceCriteria": ["ACC-007", "ACC-008"],
+      "dependencies": ["TASK-004"],
+      "likelyFiles": [
+        "README.md",
+        "packages/core-services/test/external-quality-compat.test.ts",
+        ".github/workflows/ci.yml",
+        "action.yml"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/external-quality-compat.test.ts"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Brakeman and bundler-audit reuse the shared runner and provider types" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Gate, SARIF and overview consume all three provider reports" },
+    { "from": "TASK-003", "to": "TASK-004", "reason": "MCP tool consumes RepoService/core exports" },
+    { "from": "TASK-004", "to": "TASK-005", "reason": "Compatibility tests and documentation cover the complete feature" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003", "TASK-004", "TASK-005"]]
+}

@@ -31,6 +31,9 @@ const REPORT: QualityGateReport = {
     solidViolations: 0,
     couplingViolations: 0,
     rubyCriticViolations: 0,
+    rubocopViolations: 0,
+    brakemanViolations: 0,
+    bundlerAuditViolations: 0,
   },
 };
 
@@ -152,5 +155,79 @@ describe("toSarif", () => {
     });
     expect(run.results.find((result) => result.ruleId === "rubycritic_unavailable")?.level).toBe("error");
     expect(run.tool.driver.rules.map((rule) => rule.id)).not.toContain("cyclomatic");
+  });
+
+  it("exports external quality findings with readable provider rule descriptions and fingerprints", () => {
+    const sarif = toSarif({
+      ...REPORT,
+      violations: [
+        {
+          rule: "rubocop_metrics_method_length",
+          file: "app/models/user.rb",
+          line: 5,
+          message: "Method has too many lines. [40/10]",
+          severity: "error",
+          fingerprint: "ext-fp-1",
+        },
+        {
+          rule: "brakeman_redirect",
+          file: "app/controllers/users_controller.rb",
+          line: 3,
+          message: "Possible unprotected redirect",
+          severity: "error",
+          fingerprint: "ext-fp-2",
+        },
+        {
+          rule: "bundler_audit_cve_2018_16471",
+          file: "Gemfile.lock",
+          message: "Possible XSS vulnerability in Rack (rack 2.0.1)",
+          severity: "warning",
+          fingerprint: "ext-fp-3",
+        },
+        {
+          rule: "rubocop_unavailable",
+          file: ".rfe.yml",
+          message: "RuboCop is required but unavailable: rubocop is not runnable",
+          severity: "error",
+        },
+        {
+          rule: "brakeman_failed",
+          file: ".rfe.yml",
+          message: "Brakeman is required but failed: brakeman analysis timed out",
+          severity: "error",
+        },
+        {
+          rule: "bundler_audit_unavailable",
+          file: ".rfe.yml",
+          message: "bundler-audit is required but unavailable: bundler-audit is not runnable",
+          severity: "error",
+        },
+      ],
+    }, "1.2.3");
+
+    const run = sarif.runs[0]!;
+    const description = (id: string) => run.tool.driver.rules.find((rule) => rule.id === id)?.shortDescription.text;
+    expect(description("rubocop_metrics_method_length")).toBe("RuboCop finding: metrics method length");
+    expect(description("brakeman_redirect")).toBe("Brakeman security warning: redirect");
+    expect(description("bundler_audit_cve_2018_16471")).toBe("bundler-audit vulnerability: CVE-2018-16471");
+    expect(description("rubocop_unavailable")).toBe("RuboCop is required but unavailable");
+    expect(description("brakeman_failed")).toBe("Brakeman is required but analysis failed");
+    expect(description("bundler_audit_unavailable")).toBe("bundler-audit is required but unavailable");
+
+    expect(run.results.find((result) => result.ruleId === "rubocop_metrics_method_length")).toMatchObject({
+      level: "error",
+      partialFingerprints: { "rfe/violation/v1": "ext-fp-1" },
+      locations: [{
+        physicalLocation: {
+          artifactLocation: { uri: "app/models/user.rb" },
+          region: { startLine: 5 },
+        },
+      }],
+    });
+    expect(run.results.find((result) => result.ruleId === "bundler_audit_cve_2018_16471")).toMatchObject({
+      level: "warning",
+      partialFingerprints: { "rfe/violation/v1": "ext-fp-3" },
+    });
+    expect(run.results.find((result) => result.ruleId === "rubocop_unavailable")?.level).toBe("error");
   });
 });

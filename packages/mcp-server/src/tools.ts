@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ComplexityThresholds, QualityGateReport, QualityGateScopeOptions, RepoService, RubyCriticAnalysis } from "@rails-flow-explorer/core-services";
+import type { ComplexityThresholds, ExternalQualityReport, ExternalToolReport, QualityGateReport, QualityGateScopeOptions, RepoService, RubyCriticAnalysis } from "@rails-flow-explorer/core-services";
 import { isDirtyRevision, isRepositoryRelativePath, readRepositorySource } from "@rails-flow-explorer/core-services";
 import { ExplorerModeSchema, type GraphEvidence } from "@rails-flow-explorer/graph-core";
 // zod 4's own API publishes different input schemas and refusal texts to MCP clients (test/client-contract.test.ts).
@@ -768,6 +768,68 @@ function registerRubyCriticTool(server: McpServer, repoService: RepoService): vo
   });
 }
 
+const EXTERNAL_QUALITY_PROVIDERS: ReadonlyArray<{
+  key: "rubocop" | "brakeman" | "bundlerAudit";
+  tool: ExternalToolReport["tool"];
+  label: string;
+}> = [
+  { key: "rubocop", tool: "rubocop", label: "RuboCop" },
+  { key: "brakeman", tool: "brakeman", label: "Brakeman" },
+  { key: "bundlerAudit", tool: "bundler-audit", label: "bundler-audit" },
+];
+
+function externalQualityRevision(report: ExternalQualityReport): string {
+  return report.rubocop.analyzedRevision
+    || report.brakeman.analyzedRevision
+    || report.bundlerAudit.analyzedRevision;
+}
+
+function externalQualityEvidence(report: ExternalQualityReport): GraphEvidence[] {
+  return EXTERNAL_QUALITY_PROVIDERS
+    .map(({ key, label }) => ({ label, toolReport: report[key] }))
+    .filter(({ toolReport }) => toolReport.status === "ok")
+    .map(({ label, toolReport }) => ({
+      provider: toolReport.tool,
+      kind: "static_analysis" as const,
+      description: `${label} ${toolReport.version ?? "unknown version"} analyzed revision ${toolReport.analyzedRevision}: ${toolReport.summary.total} finding(s) (${toolReport.summary.errors} error(s), ${toolReport.summary.warnings} warning(s)).`,
+    }));
+}
+
+function externalQualityNotes(report: ExternalQualityReport): string[] {
+  return EXTERNAL_QUALITY_PROVIDERS
+    .map(({ key, label }) => ({ label, toolReport: report[key] }))
+    .filter(({ toolReport }) => toolReport.status !== "ok")
+    .map(({ label, toolReport }) =>
+      `${label} analysis ${toolReport.status}: ${toolReport.reason ?? "no reason reported"}`);
+}
+
+function registerExternalQualityTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_external_quality_report", {
+    description: "Run optional RuboCop, Brakeman, and bundler-audit providers independently of the quality gate and return normalized findings, statuses, versions, and diagnostics as versioned evidence.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      configPath: z.string().min(1).optional().describe("Path to an RFE config file relative to the repository root."),
+    },
+    annotations: RO,
+  }, async ({ repoId, configPath }) => {
+    try {
+      const report = await repoService.analyzeExternalQuality(repoId, configPath);
+      const revision = externalQualityRevision(report);
+      return envelopeResult(report, {
+        repository: repoId,
+        revision,
+        providers: EXTERNAL_QUALITY_PROVIDERS
+          .filter(({ key }) => report[key].status === "ok")
+          .map(({ tool }) => tool),
+        evidence: externalQualityEvidence(report),
+        unverifiedNotes: revisionNotes(revision, externalQualityNotes(report)),
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
 function registerRefreshTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_refresh_graph", {
     description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
@@ -803,6 +865,7 @@ export function registerRfeTools(server: McpServer, repoService: RepoService, ui
   registerSolidAuditTool(server, repoService);
   registerQualityGateTool(server, repoService);
   registerRubyCriticTool(server, repoService);
+  registerExternalQualityTool(server, repoService);
   registerDesignPatternsTool(server, repoService);
   registerTestQualityTool(server, repoService);
   registerRefreshTool(server, repoService);

@@ -20,6 +20,11 @@ Use the `rails-flow-explorer` MCP server (`rfe_*` tools) as read-only evidence b
 2. Fix new errors reported on changed files. Do not weaken `.rfe.yml` thresholds or add exclusions just to make the gate pass.
 3. Run the repository's tests, linter and type checker. Passing the quality gate is not proof of correctness.
 
+## Optional external providers
+
+- RuboCop, Brakeman and bundler-audit are opt-in and disabled by default. When enabled, call `rfe_external_quality_report` (or the quality gate) and treat each tool's `ok`, `unavailable`, `failed` or `disabled` status as part of the evidence.
+- A `disabled`, `unavailable` or `failed` provider did not verify the change: never report it as clean. Do not attempt `auto-correct` or dependency fixes automatically; report the findings and status honestly.
+
 ## Honest reporting limits
 
 - Analysis is static. Dynamic dispatch (`send`, `public_send`, metaprogramming, runtime-only callbacks) is not resolved; treat `unverifiedNotes` as open questions.

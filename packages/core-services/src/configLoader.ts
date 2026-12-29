@@ -1,6 +1,12 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import {
+  DEFAULT_BRAKEMAN_EXECUTABLE,
+  DEFAULT_BUNDLER_AUDIT_EXECUTABLE,
+  DEFAULT_EXTERNAL_TIMEOUT_MS,
+  DEFAULT_RUBOCOP_EXECUTABLE,
+} from "./externalQuality/constants.js";
+import {
   DEFAULT_RUBYCRITIC_EXECUTABLE,
   DEFAULT_RUBYCRITIC_TIMEOUT_MS,
 } from "./rubyCritic/constants.js";
@@ -19,6 +25,18 @@ export interface RfeQualityConfig {
   rubycriticRequired: boolean;
   rubycriticTimeoutMs: number;
   rubycriticPath: string;
+  rubocopEnabled: boolean;
+  rubocopRequired: boolean;
+  rubocopTimeoutMs: number;
+  rubocopPath: string;
+  brakemanEnabled: boolean;
+  brakemanRequired: boolean;
+  brakemanTimeoutMs: number;
+  brakemanPath: string;
+  bundlerAuditEnabled: boolean;
+  bundlerAuditRequired: boolean;
+  bundlerAuditTimeoutMs: number;
+  bundlerAuditPath: string;
 }
 
 export const DEFAULT_CONFIG: RfeQualityConfig = {
@@ -35,6 +53,18 @@ export const DEFAULT_CONFIG: RfeQualityConfig = {
   rubycriticRequired: false,
   rubycriticTimeoutMs: DEFAULT_RUBYCRITIC_TIMEOUT_MS,
   rubycriticPath: DEFAULT_RUBYCRITIC_EXECUTABLE,
+  rubocopEnabled: false,
+  rubocopRequired: false,
+  rubocopTimeoutMs: DEFAULT_EXTERNAL_TIMEOUT_MS,
+  rubocopPath: DEFAULT_RUBOCOP_EXECUTABLE,
+  brakemanEnabled: false,
+  brakemanRequired: false,
+  brakemanTimeoutMs: DEFAULT_EXTERNAL_TIMEOUT_MS,
+  brakemanPath: DEFAULT_BRAKEMAN_EXECUTABLE,
+  bundlerAuditEnabled: false,
+  bundlerAuditRequired: false,
+  bundlerAuditTimeoutMs: DEFAULT_EXTERNAL_TIMEOUT_MS,
+  bundlerAuditPath: DEFAULT_BUNDLER_AUDIT_EXECUTABLE,
 };
 
 function normalizePath(value: string): string {
@@ -151,6 +181,15 @@ function toConfig(parsed: Record<string, unknown>): RfeQualityConfig {
   const rubycriticRequired = readBoolean(quality, ["rubycritic_required", "rubyCriticRequired"], DEFAULT_CONFIG.rubycriticRequired);
   const rubycriticEnabled = rubycriticRequired
     || readBoolean(quality, ["rubycritic_enabled", "rubyCriticEnabled"], DEFAULT_CONFIG.rubycriticEnabled);
+  const rubocopRequired = readBoolean(quality, ["rubocop_required", "rubocopRequired", "ruboCopRequired"], DEFAULT_CONFIG.rubocopRequired);
+  const rubocopEnabled = rubocopRequired
+    || readBoolean(quality, ["rubocop_enabled", "rubocopEnabled", "ruboCopEnabled"], DEFAULT_CONFIG.rubocopEnabled);
+  const brakemanRequired = readBoolean(quality, ["brakeman_required", "brakemanRequired"], DEFAULT_CONFIG.brakemanRequired);
+  const brakemanEnabled = brakemanRequired
+    || readBoolean(quality, ["brakeman_enabled", "brakemanEnabled"], DEFAULT_CONFIG.brakemanEnabled);
+  const bundlerAuditRequired = readBoolean(quality, ["bundler_audit_required", "bundlerAuditRequired"], DEFAULT_CONFIG.bundlerAuditRequired);
+  const bundlerAuditEnabled = bundlerAuditRequired
+    || readBoolean(quality, ["bundler_audit_enabled", "bundlerAuditEnabled"], DEFAULT_CONFIG.bundlerAuditEnabled);
   return {
     maxMethodLines: num("max_method_lines", "maxMethodLines", DEFAULT_CONFIG.maxMethodLines),
     maxClassLines: num("max_class_lines", "maxClassLines", DEFAULT_CONFIG.maxClassLines),
@@ -165,6 +204,26 @@ function toConfig(parsed: Record<string, unknown>): RfeQualityConfig {
     rubycriticRequired,
     rubycriticTimeoutMs: num("rubycritic_timeout_ms", "rubyCriticTimeoutMs", DEFAULT_CONFIG.rubycriticTimeoutMs),
     rubycriticPath: readPath(quality, ["rubycritic_path", "rubyCriticPath"], DEFAULT_CONFIG.rubycriticPath),
+    rubocopEnabled,
+    rubocopRequired,
+    rubocopTimeoutMs: num("rubocop_timeout_ms", "rubocopTimeoutMs", DEFAULT_CONFIG.rubocopTimeoutMs),
+    rubocopPath: readPath(quality, ["rubocop_path", "rubocopPath", "ruboCopPath"], DEFAULT_CONFIG.rubocopPath),
+    brakemanEnabled,
+    brakemanRequired,
+    brakemanTimeoutMs: num("brakeman_timeout_ms", "brakemanTimeoutMs", DEFAULT_CONFIG.brakemanTimeoutMs),
+    brakemanPath: readPath(quality, ["brakeman_path", "brakemanPath"], DEFAULT_CONFIG.brakemanPath),
+    bundlerAuditEnabled,
+    bundlerAuditRequired,
+    bundlerAuditTimeoutMs: num(
+      "bundler_audit_timeout_ms",
+      "bundlerAuditTimeoutMs",
+      DEFAULT_CONFIG.bundlerAuditTimeoutMs,
+    ),
+    bundlerAuditPath: readPath(
+      quality,
+      ["bundler_audit_path", "bundlerAuditPath"],
+      DEFAULT_CONFIG.bundlerAuditPath,
+    ),
   };
 }
 

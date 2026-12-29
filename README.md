@@ -90,6 +90,7 @@ Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `r
 | `rfe_quality_gate` | yes | Aggregated quality gate with `.rfe.yml` thresholds, excluded paths, error/warning counts and pass/fail. Optional `changedOnly`/`base`/`changedFiles` scope findings to changed files and `baselinePath` suppresses known baseline findings |
 | `rfe_test_quality` | yes | Test-to-code coverage, assertion density, mock counts and heuristic test smells, optionally narrowed by `focus` |
 | `rfe_rubycritic_report` | yes | Optional RubyCritic (Reek/Flay/Flog) JSON report normalized to RFE paths, ratings, smells, fingerprints and diagnostics; independently callable even when the quality gate keeps RubyCritic disabled |
+| `rfe_external_quality_report` | yes | Optional RuboCop, Brakeman and bundler-audit reports with per-tool status, version, normalized findings, summary and sanitized diagnostics; independently callable even when the providers stay disabled in the gate |
 | `rfe_refresh_graph` | **no** | Re-reads Git state and invalidates cached graphs. It writes only the RFE cache, never repository files |
 
 Tools that take a symbol, file, or edge id default `query` to a term derived from it when omitted. `symbolId` is accepted as an alias for `symbol`, and `focus`/`focusNodeId` are interchangeable on the feature-graph and impact tools.
@@ -126,6 +127,41 @@ quality:
 ```
 
 Environment overrides: `RFE_RUBYCRITIC_ENABLED`, `RFE_RUBYCRITIC_REQUIRED`, `RFE_RUBYCRITIC_TIMEOUT_MS`, and `RFE_RUBYCRITIC_PATH`. `rubycritic_required: true` implies enabled and emits an explicit error-level `rubycritic_unavailable` or `rubycritic_failed` violation when RubyCritic cannot run. RubyCritic runs through `child_process.spawn` with an argument array from an external scratch directory, passes `--no-browser`, uses a sanitized environment, writes reports outside the repository, and cleans its scratch directory. Its Reek/Flay/Flog findings use `rubycritic_<analyzer>_<snake_type>` rules, stable fingerprints, excluded paths, changed-file scope and baseline suppression; Prism cyclomatic complexity remains separate from RubyCritic Flog complexity. The offline workbench adds an independent `rubycritic` view, and `rfe_rubycritic_report` can run independently of gate opt-in.
+
+### Optional RuboCop, Brakeman and bundler-audit providers
+
+RuboCop, Brakeman and bundler-audit are optional and disabled by default, so existing analysis and the quality gate keep working with no Ruby gems installed. RFE never installs gems or modifies the analyzed repository. Install the tools yourself on a Ruby runtime with:
+
+```bash
+gem install --user-install --no-document rubocop brakeman bundler-audit
+bundler-audit --update
+```
+
+The compatibility suite was tested against RuboCop 1.93.0, Brakeman 8.1.1 and bundler-audit 0.9.3. `bundler-audit` also needs a local advisory database; run `bundler-audit --update` periodically or refresh it in CI. Enable any subset in `.rfe.yml`:
+
+```yaml
+quality:
+  rubocop_enabled: true
+  rubocop_required: false
+  rubocop_timeout_ms: 120000
+  rubocop_path: rubocop
+  brakeman_enabled: true
+  brakeman_required: false
+  brakeman_timeout_ms: 120000
+  brakeman_path: brakeman
+  bundler_audit_enabled: true
+  bundler_audit_required: false
+  bundler_audit_timeout_ms: 120000
+  bundler_audit_path: bundler-audit
+```
+
+Environment overrides: `RFE_RUBOCOP_ENABLED`, `RFE_RUBOCOP_REQUIRED`, `RFE_RUBOCOP_TIMEOUT_MS`, `RFE_RUBOCOP_PATH`, `RFE_BRAKEMAN_ENABLED`, `RFE_BRAKEMAN_REQUIRED`, `RFE_BRAKEMAN_TIMEOUT_MS`, `RFE_BRAKEMAN_PATH`, `RFE_BUNDLER_AUDIT_ENABLED`, `RFE_BUNDLER_AUDIT_REQUIRED`, `RFE_BUNDLER_AUDIT_TIMEOUT_MS` and `RFE_BUNDLER_AUDIT_PATH`. As with RubyCritic, `*_required: true` implies enabled and adds an explicit error-level violation (`rubocop_unavailable`/`rubocop_failed`, `brakeman_unavailable`/`brakeman_failed`, `bundler_audit_unavailable`/`bundler_audit_failed`) when a required tool cannot run; optional tools report their `unavailable` or `failed` status without failing the gate.
+
+Each provider is reported independently as `ok`, `unavailable`, `failed` or `disabled` with its version, normalized findings, summary counts and sanitized diagnostics. Findings use repo-relative paths with excluded-path filtering, stable line-independent fingerprints and the rules `rubocop_<cop>`, `brakeman_<check>` and `bundler_audit_<advisory>` (with `bundler_audit_insecure_source` for insecure gem sources). They flow through the existing quality gate, baseline suppression, changed-file scope, unified quality overview (`externalQuality`) and SARIF export; `rfe_external_quality_report` returns all three reports independently of gate opt-in.
+
+Tools run through `child_process.spawn` with argument arrays, sanitized environments, bounded timeouts and external scratch directories that are removed after each run. The provider is read-only: it never writes to the analyzed repository, never runs `auto-correct` (`rubocop -A`), and never updates the advisory database automatically (no implicit `bundler-audit --update`). Limitations: RuboCop checks Ruby source/style only, Brakeman is static Rails security analysis with its usual false positives/negatives, and bundler-audit only matches locked gems against the local advisory database. Compatibility tests in `packages/core-services/test/external-quality-compat.test.ts` exercise the real installed tools and skip honestly when a tool (or advisory database) is unavailable.
+
+In CI, `.github/workflows/ci.yml` installs the optional gems, refreshes the advisory database and runs the test suite. The composite action accepts a comma-separated `external-tools` input (for example `external-tools: rubocop,brakeman,bundler-audit`) to install those tools on the runner before the gate runs; leave it empty to install none.
 
 ## Quality gate in CI
 

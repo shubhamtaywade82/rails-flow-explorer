@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-017",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Rails developers, CI pipelines and AI coding agents using RFE MCP/quality gate/workbench to review Ruby and Rails quality.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T13:48:11.718Z"
+    },
+    {
+      "questionId": "done",
+      "value": "RuboCop, Brakeman and bundler-audit run as optional bounded providers with normalized findings flowing into RFE quality gate, baselines, SARIF, overview and rfe_external_quality_report, zero writes into analyzed repos, and all tests/lint/typecheck/build pass.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T13:48:11.718Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T13:48:11.718Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "internal",
+      "source": "user",
+      "answeredAt": "2026-12-29T13:50:47.277Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T13:50:52.132Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T13:50:56.133Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T13:50:59.748Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T13:51:03.204Z"
+    }
+  ]
+}
