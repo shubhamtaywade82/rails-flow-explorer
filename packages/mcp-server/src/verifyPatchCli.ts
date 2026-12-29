@@ -1,8 +1,9 @@
 import { writeFile } from "node:fs/promises";
 import {
-  CacheStore,
-  RepoService,
   buildQualityGateBaseline,
+  CacheStore,
+  loadConfig,
+  RepoService,
   serializeQualityGateBaseline,
   type QualityGateReport,
 } from "@rails-flow-explorer/core-services";
@@ -48,10 +49,7 @@ export async function runVerifyPatchCli(
       ...(Object.keys(scope).length > 0 ? { scope } : {}),
     });
 
-    const config = (await (async () => {
-      const { loadConfig } = await import("@rails-flow-explorer/core-services");
-      return loadConfig(options.repoPath, options.configPath);
-    })()) as { testsEnabled?: boolean; coverageEnabled?: boolean; zeitwerkEnabled?: boolean; migrationsEnabled?: boolean };
+    const config = await loadConfig(options.repoPath, options.configPath);
     const railsEnabled = Boolean(config.testsEnabled || config.coverageEnabled || config.zeitwerkEnabled || config.migrationsEnabled);
     const railsChecks = railsEnabled ? await repoService.analyzeRailsChecks(repo.id, options.configPath) : undefined;
 
