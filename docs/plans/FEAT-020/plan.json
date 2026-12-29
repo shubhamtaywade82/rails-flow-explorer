@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-020",
+  "title": "Closed agent loop and patch verification harness",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Patch verification CLI and JSON verdict",
+      "description": "Add rfe-mcp --verify-patch that runs the changed-files quality gate with baseline/ratchet and optional Rails checks, emits a JSON verdict, and returns the correct exit code.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002", "ACC-003", "ACC-004"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/mcp-server/src/verifyPatchCli.ts",
+        "packages/mcp-server/src/cli.ts",
+        "packages/mcp-server/test/verify-patch-cli.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "exec", "vitest", "run", "test/verify-patch-cli.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Agent loop wiring and documentation",
+      "description": "Document the closed loop (verify-patch, stop hook, agent rules, skill) and add an opencode hook example; update README and MCP README.",
+      "acceptanceCriteria": ["ACC-005", "ACC-006"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "README.md",
+        "packages/mcp-server/README.md",
+        "docs/agents/rfe-rails-quality-rules.md",
+        "docs/agents/hooks/claude-stop-quality-gate.sh",
+        "packages/mcp-server/src/agentRules.ts",
+        "packages/mcp-server/test/patch-verification-docs.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "exec", "vitest", "run", "test/patch-verification-docs.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Action verify-patch input and final verification",
+      "description": "Add the verify-patch input to action.yml, forward it to the verifier, and run the full verification suite.",
+      "acceptanceCriteria": ["ACC-005", "ACC-006"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "action.yml",
+        "packages/mcp-server/test/ci-enforcement-docs.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "exec", "vitest", "run", "test/ci-enforcement-docs.test.ts"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    {"from": "TASK-001", "to": "TASK-002", "reason": "Docs describe the verifier"},
+    {"from": "TASK-002", "to": "TASK-003", "reason": "CI input covers the verifier"}
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003"]]
+}

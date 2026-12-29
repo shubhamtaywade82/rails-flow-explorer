@@ -7,6 +7,7 @@ import { AGENT_RULES_MARKDOWN } from "./agentRules.js";
 import { errorText, formatChecks, probeRailsAiContext, runDoctor } from "./doctor.js";
 import { parseQualityGateOptions, runQualityGateCli } from "./qualityGateCli.js";
 import { parseQualityWorkbenchOptions, runQualityWorkbenchCli } from "./qualityWorkbenchCli.js";
+import { parseVerifyPatchOptions, runVerifyPatchCli } from "./verifyPatchCli.js";
 import { createRfeMcpServer } from "./server.js";
 import { parseStopHookOptions, runStopHook } from "./stopHook.js";
 
@@ -30,6 +31,11 @@ async function main(): Promise<void> {
   }
   if (args.includes("--check")) {
     process.exitCode = await runCheck(config);
+    return;
+  }
+  if (args.includes("--verify-patch")) {
+    const options = parseVerifyPatchOptions(args, config, process.cwd());
+    process.exitCode = await runVerifyPatchCli(options);
     return;
   }
   if (args.includes("--stop-hook")) {

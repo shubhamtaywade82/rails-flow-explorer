@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-020",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "AI coding agents and CI pipelines that need a single pass/fail verdict before declaring a change complete.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T16:48:47.410Z"
+    },
+    {
+      "questionId": "done",
+      "value": "rfe-mcp --verify-patch emits a JSON verdict combining the changed-files ratcheted quality gate and enabled Rails checks, exits non-zero on failure unless --allow-failures, docs describe the closed loop, and tests/lint/typecheck/build pass.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T16:48:47.410Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T16:48:47.410Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "internal",
+      "source": "user",
+      "answeredAt": "2026-12-29T16:59:49.007Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T16:59:52.146Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T16:59:54.590Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T17:00:05.338Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T17:00:05.338Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "test",
+      "source": "user",
+      "answeredAt": "2026-12-29T17:00:05.338Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T17:00:49.417Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T17:00:49.417Z"
+    }
+  ]
+}
