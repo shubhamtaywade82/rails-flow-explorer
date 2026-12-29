@@ -593,6 +593,22 @@ rfe_quality_gate baselinePath [zero, negative, one, fraction, 251, 2^53, 1e300] 
 rfe_quality_gate baselinePath [true] "Expected string, received boolean at baselinePath"
 rfe_quality_gate baselinePath [empty list, text list, S list, number list, mixed list] "Expected string, received array at baselinePath"
 rfe_quality_gate baselinePath [object] "Expected string, received object at baselinePath"
+rfe_rubycritic_report * [required only, an unknown argument] accepted
+rfe_rubycritic_report * [nothing] "Required at repoId"
+rfe_rubycritic_report repoId [null] "Expected string, received null at repoId"
+rfe_rubycritic_report repoId [empty text] "String must contain at least 1 character(s) at repoId"
+rfe_rubycritic_report repoId [text, number text] accepted
+rfe_rubycritic_report repoId [zero, negative, one, fraction, 251, 2^53, 1e300] "Expected string, received number at repoId"
+rfe_rubycritic_report repoId [true] "Expected string, received boolean at repoId"
+rfe_rubycritic_report repoId [empty list, text list, S list, number list, mixed list] "Expected string, received array at repoId"
+rfe_rubycritic_report repoId [object] "Expected string, received object at repoId"
+rfe_rubycritic_report configPath [null] "Expected string, received null at configPath"
+rfe_rubycritic_report configPath [empty text] "String must contain at least 1 character(s) at configPath"
+rfe_rubycritic_report configPath [text, number text] accepted
+rfe_rubycritic_report configPath [zero, negative, one, fraction, 251, 2^53, 1e300] "Expected string, received number at configPath"
+rfe_rubycritic_report configPath [true] "Expected string, received boolean at configPath"
+rfe_rubycritic_report configPath [empty list, text list, S list, number list, mixed list] "Expected string, received array at configPath"
+rfe_rubycritic_report configPath [object] "Expected string, received object at configPath"
 rfe_design_patterns * [required only, an unknown argument] accepted
 rfe_design_patterns * [nothing] "Required at repoId"
 rfe_design_patterns repoId [null] "Expected string, received null at repoId"

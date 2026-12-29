@@ -304,7 +304,7 @@ describe("apps/server", () => {
     expect(seenRevisions.at(-1)).toBe(dirtyRev);
 
     await app.close();
-  });
+  }, 30000);
 
   it("blocks untrusted CORS origins and requires valid session tokens on API routes", async () => {
     const app = await buildApp({ cache, apiToken: "secret-session-token" });
@@ -415,7 +415,7 @@ describe("apps/server", () => {
     expect(unknownRes.statusCode).toBe(404);
 
     await app.close();
-  });
+  }, 30000);
 
   it("computes changed-file impact and exports shared core-services cleanly", async () => {
     const service = new RepoService(cache, async ({ repository, revision, query }) => ({

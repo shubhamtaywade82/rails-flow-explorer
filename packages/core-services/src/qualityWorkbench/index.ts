@@ -20,8 +20,9 @@ import { renderPatternsView } from "./viewPatterns.js";
 import { renderSarifView } from "./viewSarif.js";
 import { renderSolidView } from "./viewSolid.js";
 import { renderTestsView } from "./viewTests.js";
+import { renderRubyCriticView } from "./viewRubyCritic.js";
 
-export const WORKBENCH_VIEW_IDS = ["gate", "complexity", "solid", "dead_code", "coupling", "patterns", "tests", "cycles", "sarif"] as const;
+export const WORKBENCH_VIEW_IDS = ["gate", "complexity", "solid", "dead_code", "coupling", "patterns", "tests", "cycles", "sarif", "rubycritic"] as const;
 
 export type { QualityWorkbenchMetadata } from "./types.js";
 
@@ -55,6 +56,7 @@ function renderViews(report: QualityOverviewReport, meta: ResolvedWorkbenchMeta,
     { id: "tests", html: renderTestsView(report) },
     { id: "cycles", html: renderCyclesView(report) },
     { id: "sarif", html: renderSarifView(sarif, meta.toolVersion, meta.repository) },
+    { id: "rubycritic", html: renderRubyCriticView(report) },
   ];
   return all.filter((view) => selected.has(view.id));
 }

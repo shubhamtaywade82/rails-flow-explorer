@@ -117,6 +117,7 @@ describe("renderGateSummary", () => {
       cycles: 0,
       solidViolations: 0,
       couplingViolations: 0,
+      rubyCriticViolations: 0,
     },
   };
 

@@ -43,7 +43,7 @@ function sampleReport(): QualityGateReport {
     errors: 1,
     warnings: 1,
     violations,
-    summary: { total: 2, complexityViolations: 1, deadCodeItems: 1, cycles: 0, solidViolations: 0, couplingViolations: 0 },
+    summary: { total: 2, complexityViolations: 1, deadCodeItems: 1, cycles: 0, solidViolations: 0, couplingViolations: 0, rubyCriticViolations: 0 },
   };
 }
 

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-016",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Rails developers, CI pipelines and AI coding agents using RFE's MCP/quality workbench to review Ruby code quality.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T02:42:03.094Z"
+    },
+    {
+      "questionId": "done",
+      "value": "RubyCritic is optional, independently callable, normalized into evidence-backed findings, participates in quality gate/SARIF/baseline and workbench/MCP, writes nothing into analyzed repos, and all tests/lint/typecheck/build pass.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T02:42:03.094Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "internal",
+      "source": "user",
+      "answeredAt": "2026-12-29T03:01:45.371Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T03:01:49.568Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T03:01:55.222Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "user",
+      "answeredAt": "2026-12-29T03:01:59.567Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T03:02:07.797Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T03:02:13.284Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T03:02:28.026Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T03:02:28.026Z"
+    }
+  ]
+}

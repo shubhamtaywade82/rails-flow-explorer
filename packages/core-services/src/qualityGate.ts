@@ -7,6 +7,7 @@ import { analyzeSolid, type SolidReport } from "./solidAnalyzer.js";
 import { detectPatterns, type PatternReport } from "./patternDetector.js";
 import { computeCoupling, type CouplingReport } from "./couplingAnalyzer.js";
 import { buildGateFields, violationFingerprint } from "./qualityGateReport.js";
+import { resolveRubyCriticSettings, runRubyCritic, type RubyCriticAnalysis } from "./rubyCritic/index.js";
 
 export interface QualityViolation {
   rule: string;
@@ -39,6 +40,7 @@ export interface QualityGateSummary {
   cycles: number;
   solidViolations: number;
   couplingViolations: number;
+  rubyCriticViolations: number;
 }
 
 export interface QualityGateReport {
@@ -61,6 +63,7 @@ export interface QualityGateInputs {
   solid: SolidReport;
   coupling: CouplingReport;
   patterns: PatternReport;
+  rubyCritic?: RubyCriticAnalysis;
 }
 
 function nodeLine(node: GraphNode): number | undefined {
@@ -193,6 +196,32 @@ function collectForbiddenPatterns(report: PatternReport, config: RfeQualityConfi
   return violations;
 }
 
+function collectRubyCritic(analysis: RubyCriticAnalysis | undefined, config: RfeQualityConfig): QualityViolation[] {
+  if (!analysis || analysis.status === "disabled") return [];
+  if (analysis.status === "ok") {
+    return analysis.smells
+      .filter((smell) => !isExcludedFile(smell.file, config))
+      .map((smell) => ({
+        rule: smell.rule,
+        node: smell.context,
+        file: smell.file,
+        ...(smell.line !== undefined ? { line: smell.line } : {}),
+        message: `${smell.context}: ${smell.message}`,
+        severity: "warning" as const,
+        fingerprint: smell.fingerprint,
+        ...(smell.relatedFiles.length > 0 ? { relatedFiles: smell.relatedFiles } : {}),
+      }));
+  }
+  if (!config.rubycriticRequired) return [];
+  const rule = analysis.status === "unavailable" ? "rubycritic_unavailable" : "rubycritic_failed";
+  return [{
+    rule,
+    file: ".rfe.yml",
+    message: `RubyCritic is required but ${analysis.status}: ${analysis.reason}`,
+    severity: "error",
+  }];
+}
+
 /** Build a quality gate report from analyzer results that were already computed. */
 export function buildQualityGateReport(
   graph: FeatureGraph,
@@ -205,8 +234,12 @@ export function buildQualityGateReport(
   const solid = collectSolid(inputs.solid, config);
   const coupling = collectCoupling(inputs.coupling, config);
   const forbidden = collectForbiddenPatterns(inputs.patterns, config);
-  const violations = [...complexity, ...deadCode, ...cycles, ...solid, ...coupling, ...forbidden]
-    .map((violation) => ({ ...violation, fingerprint: violationFingerprint(violation) }));
+  const rubyCritic = collectRubyCritic(inputs.rubyCritic, config);
+  const violations = [...complexity, ...deadCode, ...cycles, ...solid, ...coupling, ...forbidden, ...rubyCritic]
+    .map((violation) => ({
+      ...violation,
+      fingerprint: violation.fingerprint ?? violationFingerprint(violation),
+    }));
   return { status: "ok", ...buildGateFields(violations, config.failOnError) };
 }
 
@@ -223,6 +256,17 @@ export async function runQualityGate(
     maxParameters: config.maxParameters,
     maxNesting: config.maxNesting,
   });
+  const settings = resolveRubyCriticSettings(config);
+  const rubyCritic = settings.enabled
+    ? await runRubyCritic({
+        repoRoot: repoPath,
+        stateRoot: settings.stateRoot,
+        analyzedRevision: graph.revision,
+        executable: settings.executable,
+        timeoutMs: settings.timeoutMs,
+        excludedPaths: settings.excludedPaths,
+      })
+    : undefined;
   const inputs: QualityGateInputs = {
     complexity,
     deadCode: detectDeadCode(graph),
@@ -230,6 +274,7 @@ export async function runQualityGate(
     solid: analyzeSolid(graph),
     coupling: computeCoupling(graph),
     patterns: detectPatterns(graph),
+    ...(rubyCritic ? { rubyCritic } : {}),
   };
   return buildQualityGateReport(graph, inputs, config);
 }

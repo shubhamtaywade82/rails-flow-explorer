@@ -2,7 +2,7 @@ import type { GraphNode } from "@rails-flow-explorer/graph-core";
 import type { Tone } from "./format.js";
 
 export type GateCategoryId = "complexity" | "solid" | "dead_code" | "cycles" | "coupling" | "patterns";
-export type AnalyzerId = GateCategoryId | "tests" | "gate";
+export type AnalyzerId = GateCategoryId | "tests" | "gate" | "rubycritic";
 
 export interface AnalyzerMeta {
   id: AnalyzerId;
@@ -51,6 +51,7 @@ export const ANALYZERS: readonly AnalyzerMeta[] = [
   { id: "tests", label: "Test quality", tool: "rfe_test_quality", tone: "lime", description: "Coverage links & test smells" },
   { id: "cycles", label: "Cycles", tool: "rfe_dependency_cycles", tone: "error", description: "Strongly connected components" },
   { id: "gate", label: "Quality gate", tool: "rfe_quality_gate", tone: "ruby", description: "Aggregated pass/fail gate" },
+  { id: "rubycritic", label: "RubyCritic", tool: "rfe_rubycritic_report", tone: "ruby", description: "Reek, Flay and Flog quality" },
 ];
 
 export const GATE_CATEGORIES: readonly AnalyzerMeta[] = ANALYZERS.filter(

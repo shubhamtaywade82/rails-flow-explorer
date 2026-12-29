@@ -5,7 +5,7 @@ import type { QualityOverviewReport } from "../../api/client.js";
 
 export type QualityTabId =
   | "overview" | "findings" | "complexity" | "dead_code" | "cycles"
-  | "solid" | "patterns" | "coupling" | "tests";
+  | "solid" | "patterns" | "coupling" | "tests" | "rubycritic";
 
 export interface SourceTarget {
   file: string;

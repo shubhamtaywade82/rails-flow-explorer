@@ -25,6 +25,7 @@ function tabItems(report: QualityOverviewReport, sarif: SarifLog): TabItem[] {
     { id: "tests", label: "Tests", count: report.testQuality.summary.smellCount, tone: "lime" },
     { id: "cycles", label: "Cycles", count: report.cycles.cycleCount, tone: "error" },
     { id: "sarif", label: "SARIF", count: results, tone: "info" },
+    { id: "rubycritic", label: "RubyCritic", count: report.rubyCritic.status === "ok" ? report.rubyCritic.smells.length : 0, tone: "ruby" },
   ];
 }
 
@@ -69,6 +70,7 @@ function analyzerCount(report: QualityOverviewReport, id: AnalyzerId): number {
   if (id === "patterns") return report.patterns.matches.length;
   if (id === "tests") return report.testQuality.summary.smellCount;
   if (id === "cycles") return report.cycles.cycleCount;
+  if (id === "rubycritic") return report.rubyCritic.status === "ok" ? report.rubyCritic.smells.length : 0;
   return report.gate.totalViolations;
 }
 

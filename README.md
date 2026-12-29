@@ -89,6 +89,7 @@ Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `r
 | `rfe_design_patterns` | yes | Recognized Ruby/Rails patterns with confidence, multi-signal evidence, pattern filter and `includeUndocumented` |
 | `rfe_quality_gate` | yes | Aggregated quality gate with `.rfe.yml` thresholds, excluded paths, error/warning counts and pass/fail. Optional `changedOnly`/`base`/`changedFiles` scope findings to changed files and `baselinePath` suppresses known baseline findings |
 | `rfe_test_quality` | yes | Test-to-code coverage, assertion density, mock counts and heuristic test smells, optionally narrowed by `focus` |
+| `rfe_rubycritic_report` | yes | Optional RubyCritic (Reek/Flay/Flog) JSON report normalized to RFE paths, ratings, smells, fingerprints and diagnostics; independently callable even when the quality gate keeps RubyCritic disabled |
 | `rfe_refresh_graph` | **no** | Re-reads Git state and invalidates cached graphs. It writes only the RFE cache, never repository files |
 
 Tools that take a symbol, file, or edge id default `query` to a term derived from it when omitted. `symbolId` is accepted as an alias for `symbol`, and `focus`/`focusNodeId` are interchangeable on the feature-graph and impact tools.
@@ -111,6 +112,20 @@ quality:
 ```
 
 `excluded_paths` accepts directory prefixes (for example `vendor/` or `app/generated/`) and `*`/`**` globs, and filters every quality-gate check. Findings carry repository-relative file paths and line numbers when the graph or Prism scan provides them.
+
+### Optional RubyCritic provider
+
+RubyCritic is optional and disabled by default. Install RubyCritic 5.0.0 on a Ruby 3.2+ runtime; RFE never installs gems or modifies the analyzed repository. Enable it in `.rfe.yml`:
+
+```yaml
+quality:
+  rubycritic_enabled: true
+  rubycritic_required: false
+  rubycritic_timeout_ms: 120000
+  rubycritic_path: rubycritic
+```
+
+Environment overrides: `RFE_RUBYCRITIC_ENABLED`, `RFE_RUBYCRITIC_REQUIRED`, `RFE_RUBYCRITIC_TIMEOUT_MS`, and `RFE_RUBYCRITIC_PATH`. `rubycritic_required: true` implies enabled and emits an explicit error-level `rubycritic_unavailable` or `rubycritic_failed` violation when RubyCritic cannot run. RubyCritic runs through `child_process.spawn` with an argument array from an external scratch directory, passes `--no-browser`, uses a sanitized environment, writes reports outside the repository, and cleans its scratch directory. Its Reek/Flay/Flog findings use `rubycritic_<analyzer>_<snake_type>` rules, stable fingerprints, excluded paths, changed-file scope and baseline suppression; Prism cyclomatic complexity remains separate from RubyCritic Flog complexity. The offline workbench adds an independent `rubycritic` view, and `rfe_rubycritic_report` can run independently of gate opt-in.
 
 ## Quality gate in CI
 

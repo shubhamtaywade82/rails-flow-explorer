@@ -8,6 +8,7 @@ import { detectPatterns, type PatternReport } from "./patternDetector.js";
 import { computeCoupling, type CouplingReport } from "./couplingAnalyzer.js";
 import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyzer.js";
 import { buildQualityGateReport, type QualityGateReport } from "./qualityGate.js";
+import { resolveRubyCriticSettings, runRubyCritic, type RubyCriticAnalysis } from "./rubyCritic/index.js";
 
 export interface QualityOverviewOptions {
   configPath?: string;
@@ -30,6 +31,17 @@ export interface QualityOverviewReport {
   patterns: PatternReport;
   coupling: CouplingReport;
   testQuality: TestQualityReport;
+  rubyCritic: RubyCriticAnalysis;
+}
+
+function disabledRubyCritic(analyzedRevision: string): RubyCriticAnalysis {
+  return {
+    status: "disabled",
+    reason: "RubyCritic is not enabled; set quality.rubycritic_enabled or RFE_RUBYCRITIC_ENABLED to run it.",
+    analyzedRevision,
+    generatedAt: new Date().toISOString(),
+    diagnostics: [],
+  };
 }
 
 /**
@@ -59,9 +71,21 @@ export async function analyzeQualityOverview(
   progress("pattern detection complete");
   const testQuality = await analyzeTestQuality(repoPath, graph);
   progress("test-quality analysis complete");
+  const settings = resolveRubyCriticSettings(config);
+  const rubyCritic: RubyCriticAnalysis = settings.enabled
+    ? await runRubyCritic({
+        repoRoot: repoPath,
+        stateRoot: settings.stateRoot,
+        analyzedRevision: graph.revision,
+        executable: settings.executable,
+        timeoutMs: settings.timeoutMs,
+        excludedPaths: settings.excludedPaths,
+      })
+    : disabledRubyCritic(graph.revision);
+  progress("RubyCritic analysis complete");
   const gate = buildQualityGateReport(
     graph,
-    { complexity, deadCode, cycles, solid, coupling, patterns: defaultPatterns },
+    { complexity, deadCode, cycles, solid, coupling, patterns: defaultPatterns, rubyCritic },
     config,
   );
   return {
@@ -77,5 +101,6 @@ export async function analyzeQualityOverview(
     patterns,
     coupling,
     testQuality,
+    rubyCritic,
   };
 }
