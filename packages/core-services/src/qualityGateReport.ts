@@ -26,7 +26,17 @@ export function violationFingerprint(violation: QualityViolation): string {
   return createHash("sha256").update(parts.join("\0")).digest("hex").slice(0, 16);
 }
 
-type RuleFamily = "complexity" | "dead_code" | "cycles" | "solid" | "coupling" | "rubycritic" | "other";
+type RuleFamily =
+  | "complexity"
+  | "dead_code"
+  | "cycles"
+  | "solid"
+  | "coupling"
+  | "rubycritic"
+  | "rubocop"
+  | "brakeman"
+  | "bundler_audit"
+  | "other";
 
 const COMPLEXITY_RULES = new Set(["method_lines", "class_lines", "cyclomatic", "parameters", "nesting"]);
 
@@ -37,6 +47,9 @@ function ruleFamily(rule: string): RuleFamily {
   if (rule === "srp_violation") return "solid";
   if (rule === "high_coupling") return "coupling";
   if (rule.startsWith("rubycritic_")) return "rubycritic";
+  if (rule.startsWith("rubocop_")) return "rubocop";
+  if (rule.startsWith("brakeman_")) return "brakeman";
+  if (rule.startsWith("bundler_audit_")) return "bundler_audit";
   return "other";
 }
 
@@ -49,6 +62,9 @@ export function summarizeViolations(violations: readonly QualityViolation[]): Qu
     solidViolations: 0,
     couplingViolations: 0,
     rubyCriticViolations: 0,
+    rubocopViolations: 0,
+    brakemanViolations: 0,
+    bundlerAuditViolations: 0,
   };
   for (const violation of violations) {
     const family = ruleFamily(violation.rule);
@@ -58,6 +74,9 @@ export function summarizeViolations(violations: readonly QualityViolation[]): Qu
     else if (family === "solid") summary.solidViolations += 1;
     else if (family === "coupling") summary.couplingViolations += 1;
     else if (family === "rubycritic") summary.rubyCriticViolations += 1;
+    else if (family === "rubocop") summary.rubocopViolations += 1;
+    else if (family === "brakeman") summary.brakemanViolations += 1;
+    else if (family === "bundler_audit") summary.bundlerAuditViolations += 1;
   }
   return summary;
 }

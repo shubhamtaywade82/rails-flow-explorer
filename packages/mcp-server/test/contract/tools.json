@@ -716,6 +716,35 @@
     }
   },
   {
+    "name": "rfe_external_quality_report",
+    "description": "Run optional RuboCop, Brakeman, and bundler-audit providers independently of the quality gate and return normalized findings, statuses, versions, and diagnostics as versioned evidence.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "repoId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "configPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to an RFE config file relative to the repository root."
+        }
+      },
+      "required": [
+        "repoId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
     "name": "rfe_design_patterns",
     "description": "Detect design patterns (service object, form object, query object, value object, repository, PORO, strategy, observer, decorator, factory) with confidence and multi-signal evidence. Single-signal naming matches are hidden unless includeUndocumented is true.",
     "inputSchema": {

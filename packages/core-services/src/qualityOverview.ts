@@ -9,6 +9,11 @@ import { computeCoupling, type CouplingReport } from "./couplingAnalyzer.js";
 import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyzer.js";
 import { buildQualityGateReport, type QualityGateReport } from "./qualityGate.js";
 import { resolveRubyCriticSettings, runRubyCritic, type RubyCriticAnalysis } from "./rubyCritic/index.js";
+import {
+  resolveExternalQualitySettings,
+  runExternalQuality,
+  type ExternalQualityReport,
+} from "./externalQuality/index.js";
 
 export interface QualityOverviewOptions {
   configPath?: string;
@@ -32,6 +37,7 @@ export interface QualityOverviewReport {
   coupling: CouplingReport;
   testQuality: TestQualityReport;
   rubyCritic: RubyCriticAnalysis;
+  externalQuality: ExternalQualityReport;
 }
 
 function disabledRubyCritic(analyzedRevision: string): RubyCriticAnalysis {
@@ -83,9 +89,16 @@ export async function analyzeQualityOverview(
       })
     : disabledRubyCritic(graph.revision);
   progress("RubyCritic analysis complete");
+  const externalSettings = resolveExternalQualitySettings(config);
+  const externalQuality = await runExternalQuality({
+    repoRoot: repoPath,
+    analyzedRevision: graph.revision,
+    settings: externalSettings,
+  });
+  progress("external quality analysis complete");
   const gate = buildQualityGateReport(
     graph,
-    { complexity, deadCode, cycles, solid, coupling, patterns: defaultPatterns, rubyCritic },
+    { complexity, deadCode, cycles, solid, coupling, patterns: defaultPatterns, rubyCritic, externalQuality },
     config,
   );
   return {
@@ -102,5 +115,6 @@ export async function analyzeQualityOverview(
     coupling,
     testQuality,
     rubyCritic,
+    externalQuality,
   };
 }

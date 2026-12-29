@@ -86,3 +86,82 @@ export function parseRubyCriticPath(raw: string | undefined): string | undefined
 export function defaultRubyCriticStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
   return path.join(path.dirname(defaultDbPath(env, home)), "rubycritic");
 }
+
+const MIN_EXTERNAL_TIMEOUT_MS = 1_000;
+const MAX_EXTERNAL_TIMEOUT_MS = 600_000;
+
+function parseExternalTimeoutMs(raw: string | undefined, name: string): number | undefined {
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < MIN_EXTERNAL_TIMEOUT_MS || value > MAX_EXTERNAL_TIMEOUT_MS) {
+    throw new Error(
+      `${name} must be an integer from ${MIN_EXTERNAL_TIMEOUT_MS} to ${MAX_EXTERNAL_TIMEOUT_MS}, got "${raw}"`,
+    );
+  }
+  return value;
+}
+
+function parseExternalPath(raw: string | undefined): string | undefined {
+  const value = raw?.trim();
+  return value ? value : undefined;
+}
+
+export function parseRuboCopEnabled(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_RUBOCOP_ENABLED");
+}
+
+export function parseRuboCopRequired(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_RUBOCOP_REQUIRED");
+}
+
+export function parseRuboCopTimeoutMs(raw: string | undefined): number | undefined {
+  return parseExternalTimeoutMs(raw, "RFE_RUBOCOP_TIMEOUT_MS");
+}
+
+export function parseRuboCopPath(raw: string | undefined): string | undefined {
+  return parseExternalPath(raw);
+}
+
+export function defaultRuboCopStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
+  return path.join(path.dirname(defaultDbPath(env, home)), "rubocop");
+}
+
+export function parseBrakemanEnabled(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_BRAKEMAN_ENABLED");
+}
+
+export function parseBrakemanRequired(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_BRAKEMAN_REQUIRED");
+}
+
+export function parseBrakemanTimeoutMs(raw: string | undefined): number | undefined {
+  return parseExternalTimeoutMs(raw, "RFE_BRAKEMAN_TIMEOUT_MS");
+}
+
+export function parseBrakemanPath(raw: string | undefined): string | undefined {
+  return parseExternalPath(raw);
+}
+
+export function defaultBrakemanStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
+  return path.join(path.dirname(defaultDbPath(env, home)), "brakeman");
+}
+
+export function parseBundlerAuditEnabled(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_BUNDLER_AUDIT_ENABLED");
+}
+
+export function parseBundlerAuditRequired(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_BUNDLER_AUDIT_REQUIRED");
+}
+
+export function parseBundlerAuditTimeoutMs(raw: string | undefined): number | undefined {
+  return parseExternalTimeoutMs(raw, "RFE_BUNDLER_AUDIT_TIMEOUT_MS");
+}
+
+export function parseBundlerAuditPath(raw: string | undefined): string | undefined {
+  return parseExternalPath(raw);
+}
+
+export function defaultBundlerAuditStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
+  return path.join(path.dirname(defaultDbPath(env, home)), "bundler-audit");
+}

@@ -21,6 +21,10 @@ inputs:
     description: "Post or update a pull request comment with the quality gate summary"
     required: false
     default: "true"
+  external-tools:
+    description: "Comma-separated optional Ruby quality tools to install before the gate runs (rubocop|brakeman|bundler-audit); empty installs none"
+    required: false
+    default: ""
 outputs:
   sarif-file:
     description: "Path to the generated SARIF report"
@@ -41,6 +45,25 @@ runs:
         fi
         pnpm install --frozen-lockfile
         pnpm build:packages
+    - name: Install optional external quality tools
+      if: ${{ inputs.external-tools != '' }}
+      shell: bash
+      env:
+        RFE_EXTERNAL_TOOLS: ${{ inputs.external-tools }}
+      run: |
+        set -euo pipefail
+        requested=",${RFE_EXTERNAL_TOOLS// /},"
+        tools=()
+        if [[ "$requested" == *",rubocop,"* ]]; then tools+=(rubocop); fi
+        if [[ "$requested" == *",brakeman,"* ]]; then tools+=(brakeman); fi
+        if [[ "$requested" == *",bundler-audit,"* ]]; then tools+=(bundler-audit); fi
+        if [ "${#tools[@]}" -eq 0 ]; then
+          echo "::error::external-tools must list one or more of: rubocop, brakeman, bundler-audit"
+          exit 1
+        fi
+        gem install --user-install --no-document "${tools[@]}"
+        echo "$(ruby -e 'print Gem.user_dir')/bin" >> "$GITHUB_PATH"
+        if [[ " ${tools[*]} " == *" bundler-audit "* ]]; then bundler-audit --update; fi
     - name: Run RFE quality gate
       id: gate
       shell: bash

@@ -8,6 +8,18 @@ import { detectPatterns, type PatternReport } from "./patternDetector.js";
 import { computeCoupling, type CouplingReport } from "./couplingAnalyzer.js";
 import { buildGateFields, violationFingerprint } from "./qualityGateReport.js";
 import { resolveRubyCriticSettings, runRubyCritic, type RubyCriticAnalysis } from "./rubyCritic/index.js";
+import {
+  resolveExternalQualitySettings,
+  runExternalQuality,
+  type ExternalQualityReport,
+  type ExternalToolReport,
+} from "./externalQuality/index.js";
+
+interface ExternalGateDescriptor {
+  prefix: "rubocop" | "brakeman" | "bundler_audit";
+  label: string;
+  required: boolean;
+}
 
 export interface QualityViolation {
   rule: string;
@@ -41,6 +53,9 @@ export interface QualityGateSummary {
   solidViolations: number;
   couplingViolations: number;
   rubyCriticViolations: number;
+  rubocopViolations: number;
+  brakemanViolations: number;
+  bundlerAuditViolations: number;
 }
 
 export interface QualityGateReport {
@@ -64,6 +79,7 @@ export interface QualityGateInputs {
   coupling: CouplingReport;
   patterns: PatternReport;
   rubyCritic?: RubyCriticAnalysis;
+  externalQuality?: ExternalQualityReport;
 }
 
 function nodeLine(node: GraphNode): number | undefined {
@@ -222,6 +238,60 @@ function collectRubyCritic(analysis: RubyCriticAnalysis | undefined, config: Rfe
   }];
 }
 
+function collectExternalTool(
+  report: ExternalToolReport | undefined,
+  config: RfeQualityConfig,
+  descriptor: ExternalGateDescriptor,
+): QualityViolation[] {
+  if (!report || report.status === "disabled") return [];
+  if (report.status === "ok") {
+    return report.findings
+      .filter((finding) => !isExcludedFile(finding.file, config))
+      .map((finding) => ({
+        rule: finding.rule,
+        file: finding.file,
+        ...(finding.line !== undefined ? { line: finding.line } : {}),
+        message: finding.message,
+        severity: finding.severity,
+        fingerprint: finding.fingerprint,
+      }));
+  }
+  if (!descriptor.required) return [];
+  const rule = report.status === "unavailable"
+    ? `${descriptor.prefix}_unavailable`
+    : `${descriptor.prefix}_failed`;
+  return [{
+    rule,
+    file: ".rfe.yml",
+    message: `${descriptor.label} is required but ${report.status}: ${report.reason ?? "no reason reported"}`,
+    severity: "error",
+  }];
+}
+
+function collectExternalQuality(
+  externalQuality: ExternalQualityReport | undefined,
+  config: RfeQualityConfig,
+): QualityViolation[] {
+  if (!externalQuality) return [];
+  return [
+    ...collectExternalTool(externalQuality.rubocop, config, {
+      prefix: "rubocop",
+      label: "RuboCop",
+      required: config.rubocopRequired,
+    }),
+    ...collectExternalTool(externalQuality.brakeman, config, {
+      prefix: "brakeman",
+      label: "Brakeman",
+      required: config.brakemanRequired,
+    }),
+    ...collectExternalTool(externalQuality.bundlerAudit, config, {
+      prefix: "bundler_audit",
+      label: "bundler-audit",
+      required: config.bundlerAuditRequired,
+    }),
+  ];
+}
+
 /** Build a quality gate report from analyzer results that were already computed. */
 export function buildQualityGateReport(
   graph: FeatureGraph,
@@ -235,11 +305,20 @@ export function buildQualityGateReport(
   const coupling = collectCoupling(inputs.coupling, config);
   const forbidden = collectForbiddenPatterns(inputs.patterns, config);
   const rubyCritic = collectRubyCritic(inputs.rubyCritic, config);
-  const violations = [...complexity, ...deadCode, ...cycles, ...solid, ...coupling, ...forbidden, ...rubyCritic]
-    .map((violation) => ({
-      ...violation,
-      fingerprint: violation.fingerprint ?? violationFingerprint(violation),
-    }));
+  const externalQuality = collectExternalQuality(inputs.externalQuality, config);
+  const violations = [
+    ...complexity,
+    ...deadCode,
+    ...cycles,
+    ...solid,
+    ...coupling,
+    ...forbidden,
+    ...rubyCritic,
+    ...externalQuality,
+  ].map((violation) => ({
+    ...violation,
+    fingerprint: violation.fingerprint ?? violationFingerprint(violation),
+  }));
   return { status: "ok", ...buildGateFields(violations, config.failOnError) };
 }
 
@@ -267,6 +346,12 @@ export async function runQualityGate(
         excludedPaths: settings.excludedPaths,
       })
     : undefined;
+  const externalSettings = resolveExternalQualitySettings(config);
+  const externalQuality = await runExternalQuality({
+    repoRoot: repoPath,
+    analyzedRevision: graph.revision,
+    settings: externalSettings,
+  });
   const inputs: QualityGateInputs = {
     complexity,
     deadCode: detectDeadCode(graph),
@@ -275,6 +360,7 @@ export async function runQualityGate(
     coupling: computeCoupling(graph),
     patterns: detectPatterns(graph),
     ...(rubyCritic ? { rubyCritic } : {}),
+    externalQuality,
   };
   return buildQualityGateReport(graph, inputs, config);
 }

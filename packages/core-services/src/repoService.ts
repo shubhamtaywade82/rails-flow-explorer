@@ -25,6 +25,11 @@ import { filterQualityGateReport, readQualityGateBaseline } from "./qualityGateS
 import { analyzeQualityOverview as buildQualityOverview, type QualityOverviewReport } from "./qualityOverview.js";
 import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyzer.js";
 import { resolveRubyCriticSettings, runRubyCritic, type RubyCriticAnalysis } from "./rubyCritic/index.js";
+import {
+  resolveExternalQualitySettings,
+  runExternalQuality,
+  type ExternalQualityReport,
+} from "./externalQuality/index.js";
 import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
 import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
@@ -422,6 +427,20 @@ export class RepoService {
       executable: settings.executable,
       timeoutMs: settings.timeoutMs,
       excludedPaths: settings.excludedPaths,
+    });
+  }
+
+  /** Run enabled external providers on demand; disabled providers report `disabled`, never spawn. */
+  async analyzeExternalQuality(repoId: string, configPath?: string): Promise<ExternalQualityReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    const repo = await this.syncSnapshot(stored);
+    const config = await loadConfig(repo.path, configPath);
+    const settings = resolveExternalQualitySettings(config);
+    return runExternalQuality({
+      repoRoot: repo.path,
+      analyzedRevision: repo.revision,
+      settings,
     });
   }
 

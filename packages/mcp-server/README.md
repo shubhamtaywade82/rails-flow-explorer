@@ -43,9 +43,11 @@ The flag takes precedence over the environment variable.
 
 ## Tools
 
-Twenty tools are exposed: nineteen read-only and one cache-refreshing tool.
+Twenty-two tools are exposed: twenty-one read-only and one cache-refreshing tool.
 
-Read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get_capabilities`, `rfe_search_feature`, `rfe_get_feature_graph`, `rfe_get_symbol`, `rfe_get_source`, `rfe_find_path`, `rfe_impact_analysis`, `rfe_explain_edge`, `rfe_get_changed_impact`, `rfe_complexity_report`, `rfe_dead_code`, `rfe_dependency_cycles`, `rfe_solid_audit`, `rfe_design_patterns`, `rfe_quality_gate`, `rfe_test_quality` and `rfe_rubycritic_report`.
+Read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get_capabilities`, `rfe_search_feature`, `rfe_get_feature_graph`, `rfe_get_symbol`, `rfe_get_source`, `rfe_find_path`, `rfe_impact_analysis`, `rfe_explain_edge`, `rfe_get_changed_impact`, `rfe_complexity_report`, `rfe_dead_code`, `rfe_dependency_cycles`, `rfe_solid_audit`, `rfe_design_patterns`, `rfe_quality_gate`, `rfe_test_quality`, `rfe_rubycritic_report` and `rfe_external_quality_report`.
+
+`rfe_external_quality_report` (optional `configPath`) returns per-tool RuboCop, Brakeman and bundler-audit reports with explicit `ok`, `unavailable`, `failed` or `disabled` status, versions, normalized findings, summaries and sanitized diagnostics. It runs enabled providers independently of the quality gate and never spawns disabled ones; providers that succeed are listed in `providers` and described in `evidence`, while non-`ok` providers are called out in `unverifiedNotes`.
 
 `rfe_refresh_graph` is the one exception. It rewrites the cached index for a repository. The kit grants it under its own capability, `code_index.refresh`, and never as a read-only tool.
 
@@ -54,6 +56,10 @@ One tool call may carry at most 100,000 list items and object keys. A larger one
 `rfe_get_changed_impact` with `sourceOnly: true` answers from the Ruby source alone, without starting rails-ai-context: the changed classes, their confirmed direct callers and their tests. It takes about a second where the full answer takes several. The lists it can't give are left out and named in `notComputed`. Ruby with Prism is required.
 
 A direct caller that the reference check added to what the application graph held carries `addedFromSource: true`, and `verification.addedFromSource` counts them. Read the field, not the caller's id: the id may name the class or file it holds.
+
+## Optional external quality providers
+
+RuboCop, Brakeman and bundler-audit are optional and disabled by default; the server never installs gems or writes to the analyzed repository. Install them separately (`gem install --user-install --no-document rubocop brakeman bundler-audit`, then `bundler-audit --update` to populate the advisory database) and enable any subset in `.rfe.yml` with `quality.rubocop_enabled`, `quality.rubocop_required`, `quality.rubocop_timeout_ms`, `quality.rubocop_path` (and the matching `brakeman_*` and `bundler_audit_*` keys) or the `RFE_RUBOCOP_*`, `RFE_BRAKEMAN_*` and `RFE_BUNDLER_AUDIT_*` environment variables. Required tools emit explicit error violations when unavailable or failed; optional tools report `unavailable`/`failed` without failing the gate. All providers run with argument arrays, sanitized environments, bounded timeouts and external scratch directories, and expose findings as `rubocop_<cop>`, `brakeman_<check>` and `bundler_audit_<advisory>` rules in the gate and SARIF output, plus the `externalQuality` section of the quality overview. Compatibility tests exercise real installed tools and skip honestly when absent; see the root `README.md` for installation, compatibility versions and CI usage (including the action's `external-tools` input).
 
 ## Quality gate CLI
 

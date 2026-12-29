@@ -32,6 +32,7 @@ export const RFE_TOOL_NAMES = [
   "rfe_dead_code",
   "rfe_quality_gate",
   "rfe_rubycritic_report",
+  "rfe_external_quality_report",
   "rfe_design_patterns",
   "rfe_dependency_cycles",
   "rfe_refresh_graph",

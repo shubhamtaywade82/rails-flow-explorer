@@ -64,9 +64,43 @@ function describeRubyCriticRule(id: string): string | null {
   return `RubyCritic ${analyzer} finding: ${match[2]!.replace(/_/g, " ")}`;
 }
 
+const EXTERNAL_FAILURE_DESCRIPTIONS: Record<string, string> = {
+  rubocop_unavailable: "RuboCop is required but unavailable",
+  rubocop_failed: "RuboCop is required but analysis failed",
+  brakeman_unavailable: "Brakeman is required but unavailable",
+  brakeman_failed: "Brakeman is required but analysis failed",
+  bundler_audit_unavailable: "bundler-audit is required but unavailable",
+  bundler_audit_failed: "bundler-audit is required but analysis failed",
+};
+
+function humanizeRuleSlug(slug: string): string {
+  return slug.replace(/_/g, " ");
+}
+
+function describeAdvisoryRule(slug: string): string {
+  const cve = /^cve_(\d+)_(\d+)$/.exec(slug);
+  if (cve) return `CVE-${cve[1]}-${cve[2]}`;
+  return humanizeRuleSlug(slug);
+}
+
+function describeExternalRule(id: string): string | null {
+  const failure = EXTERNAL_FAILURE_DESCRIPTIONS[id];
+  if (failure) return failure;
+  if (id.startsWith("rubocop_")) {
+    return `RuboCop finding: ${humanizeRuleSlug(id.slice("rubocop_".length))}`;
+  }
+  if (id.startsWith("brakeman_")) {
+    return `Brakeman security warning: ${humanizeRuleSlug(id.slice("brakeman_".length))}`;
+  }
+  if (id.startsWith("bundler_audit_")) {
+    return `bundler-audit vulnerability: ${describeAdvisoryRule(id.slice("bundler_audit_".length))}`;
+  }
+  return null;
+}
+
 function describeRule(id: string): string {
   if (id.startsWith("forbidden_pattern_")) return `Forbidden design pattern: ${id.slice("forbidden_pattern_".length)}`;
-  return describeRubyCriticRule(id) ?? RULE_DESCRIPTIONS[id] ?? id;
+  return describeRubyCriticRule(id) ?? describeExternalRule(id) ?? RULE_DESCRIPTIONS[id] ?? id;
 }
 
 function relatedLocations(violation: QualityViolation): SarifResult["relatedLocations"] {

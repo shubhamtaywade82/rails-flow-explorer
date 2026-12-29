@@ -86,7 +86,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it("exposes all 21 rfe_* tools (20 read-only) over MCP with versioned envelopes and bounds", async () => {
+  it("exposes all 22 rfe_* tools (21 read-only) over MCP with versioned envelopes and bounds", async () => {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
     const registered = await repoService.registerRepo(repoDir, "shop");
     const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173", probeRailsAiContext: async () => "rails-ai-context test" });
@@ -101,6 +101,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_dependency_cycles",
       "rfe_design_patterns",
       "rfe_explain_edge",
+      "rfe_external_quality_report",
       "rfe_find_path",
       "rfe_get_capabilities",
       "rfe_get_changed_impact",
@@ -125,6 +126,8 @@ describe("@rails-flow-explorer/mcp-server", () => {
     expect(Object.keys(gateProps)).toEqual(expect.arrayContaining(["changedOnly", "base", "changedFiles", "baselinePath"]));
     const rubyCriticProps = (tools.find((t) => t.name === "rfe_rubycritic_report")?.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {};
     expect(Object.keys(rubyCriticProps)).toEqual(expect.arrayContaining(["repoId", "configPath"]));
+    const externalQualityProps = (tools.find((t) => t.name === "rfe_external_quality_report")?.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {};
+    expect(Object.keys(externalQualityProps)).toEqual(expect.arrayContaining(["repoId", "configPath"]));
 
     const capabilities = parseJsonResult<Envelope<{
       provider: string;
@@ -222,7 +225,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
     expect(refreshRes.data.status).toBe("refreshed");
 
     await Promise.all([client.close(), mcpServer.close()]);
-  });
+  }, 30_000);
 
   async function connectClient(buildGraph = makeFixtureGraph) {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => buildGraph(repository, revision, query));

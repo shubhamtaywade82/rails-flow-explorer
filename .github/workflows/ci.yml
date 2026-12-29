@@ -21,4 +21,4 @@ jobs:
       node-versions: '["24"]'
       package-manager: pnpm
       pnpm-version: '12.21.0'
-      verify-command: gem install --user-install --no-document yard && export PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH" && yard --version && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+      verify-command: gem install --user-install --no-document yard rubocop brakeman bundler-audit && export PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH" && yard --version && rubocop --version && brakeman --version  && bundler-audit --version && if [ -f Gemfile.lock ]; then bundler-audit --update; fi && pnpm lint && pnpm typecheck && pnpm test && pnpm build
