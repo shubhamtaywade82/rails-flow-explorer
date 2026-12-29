@@ -22,6 +22,7 @@ export * from "./configLoader.js";
 export * from "./qualityGate.js";
 export * from "./qualityGateReport.js";
 export * from "./qualityGateScope.js";
+export * from "./rubyCritic/index.js";
 export * from "./qualityOverview.js";
 export * from "./sarifExporter.js";
 export { renderQualityWorkbenchHtml, type QualityWorkbenchMetadata } from "./qualityWorkbench/index.js";

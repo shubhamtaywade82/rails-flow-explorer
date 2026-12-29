@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-016",
+  "title": "Optional RubyCritic Ruby quality analysis provider",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Build RubyCritic adapter and normalized report with fixture-backed unit tests",
+      "description": "Create the rubyCritic core module (typed normalized report, strict JSON validation, path normalization/exclusion, duplicate deduplication, analyzer inference, fingerprints, spawn adapter with sanitized env/external scratch/timeout/stderr diagnostics) and tests for malformed JSON, missing executable, non-zero exit, timeout, exclusions, duplicates and fake executable invocation.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003", "ACC-007", "ACC-008"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core-services/src/rubyCritic/types.ts",
+        "packages/core-services/src/rubyCritic/normalize.ts",
+        "packages/core-services/src/rubyCritic/adapter.ts",
+        "packages/core-services/src/rubyCritic/index.ts",
+        "packages/core-services/test/rubycritic-normalize.test.ts",
+        "packages/core-services/test/rubycritic-adapter.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/rubycritic-normalize.test.ts", "test/rubycritic-adapter.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Add RubyCritic config/env options and integrate into quality gate, baseline and SARIF",
+      "description": "Extend quality config/runtime for RubyCritic enablement, required mode, timeout and executable path; map normalized findings into gate violations, fingerprints, changed-file scope and SARIF; add required-provider failure handling and tests for fingerprints, baselines, exclusions and SARIF.",
+      "acceptanceCriteria": ["ACC-001", "ACC-003", "ACC-004", "ACC-005", "ACC-009"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core-services/src/configLoader.ts",
+        "packages/core-services/src/runtime.ts",
+        "packages/core-services/src/rubyCritic/settings.ts",
+        "packages/core-services/src/qualityGate.ts",
+        "packages/core-services/src/qualityGateReport.ts",
+        "packages/core-services/src/sarifExporter.ts",
+        "packages/core-services/test/rubycritic-quality-gate.test.ts",
+        "packages/core-services/test/sarif-exporter.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/rubycritic-quality-gate.test.ts", "test/sarif-exporter.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Integrate RubyCritic into quality overview, MCP tool and CLI",
+      "description": "Run RubyCritic in quality overview when configured, add RepoService analysis method, expose versioned rfe_rubycritic_report MCP tool, include it in capabilities and quality gate flow, and update CLI/API tests.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002", "ACC-004", "ACC-009"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/core-services/src/qualityOverview.ts",
+        "packages/core-services/src/repoService.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/src/toolHelpers.ts",
+        "packages/mcp-server/test/rubycritic-mcp.test.ts",
+        "packages/mcp-server/test/mcp-server.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "exec", "vitest", "run", "test/rubycritic-mcp.test.ts", "test/mcp-server.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "Add offline workbench RubyCritic view and web dashboard panel",
+      "description": "Add independent RubyCritic workbench view, analyzer/sidebar/tab registration, inspector details, CLI view flag support and web dashboard tab rendering metrics, hotspots and file findings with source links; add rendering tests.",
+      "acceptanceCriteria": ["ACC-006", "ACC-009"],
+      "dependencies": ["TASK-003"],
+      "likelyFiles": [
+        "packages/core-services/src/qualityWorkbench/viewRubyCritic.ts",
+        "packages/core-services/src/qualityWorkbench/detailsRubyCritic.ts",
+        "packages/core-services/src/qualityWorkbench/index.ts",
+        "packages/core-services/src/qualityWorkbench/shell.ts",
+        "packages/core-services/src/qualityWorkbench/detailModel.ts",
+        "packages/core-services/src/qualityWorkbench/details.ts",
+        "packages/mcp-server/src/qualityWorkbenchCli.ts",
+        "packages/core-services/test/quality-workbench.test.ts",
+        "apps/web/src/components/quality/QualityRubyCritic.tsx",
+        "apps/web/test/qualityFixture.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/quality-workbench.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-005",
+      "title": "Document RubyCritic installation, configuration, compatibility and operations",
+      "description": "Update README, MCP README, action/CI documentation for optional RubyCritic install, config/env, compatibility (Ruby 3.2+, pinned 5.0.0), limitations, diagnostics, read-only guarantees and CI-gated compatibility test; run full repo verification.",
+      "acceptanceCriteria": ["ACC-008", "ACC-009", "ACC-010"],
+      "dependencies": ["TASK-004"],
+      "likelyFiles": [
+        "README.md",
+        "packages/mcp-server/README.md",
+        "action.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/publish.yml",
+        "packages/core-services/test/rubycritic-compat.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/rubycritic-compat.test.ts"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Gate integration consumes the normalized RubyCritic report" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Overview, RepoService and MCP consume gate configuration and analysis" },
+    { "from": "TASK-003", "to": "TASK-004", "reason": "Workbench and web render the overview RubyCritic section" },
+    { "from": "TASK-004", "to": "TASK-005", "reason": "Documentation and final verification cover the completed feature" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003", "TASK-004", "TASK-005"]]
+}

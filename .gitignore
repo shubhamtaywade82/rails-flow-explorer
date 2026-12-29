@@ -22,3 +22,6 @@ storage/cache/*.db-*
 !.claude/skills/codebase-design/
 .ai-kit/skills-manifest.json
 .omc
+
+# Local agent kit state
+.ai-kit/

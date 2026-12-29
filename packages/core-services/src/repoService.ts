@@ -12,6 +12,7 @@ import {
 } from "@rails-flow-explorer/graph-core";
 import type { SourceReader } from "@rails-flow-explorer/mcp-adapters";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
+import { loadConfig } from "./configLoader.js";
 import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
 import { analyzeComplexity, type ComplexityReport, type ComplexitySortBy, type ComplexityThresholds } from "./complexityReport.js";
 import { enrichGraphWithComplexity } from "./complexityEnrichment.js";
@@ -23,6 +24,7 @@ import { runQualityGate, type QualityGateReport, type QualityGateScope } from ".
 import { filterQualityGateReport, readQualityGateBaseline } from "./qualityGateScope.js";
 import { analyzeQualityOverview as buildQualityOverview, type QualityOverviewReport } from "./qualityOverview.js";
 import { analyzeTestQuality, type TestQualityReport } from "./testQualityAnalyzer.js";
+import { resolveRubyCriticSettings, runRubyCritic, type RubyCriticAnalysis } from "./rubyCritic/index.js";
 import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
 import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
@@ -403,6 +405,23 @@ export class RepoService {
     return filterQualityGateReport(report, {
       ...(scope ? { scope } : {}),
       ...(baseline ? { baseline } : {}),
+    });
+  }
+
+  /** Run RubyCritic independently of the quality gate setting; the dedicated MCP tool uses this. */
+  async analyzeRubyCritic(repoId: string, configPath?: string): Promise<RubyCriticAnalysis> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    const repo = await this.syncSnapshot(stored);
+    const config = await loadConfig(repo.path, configPath);
+    const settings = resolveRubyCriticSettings(config);
+    return runRubyCritic({
+      repoRoot: repo.path,
+      stateRoot: settings.stateRoot,
+      analyzedRevision: repo.revision,
+      executable: settings.executable,
+      timeoutMs: settings.timeoutMs,
+      excludedPaths: settings.excludedPaths,
     });
   }
 

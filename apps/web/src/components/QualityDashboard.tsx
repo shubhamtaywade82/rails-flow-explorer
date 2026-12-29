@@ -11,6 +11,7 @@ import { QualityPatterns } from "./quality/QualityPatterns.js";
 import { QualitySolid } from "./quality/QualitySolid.js";
 import { QualitySourcePanel } from "./quality/QualitySourcePanel.js";
 import { QualityTests } from "./quality/QualityTests.js";
+import { QualityRubyCritic } from "./quality/QualityRubyCritic.js";
 import { buildNodeIndex, type NodeIndex, type OpenNode, type OpenSource, type QualityTabId, type SourceTarget } from "./quality/qualityUi.js";
 
 const TABS: Array<{ id: QualityTabId; label: string }> = [
@@ -23,6 +24,7 @@ const TABS: Array<{ id: QualityTabId; label: string }> = [
   { id: "patterns", label: "Patterns" },
   { id: "coupling", label: "Coupling" },
   { id: "tests", label: "Tests" },
+  { id: "rubycritic", label: "RubyCritic" },
 ];
 
 export interface QualityDashboardProps {
@@ -47,6 +49,7 @@ function tabCount(tab: QualityTabId, report: QualityOverviewReport): number | un
   if (tab === "solid") return report.solid.violationCount;
   if (tab === "patterns") return report.patterns.matches.length;
   if (tab === "coupling") return report.gate.summary.couplingViolations;
+  if (tab === "rubycritic") return report.rubyCritic.status === "ok" ? report.rubyCritic.smells.length : undefined;
   return report.testQuality.summary.smellCount;
 }
 
@@ -128,6 +131,7 @@ function QualityTabContent(props: {
     );
   }
   if (tab === "coupling") return <QualityCoupling report={report.coupling} gateCount={report.gate.summary.couplingViolations} {...ctx} />;
+  if (tab === "rubycritic") return <QualityRubyCritic report={report.rubyCritic} onOpenSource={ctx.onOpenSource} />;
   return <QualityTests report={report.testQuality} onOpenSource={ctx.onOpenSource} />;
 }
 

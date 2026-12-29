@@ -40,7 +40,7 @@ export function parseQualityWorkbenchOptions(
   if (maxItems !== undefined && (!Number.isInteger(maxItems) || maxItems <= 0)) {
     throw new Error("--max-items must be a positive integer");
   }
-  const allowed = new Set(["gate", "complexity", "solid", "dead_code", "coupling", "patterns", "tests", "cycles", "sarif"]);
+  const allowed = new Set(["gate", "complexity", "solid", "dead_code", "coupling", "patterns", "tests", "cycles", "sarif", "rubycritic"]);
   if (views && views.some((view) => !allowed.has(view))) {
     throw new Error(`Unsupported --views value; use a comma-separated list of: ${[...allowed].join(", ")}`);
   }

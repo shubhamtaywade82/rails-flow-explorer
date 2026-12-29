@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ComplexityThresholds, QualityGateReport, QualityGateScopeOptions, RepoService } from "@rails-flow-explorer/core-services";
+import type { ComplexityThresholds, QualityGateReport, QualityGateScopeOptions, RepoService, RubyCriticAnalysis } from "@rails-flow-explorer/core-services";
 import { isDirtyRevision, isRepositoryRelativePath, readRepositorySource } from "@rails-flow-explorer/core-services";
-import { ExplorerModeSchema } from "@rails-flow-explorer/graph-core";
+import { ExplorerModeSchema, type GraphEvidence } from "@rails-flow-explorer/graph-core";
 // zod 4's own API publishes different input schemas and refusal texts to MCP clients (test/client-contract.test.ts).
 import { z } from "zod/v3";
 import { errorText } from "./doctor.js";
@@ -728,6 +728,46 @@ function registerTestQualityTool(server: McpServer, repoService: RepoService): v
   });
 }
 
+function rubyCriticEvidence(analysis: RubyCriticAnalysis): GraphEvidence[] {
+  if (analysis.status !== "ok") return [];
+  return [{
+    provider: "rubycritic",
+    kind: "static_analysis",
+    description: `RubyCritic ${analysis.version} analyzed revision ${analysis.analyzedRevision}: score ${analysis.score} (${analysis.rating}), ${analysis.files.length} file(s), ${analysis.smells.length} smell(s).`,
+  }];
+}
+
+function rubyCriticNotes(analysis: RubyCriticAnalysis): string[] {
+  if (analysis.status === "ok") return revisionNotes(analysis.analyzedRevision);
+  return revisionNotes(analysis.analyzedRevision, [
+    `RubyCritic analysis ${analysis.status}: ${analysis.reason}`,
+  ]);
+}
+
+function registerRubyCriticTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_rubycritic_report", {
+    description: "Run RubyCritic independently of the quality gate and return normalized ratings, smells, duplication, complexity, churn, and source locations as versioned evidence.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      configPath: z.string().min(1).optional().describe("Path to an RFE config file relative to the repository root."),
+    },
+    annotations: RO,
+  }, async ({ repoId, configPath }) => {
+    try {
+      const analysis = await repoService.analyzeRubyCritic(repoId, configPath);
+      return envelopeResult(analysis, {
+        repository: repoId,
+        revision: analysis.analyzedRevision,
+        providers: analysis.status === "ok" ? ["rubycritic"] : [],
+        evidence: rubyCriticEvidence(analysis),
+        unverifiedNotes: rubyCriticNotes(analysis),
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
 function registerRefreshTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_refresh_graph", {
     description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
@@ -762,6 +802,7 @@ export function registerRfeTools(server: McpServer, repoService: RepoService, ui
   registerCycleTool(server, repoService);
   registerSolidAuditTool(server, repoService);
   registerQualityGateTool(server, repoService);
+  registerRubyCriticTool(server, repoService);
   registerDesignPatternsTool(server, repoService);
   registerTestQualityTool(server, repoService);
   registerRefreshTool(server, repoService);

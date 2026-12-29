@@ -1,5 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  DEFAULT_RUBYCRITIC_EXECUTABLE,
+  DEFAULT_RUBYCRITIC_TIMEOUT_MS,
+} from "./rubyCritic/constants.js";
 
 export interface RfeQualityConfig {
   maxMethodLines: number;
@@ -11,6 +15,10 @@ export interface RfeQualityConfig {
   forbiddenPatterns: string[];
   excludedPaths: string[];
   failOnError: boolean;
+  rubycriticEnabled: boolean;
+  rubycriticRequired: boolean;
+  rubycriticTimeoutMs: number;
+  rubycriticPath: string;
 }
 
 export const DEFAULT_CONFIG: RfeQualityConfig = {
@@ -23,6 +31,10 @@ export const DEFAULT_CONFIG: RfeQualityConfig = {
   forbiddenPatterns: [],
   excludedPaths: ["vendor/", "node_modules/", "tmp/", "log/"],
   failOnError: true,
+  rubycriticEnabled: false,
+  rubycriticRequired: false,
+  rubycriticTimeoutMs: DEFAULT_RUBYCRITIC_TIMEOUT_MS,
+  rubycriticPath: DEFAULT_RUBYCRITIC_EXECUTABLE,
 };
 
 function normalizePath(value: string): string {
@@ -112,12 +124,33 @@ function parseSimpleYaml(raw: string): Record<string, unknown> | null {
   return Object.keys(result).length > 0 ? result : null;
 }
 
+function readBoolean(source: Record<string, unknown>, keys: string[], fallback: boolean): boolean {
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === "boolean") return value;
+    if (value === "true") return true;
+    if (value === "false") return false;
+  }
+  return fallback;
+}
+
+function readPath(source: Record<string, unknown>, keys: string[], fallback: string): string {
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return fallback;
+}
+
 function toConfig(parsed: Record<string, unknown>): RfeQualityConfig {
   const quality = (parsed.quality ?? parsed) as Record<string, unknown>;
   const num = (snake: string, camel: string, fallback: number): number =>
     (quality[snake] as number | undefined) ?? (quality[camel] as number | undefined) ?? fallback;
   const list = (snake: string, camel: string, fallback: string[]): string[] =>
     (quality[snake] as string[] | undefined) ?? (quality[camel] as string[] | undefined) ?? fallback;
+  const rubycriticRequired = readBoolean(quality, ["rubycritic_required", "rubyCriticRequired"], DEFAULT_CONFIG.rubycriticRequired);
+  const rubycriticEnabled = rubycriticRequired
+    || readBoolean(quality, ["rubycritic_enabled", "rubyCriticEnabled"], DEFAULT_CONFIG.rubycriticEnabled);
   return {
     maxMethodLines: num("max_method_lines", "maxMethodLines", DEFAULT_CONFIG.maxMethodLines),
     maxClassLines: num("max_class_lines", "maxClassLines", DEFAULT_CONFIG.maxClassLines),
@@ -128,6 +161,10 @@ function toConfig(parsed: Record<string, unknown>): RfeQualityConfig {
     forbiddenPatterns: list("forbidden_patterns", "forbiddenPatterns", DEFAULT_CONFIG.forbiddenPatterns),
     excludedPaths: list("excluded_paths", "excludedPaths", DEFAULT_CONFIG.excludedPaths),
     failOnError: (quality.fail_on_error as boolean | undefined) ?? (quality.failOnError as boolean | undefined) ?? DEFAULT_CONFIG.failOnError,
+    rubycriticEnabled,
+    rubycriticRequired,
+    rubycriticTimeoutMs: num("rubycritic_timeout_ms", "rubyCriticTimeoutMs", DEFAULT_CONFIG.rubycriticTimeoutMs),
+    rubycriticPath: readPath(quality, ["rubycritic_path", "rubyCriticPath"], DEFAULT_CONFIG.rubycriticPath),
   };
 }
 

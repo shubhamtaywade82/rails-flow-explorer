@@ -30,7 +30,7 @@ describe("renderQualityWorkbenchHtml", () => {
   it("renders a self-contained workbench with every view and real report values", () => {
     const html = renderQualityWorkbenchHtml(report(), METADATA);
     expect(html.startsWith("<!doctype html>")).toBe(true);
-    for (const view of ["gate", "complexity", "solid", "dead_code", "coupling", "patterns", "tests", "cycles", "sarif"]) {
+    for (const view of ["gate", "complexity", "solid", "dead_code", "coupling", "patterns", "tests", "cycles", "sarif", "rubycritic"]) {
       expect(html).toContain(`data-view="${view}"`);
     }
     expect(html).toContain("shop");

@@ -1,4 +1,4 @@
-import type { QualityGateReport } from "./qualityGate.js";
+import type { QualityGateReport, QualityViolation } from "./qualityGate.js";
 import { violationFingerprint } from "./qualityGateReport.js";
 
 export interface SarifLog {
@@ -30,6 +30,11 @@ export interface SarifResult {
       region?: { startLine: number };
     };
   }>;
+  relatedLocations?: Array<{
+    physicalLocation: {
+      artifactLocation: { uri: string };
+    };
+  }>;
 }
 
 const RULE_DESCRIPTIONS: Record<string, string> = {
@@ -48,9 +53,26 @@ const RULE_DESCRIPTIONS: Record<string, string> = {
   high_coupling: "High afferent coupling",
 };
 
+const RUBYCRITIC_ANALYZER_NAMES: Record<string, string> = { reek: "Reek", flay: "Flay", flog: "Flog" };
+
+function describeRubyCriticRule(id: string): string | null {
+  if (id === "rubycritic_unavailable") return "RubyCritic is required but unavailable";
+  if (id === "rubycritic_failed") return "RubyCritic is required but analysis failed";
+  const match = /^rubycritic_(reek|flay|flog)_(.+)$/.exec(id);
+  if (!match) return null;
+  const analyzer = RUBYCRITIC_ANALYZER_NAMES[match[1]!]!;
+  return `RubyCritic ${analyzer} finding: ${match[2]!.replace(/_/g, " ")}`;
+}
+
 function describeRule(id: string): string {
   if (id.startsWith("forbidden_pattern_")) return `Forbidden design pattern: ${id.slice("forbidden_pattern_".length)}`;
-  return RULE_DESCRIPTIONS[id] ?? id;
+  return describeRubyCriticRule(id) ?? RULE_DESCRIPTIONS[id] ?? id;
+}
+
+function relatedLocations(violation: QualityViolation): SarifResult["relatedLocations"] {
+  const files = (violation.relatedFiles ?? []).filter((file) => file !== violation.file);
+  if (files.length === 0) return undefined;
+  return files.map((file) => ({ physicalLocation: { artifactLocation: { uri: file } } }));
 }
 
 export function toSarif(report: QualityGateReport, toolVersion = "0.6.0"): SarifLog {
@@ -65,20 +87,24 @@ export function toSarif(report: QualityGateReport, toolVersion = "0.6.0"): Sarif
     },
   }));
 
-  const results: SarifResult[] = report.violations.map((v) => ({
-    ruleId: v.rule,
-    level: v.severity === "error" ? "error" : "warning",
-    message: { text: v.message },
-    partialFingerprints: { "rfe/violation/v1": v.fingerprint ?? violationFingerprint(v) },
-    locations: [
-      {
-        physicalLocation: {
-          artifactLocation: { uri: v.file },
-          ...(v.line ? { region: { startLine: v.line } } : {}),
+  const results: SarifResult[] = report.violations.map((v) => {
+    const related = relatedLocations(v);
+    return {
+      ruleId: v.rule,
+      level: v.severity === "error" ? "error" : "warning",
+      message: { text: v.message },
+      partialFingerprints: { "rfe/violation/v1": v.fingerprint ?? violationFingerprint(v) },
+      locations: [
+        {
+          physicalLocation: {
+            artifactLocation: { uri: v.file },
+            ...(v.line ? { region: { startLine: v.line } } : {}),
+          },
         },
-      },
-    ],
-  }));
+      ],
+      ...(related ? { relatedLocations: related } : {}),
+    };
+  });
 
   return {
     $schema: "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1.0/schema/sarif-schema-2.1.0.json",

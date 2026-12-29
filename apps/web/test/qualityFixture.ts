@@ -38,6 +38,7 @@ export const QUALITY_REPORT: QualityOverviewReport = {
       cycles: 1,
       solidViolations: 0,
       couplingViolations: 0,
+      rubyCriticViolations: 0,
     },
     violations: [
       {
@@ -187,6 +188,13 @@ export const QUALITY_REPORT: QualityOverviewReport = {
       abstractness: 0,
       mostCoupled: [{ id: UNUSED_NODE.id, label: "UnusedService", afferent: 0, efferent: 2 }],
     },
+  },
+  rubyCritic: {
+    status: "disabled",
+    reason: "RubyCritic is not enabled; set quality.rubycritic_enabled or RFE_RUBYCRITIC_ENABLED to run it.",
+    analyzedRevision: "abc1234",
+    generatedAt: "2026-12-04T00:00:00.000Z",
+    diagnostics: [],
   },
   testQuality: {
     status: "ok",

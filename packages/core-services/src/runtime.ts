@@ -44,3 +44,45 @@ export function parseYardMode(raw: string | undefined): YardMode {
 export function defaultYardStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
   return path.join(path.dirname(defaultDbPath(env, home)), "yard");
 }
+
+const MIN_RUBYCRITIC_TIMEOUT_MS = 1_000;
+const MAX_RUBYCRITIC_TIMEOUT_MS = 600_000;
+
+function parseBooleanFlag(raw: string | undefined, name: string): boolean | undefined {
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const value = raw.trim().toLowerCase();
+  if (value === "true" || value === "1" || value === "yes" || value === "on") return true;
+  if (value === "false" || value === "0" || value === "no" || value === "off") return false;
+  throw new Error(`${name} must be "true" or "false", got "${raw}"`);
+}
+
+export function parseRubyCriticEnabled(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_RUBYCRITIC_ENABLED");
+}
+
+export function parseRubyCriticRequired(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_RUBYCRITIC_REQUIRED");
+}
+
+/** Parse RFE_RUBYCRITIC_TIMEOUT_MS into a bounded positive integer, or undefined when unset. */
+export function parseRubyCriticTimeoutMs(raw: string | undefined): number | undefined {
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < MIN_RUBYCRITIC_TIMEOUT_MS || value > MAX_RUBYCRITIC_TIMEOUT_MS) {
+    throw new Error(
+      `RFE_RUBYCRITIC_TIMEOUT_MS must be an integer from ${MIN_RUBYCRITIC_TIMEOUT_MS} to ${MAX_RUBYCRITIC_TIMEOUT_MS}, got "${raw}"`,
+    );
+  }
+  return value;
+}
+
+/** Parse RFE_RUBYCRITIC_PATH, ignoring blank values. */
+export function parseRubyCriticPath(raw: string | undefined): string | undefined {
+  const value = raw?.trim();
+  return value ? value : undefined;
+}
+
+/** Scratch root for RubyCritic runs; always under cache state, never inside the analyzed repository. */
+export function defaultRubyCriticStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
+  return path.join(path.dirname(defaultDbPath(env, home)), "rubycritic");
+}

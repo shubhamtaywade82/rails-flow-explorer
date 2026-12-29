@@ -30,6 +30,7 @@ const REPORT: QualityGateReport = {
     cycles: 0,
     solidViolations: 0,
     couplingViolations: 0,
+    rubyCriticViolations: 0,
   },
 };
 
@@ -82,5 +83,74 @@ describe("toSarif", () => {
     const sarif = toSarif({ ...REPORT, violations: [], totalViolations: 0, errors: 0, warnings: 0 });
     expect(sarif.runs[0]!.results).toEqual([]);
     expect(sarif.runs[0]!.tool.driver.rules).toEqual([]);
+  });
+
+  it("exports RubyCritic findings with analyst-specific rules, fingerprints and related locations", () => {
+    const sarif = toSarif({
+      ...REPORT,
+      violations: [
+        {
+          rule: "rubycritic_flay_duplicate_code",
+          node: "Identical code",
+          file: "app/models/copy.rb",
+          line: 2,
+          message: "Identical code: found in 2 nodes",
+          severity: "warning",
+          fingerprint: "rc-fp-1",
+          relatedFiles: ["app/models/order.rb"],
+        },
+        {
+          rule: "rubycritic_flog_high_complexity",
+          node: "Copy#total",
+          file: "app/models/copy.rb",
+          line: 4,
+          message: "Copy#total: has a flog score of 42",
+          severity: "warning",
+          fingerprint: "rc-fp-2",
+        },
+        {
+          rule: "rubycritic_reek_long_parameter_list",
+          node: "Copy#total",
+          file: "app/models/copy.rb",
+          line: 4,
+          message: "Copy#total: has 5 parameters",
+          severity: "warning",
+          fingerprint: "rc-fp-3",
+        },
+        {
+          rule: "rubycritic_unavailable",
+          file: ".rfe.yml",
+          message: "RubyCritic is required but unavailable: rubycritic is not runnable",
+          severity: "error",
+        },
+      ],
+    }, "1.2.3");
+
+    const run = sarif.runs[0]!;
+    const flayRule = run.tool.driver.rules.find((rule) => rule.id === "rubycritic_flay_duplicate_code");
+    const flogRule = run.tool.driver.rules.find((rule) => rule.id === "rubycritic_flog_high_complexity");
+    const reekRule = run.tool.driver.rules.find((rule) => rule.id === "rubycritic_reek_long_parameter_list");
+    const unavailableRule = run.tool.driver.rules.find((rule) => rule.id === "rubycritic_unavailable");
+    expect(flayRule?.shortDescription.text).toMatch(/Flay.*duplicate code/i);
+    expect(flogRule?.shortDescription.text).toMatch(/Flog.*high complexity/i);
+    expect(reekRule?.shortDescription.text).toMatch(/Reek.*long parameter list/i);
+    expect(unavailableRule?.shortDescription.text).toMatch(/RubyCritic.*unavailable/i);
+
+    const duplicate = run.results.find((result) => result.ruleId === "rubycritic_flay_duplicate_code");
+    expect(duplicate).toMatchObject({
+      level: "warning",
+      partialFingerprints: { "rfe/violation/v1": "rc-fp-1" },
+      locations: [{
+        physicalLocation: {
+          artifactLocation: { uri: "app/models/copy.rb" },
+          region: { startLine: 2 },
+        },
+      }],
+      relatedLocations: [{
+        physicalLocation: { artifactLocation: { uri: "app/models/order.rb" } },
+      }],
+    });
+    expect(run.results.find((result) => result.ruleId === "rubycritic_unavailable")?.level).toBe("error");
+    expect(run.tool.driver.rules.map((rule) => rule.id)).not.toContain("cyclomatic");
   });
 });
