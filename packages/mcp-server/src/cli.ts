@@ -8,6 +8,7 @@ import { errorText, formatChecks, probeRailsAiContext, runDoctor } from "./docto
 import { parseQualityGateOptions, runQualityGateCli } from "./qualityGateCli.js";
 import { parseQualityWorkbenchOptions, runQualityWorkbenchCli } from "./qualityWorkbenchCli.js";
 import { createRfeMcpServer } from "./server.js";
+import { parseStopHookOptions, runStopHook } from "./stopHook.js";
 
 // stdout carries the MCP protocol in server mode, so every diagnostic goes to stderr.
 async function runCheck(config: RuntimeConfig): Promise<number> {
@@ -29,6 +30,15 @@ async function main(): Promise<void> {
   }
   if (args.includes("--check")) {
     process.exitCode = await runCheck(config);
+    return;
+  }
+  if (args.includes("--stop-hook")) {
+    const stdinChunks: string[] = [];
+    process.stdin.setEncoding("utf8");
+    for await (const chunk of process.stdin) stdinChunks.push(String(chunk));
+    const stdinText = stdinChunks.join("");
+    const options = parseStopHookOptions(args, process.env, process.cwd());
+    process.exitCode = await runStopHook(options, process.env, stdinText);
     return;
   }
   if (args.includes("--quality-gate")) {

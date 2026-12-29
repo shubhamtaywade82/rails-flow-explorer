@@ -51,6 +51,8 @@ Read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get
 
 `rfe_rails_checks_report` (optional `configPath`) runs RSpec/Minitest, SimpleCov coverage, Zeitwerk and migration checks and returns per-check status, findings, summaries and sanitized diagnostics. It runs enabled checks independently of the quality gate and never spawns disabled ones.
 
+`rfe-mcp --stop-hook` reads a hook event from stdin, runs the changed-files quality gate in ratchet mode against the repository baseline, and emits `{"decision":"block","reason":...}` (exit code 2) when the gate fails, or exits 0 silently when it passes or the directory is not a Rails/Ruby repository.
+
 `rfe_refresh_graph` is the one exception. It rewrites the cached index for a repository. The kit grants it under its own capability, `code_index.refresh`, and never as a read-only tool.
 
 One tool call may carry at most 100,000 list items and object keys. A larger one is refused before it is validated, so it can't use up the server's memory.

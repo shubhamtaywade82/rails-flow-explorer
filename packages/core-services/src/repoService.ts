@@ -104,6 +104,10 @@ export interface QualityGateScopeOptions {
   files?: string[];
   /** Baseline JSON path relative to the repository root (absolute paths are allowed by the CLI). */
   baselinePath?: string;
+  /** Fail on any finding outside the baseline, even warnings; reports stale baseline entries. */
+  ratchet?: boolean;
+  /** Also fail while the baseline contains fingerprints that no longer match a finding. */
+  ratchetStrict?: boolean;
 }
 
 export interface QualityGateRunOptions {
@@ -415,6 +419,8 @@ export class RepoService {
     return filterQualityGateReport(report, {
       ...(scope ? { scope } : {}),
       ...(baseline ? { baseline } : {}),
+      ...(options.ratchet ? { ratchet: true } : {}),
+      ...(options.ratchetStrict ? { ratchetStrict: true } : {}),
     });
   }
 

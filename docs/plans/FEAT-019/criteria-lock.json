@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-019",
+  "lockedAt": "2026-12-29T16:11:27.513Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001",
+        "ACC-002",
+        "ACC-003"
+      ],
+      "criteriaHash": "60938de2b2015c7df3ce6c966118a2d5771f76971d858f8d05f191703dde7f6c"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-003",
+        "ACC-004"
+      ],
+      "criteriaHash": "153b83a0dd17518cbafcb9a37e434d8171e6b5c08ef10fc86a5d289d7be7de91"
+    },
+    {
+      "taskId": "TASK-003",
+      "criteria": [
+        "ACC-005",
+        "ACC-006"
+      ],
+      "criteriaHash": "c5b6daf86f9250e7a7df08c34b37283daf81ea9e88138df2be97fbd27c88cad6"
+    },
+    {
+      "taskId": "TASK-004",
+      "criteria": [
+        "ACC-006",
+        "ACC-007"
+      ],
+      "criteriaHash": "44b68d863474db9e1974c8c5bcc0afeaebcb20eef88531412cf5efb4e154fa7c"
+    }
+  ],
+  "lockHash": "a6916a116c9eaef2666dfda4e1ed387a5890e1a4ffbe816a658cba11785023fa"
+}

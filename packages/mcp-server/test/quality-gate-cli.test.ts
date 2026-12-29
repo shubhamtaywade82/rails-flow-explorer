@@ -98,6 +98,20 @@ describe("parseQualityGateOptions", () => {
     expect(() => parseQualityGateOptions(["--quality-gate", "--base", "main"], RUNTIME, "/workspace"))
       .toThrow(/--base requires --changed/);
   });
+
+  it("parses ratchet flags and requires a baseline for them", () => {
+    const options = parseQualityGateOptions(
+      ["--quality-gate", "--baseline", ".rfe-baseline.json", "--ratchet", "--ratchet-strict"],
+      RUNTIME,
+      "/workspace",
+    );
+    expect(options.ratchet).toBe(true);
+    expect(options.ratchetStrict).toBe(true);
+    expect(() => parseQualityGateOptions(["--quality-gate", "--ratchet"], RUNTIME, "/workspace"))
+      .toThrow(/--ratchet requires --baseline/);
+    expect(() => parseQualityGateOptions(["--quality-gate", "--ratchet-strict"], RUNTIME, "/workspace"))
+      .toThrow(/--ratchet-strict requires --baseline/);
+  });
 });
 
 describe("renderGateSummary", () => {
@@ -138,6 +152,15 @@ describe("renderGateSummary", () => {
     const markdown = renderGateSummary(scoped);
     expect(markdown).toContain("_Scope: changed files (1) vs main._");
     expect(markdown).toContain("_Baseline suppressed 3 known violation(s)._");
+  });
+
+  it("notes ratchet mode and stale baseline entries", () => {
+    const ratcheted = {
+      ...report,
+      baseline: { suppressed: 3, stale: 2, ratchet: true },
+    };
+    const markdown = renderGateSummary(ratcheted);
+    expect(markdown).toContain("_Baseline suppressed 3 known violation(s); ratchet on, 2 stale baseline entrie(s) no longer match a finding._");
   });
 
   it("bounds the violation table", () => {

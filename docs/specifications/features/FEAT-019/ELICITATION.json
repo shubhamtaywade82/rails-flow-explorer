@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-019",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Rails developers, CI pipelines and AI coding agents that need the RFE quality gate to block new findings in PRs and at agent stop.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T16:05:05.301Z"
+    },
+    {
+      "questionId": "done",
+      "value": "Ratchet and strict-ratchet gate modes fail on new or stale baseline findings, rfe-mcp --stop-hook blocks agents with a host-compatible decision, the GitHub Action forwards ratchet inputs, docs/contracts are updated, and tests/lint/typecheck/build pass.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T16:05:05.301Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T16:05:05.301Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "internal",
+      "source": "user",
+      "answeredAt": "2026-12-29T16:10:35.177Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T16:10:46.283Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T16:10:51.421Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "yes",
+      "source": "user",
+      "answeredAt": "2026-12-29T16:11:08.607Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T16:11:26.622Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T16:11:26.622Z"
+    }
+  ]
+}

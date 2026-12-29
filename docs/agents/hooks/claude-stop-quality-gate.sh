@@ -9,18 +9,10 @@ set -euo pipefail
 REPO="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 cd "$REPO"
 
-# Only enforce inside Rails repositories with the CLI available.
-[ -f config/routes.rb ] || exit 0
+# Only enforce inside Rails/Ruby repositories with the CLI available.
+[ -f config/routes.rb ] || [ -f Gemfile ] || [ -d lib ] || exit 0
 command -v rfe-mcp >/dev/null 2>&1 || exit 0
 
-ARGS=(--quality-gate --repo "$REPO" --format json --changed)
-HINT="rfe-mcp --quality-gate --repo . --changed"
-if [ -f "$REPO/.rfe-baseline.json" ]; then
-  ARGS+=(--baseline "$REPO/.rfe-baseline.json")
-  HINT="$HINT --baseline .rfe-baseline.json"
-fi
-
-if ! rfe-mcp "${ARGS[@]}" >/dev/null 2>&1; then
-  echo "RFE quality gate reports new violations on changed files. Run: $HINT" >&2
-  exit 2
-fi
+# Delegate to the host-neutral stop hook, which runs the changed-files gate with
+# the repository baseline (when present) in ratchet mode.
+exec rfe-mcp --stop-hook --repo "$REPO" --ratchet

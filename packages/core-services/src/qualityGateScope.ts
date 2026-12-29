@@ -13,6 +13,10 @@ import type {
 export interface QualityGateFilterOptions {
   scope?: QualityGateScope;
   baseline?: ReadonlySet<string>;
+  /** Fail on any finding outside the baseline, even warnings; reports `stale` baseline entries. */
+  ratchet?: boolean;
+  /** Also fail while the baseline contains fingerprints that no longer match a finding. */
+  ratchetStrict?: boolean;
 }
 
 export interface QualityGateBaselineFile {
@@ -54,17 +58,31 @@ export function filterQualityGateReport(
 ): QualityGateReport {
   const scoped = options.scope ? applyScope(report, options.scope) : report;
   const baseline = options.baseline;
+  const ratchet = baseline !== undefined && options.ratchet === true;
   const visible = baseline
     ? scoped.violations.filter((violation) => !baseline.has(fingerprintOf(violation)))
     : scoped.violations;
   const newlySuppressed = scoped.violations.length - visible.length;
   const suppressed = (report.baseline?.suppressed ?? 0) + newlySuppressed;
+  let stale: number | undefined;
+  if (baseline && ratchet) {
+    const current = new Set(scoped.violations.map(fingerprintOf));
+    stale = [...baseline].filter((fingerprint) => !current.has(fingerprint)).length;
+  }
   const failOnError = !(report.errors > 0 && report.passed);
+  const fields = buildGateFields(visible, failOnError);
+  const strictStale = ratchet && options.ratchetStrict === true && (stale ?? 0) > 0;
+  const passed = ratchet
+    ? visible.length === 0 && !strictStale
+    : fields.passed;
   return {
     status: "ok",
-    ...buildGateFields(visible, failOnError),
+    ...fields,
+    passed,
     ...(scoped.scope ? { scope: scoped.scope } : {}),
-    ...(baseline ? { baseline: { suppressed } } : report.baseline ? { baseline: report.baseline } : {}),
+    ...(baseline
+      ? { baseline: { suppressed, ...(ratchet ? { stale: stale ?? 0, ratchet: true } : {}) } }
+      : report.baseline ? { baseline: report.baseline } : {}),
   };
 }
 
