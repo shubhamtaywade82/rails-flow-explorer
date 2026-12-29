@@ -48,6 +48,10 @@ export interface QualityGateScope {
 
 export interface QualityGateBaselineSummary {
   suppressed: number;
+  /** Baseline fingerprints that no longer match a finding; only reported in ratchet mode. */
+  stale?: number;
+  /** True when the gate ran in ratchet mode (any new finding fails). */
+  ratchet?: boolean;
 }
 
 export interface QualityGateSummary {

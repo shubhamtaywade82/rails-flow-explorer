@@ -661,6 +661,9 @@ function gateScopeNotes(report: QualityGateReport): string[] {
   }
   if (report.baseline) {
     notes.push(`${report.baseline.suppressed} baseline violation(s) were suppressed; only new findings are reported.`);
+    if (report.baseline.ratchet) {
+      notes.push(`${report.baseline.stale ?? 0} stale baseline entrie(s) no longer match a finding${report.baseline.stale && report.baseline.stale > 0 ? "; regenerate the baseline to ratchet it down" : ""}.`);
+    }
   }
   return notes;
 }
@@ -674,6 +677,7 @@ const QUALITY_GATE_INPUT_SCHEMA = {
   base: z.string().min(1).optional().describe("Git ref used with changedOnly; defaults to HEAD."),
   changedFiles: z.array(z.string().min(1)).optional().describe("Explicit repository-relative changed files to scope the gate to; overrides changedOnly."),
   baselinePath: z.string().min(1).optional().describe("Repository-relative path to a baseline JSON file whose known violations are suppressed."),
+  ratchet: z.boolean().optional().describe("Ratchet mode: fail on any finding outside the baseline and report stale baseline entries."),
 };
 
 function registerQualityGateTool(server: McpServer, repoService: RepoService): void {
@@ -681,7 +685,7 @@ function registerQualityGateTool(server: McpServer, repoService: RepoService): v
     description: "Run all quality checks (complexity, dead code, cycles, SOLID, coupling) and return pass/fail with violations. Reads .rfe.yml config if present. Optional scope limits findings to changed files and suppresses baseline findings.",
     inputSchema: QUALITY_GATE_INPUT_SCHEMA,
     annotations: RO,
-  }, async ({ repoId, query, refresh, configPath, changedOnly, base, changedFiles, baselinePath }) => {
+  }, async ({ repoId, query, refresh, configPath, changedOnly, base, changedFiles, baselinePath, ratchet }) => {
     try {
       if (baselinePath !== undefined && !isRepositoryRelativePath(baselinePath)) {
         throw new Error("baselinePath must be a repository-relative path without '..'");
@@ -694,6 +698,7 @@ function registerQualityGateTool(server: McpServer, repoService: RepoService): v
         ...(base ? { base } : {}),
         ...(changedFiles ? { files: changedFiles } : {}),
         ...(baselinePath ? { baselinePath } : {}),
+        ...(ratchet ? { ratchet: true } : {}),
       };
       const report = await repoService.runQualityGateScoped(repoId, {
         ...(query ? { query } : {}),

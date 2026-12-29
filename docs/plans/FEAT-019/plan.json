@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-019",
+  "title": "Quality gate ratchet, agent stop hook and CI enforcement",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Baseline ratchet in the quality gate",
+      "description": "Add ratchet and strict-ratchet semantics to scope filtering: any non-baseline finding fails under ratchet, baseline.stale counts unmatched fingerprints, strict mode fails while stale entries remain; expose the options through QualityGateScopeOptions and RepoService, with tests.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002", "ACC-003"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core-services/src/qualityGate.ts",
+        "packages/core-services/src/qualityGateScope.ts",
+        "packages/core-services/src/repoService.ts",
+        "packages/core-services/test/quality-gate-ratchet.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/quality-gate-ratchet.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "CLI flags, summaries and MCP ratchet input",
+      "description": "Add --ratchet and --ratchet-strict CLI flags with --baseline validation, show stale counts in the summary line and Markdown, add the ratchet input to rfe_quality_gate with scope notes, and regenerate contract snapshots.",
+      "acceptanceCriteria": ["ACC-003", "ACC-004"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/mcp-server/src/qualityGateCli.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/test/quality-gate-cli.test.ts",
+        "packages/mcp-server/test/client-contract.test.ts",
+        "packages/mcp-server/test/contract/tools.json",
+        "packages/mcp-server/test/contract/arguments.txt"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "exec", "vitest", "run", "test/quality-gate-cli.test.ts", "test/client-contract.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Host-neutral agent stop hook",
+      "description": "Add rfe-mcp --stop-hook that parses the hook event from stdin, runs the changed-files ratcheted gate for the event repository, and emits a Claude Code/opencode block decision with a reason, delegating the Claude Code hook example to it.",
+      "acceptanceCriteria": ["ACC-005", "ACC-006"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "packages/mcp-server/src/stopHook.ts",
+        "packages/mcp-server/src/cli.ts",
+        "packages/mcp-server/test/stop-hook.test.ts",
+        "docs/agents/hooks/claude-stop-quality-gate.sh"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "exec", "vitest", "run", "test/stop-hook.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "GitHub Action ratchet inputs and documentation",
+      "description": "Add ratchet, ratchet-strict, changed-only and base inputs to action.yml, forward them to the gate command, document the ratchet, stop hook and opencode wiring in README and the MCP README, and add contract tests.",
+      "acceptanceCriteria": ["ACC-006", "ACC-007"],
+      "dependencies": ["TASK-003"],
+      "likelyFiles": [
+        "action.yml",
+        "README.md",
+        "packages/mcp-server/README.md",
+        "packages/mcp-server/test/ci-enforcement-docs.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "rfe-mcp", "exec", "vitest", "run", "test/ci-enforcement-docs.test.ts"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    {"from": "TASK-001", "to": "TASK-002", "reason": "CLI and MCP expose the ratchet options"},
+    {"from": "TASK-002", "to": "TASK-003", "reason": "The stop hook reuses the CLI flags and ratchet"},
+    {"from": "TASK-003", "to": "TASK-004", "reason": "CI and docs cover the complete enforcement surface"}
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003", "TASK-004"]]
+}

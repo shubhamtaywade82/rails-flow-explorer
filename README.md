@@ -188,6 +188,24 @@ quality:
 
 Environment overrides: `RFE_TESTS_ENABLED`, `RFE_TESTS_REQUIRED`, `RFE_TESTS_TIMEOUT_MS`, `RFE_TESTS_RUNNER`, `RFE_TESTS_PATH`, `RFE_COVERAGE_ENABLED`, `RFE_COVERAGE_REQUIRED`, `RFE_COVERAGE_PATH`, `RFE_COVERAGE_MIN_PERCENT`, `RFE_ZEITWERK_ENABLED`, `RFE_ZEITWERK_REQUIRED`, `RFE_ZEITWERK_TIMEOUT_MS`, `RFE_ZEITWERK_PATH` and `RFE_MIGRATIONS_ENABLED`. `*_required: true` implies enabled and emits `tests_unavailable`/`tests_failed`, `coverage_unavailable`/`coverage_failed` or `zeitwerk_unavailable`/`zeitwerk_failed` when the check cannot run. Findings use `rails_test_failed`, `rails_coverage_below_threshold`, `rails_pending_migration`, `rails_invalid_migration_filename`, `rails_duplicate_migration_version` and `rails_zeitwerk_failed`, and flow through the gate, baselines, changed-file scope, `railsChecks` overview section and SARIF. `rfe_rails_checks_report` runs all checks independently of gate opt-in. Runner detection prefers `bin/rspec`/`rspec` for RSpec and `bin/rails test` or `ruby -Ilib:test` for Minitest; coverage parses SimpleCov `.resultset.json`; migration checks compare `db/migrate` with `db/schema.rb`. Limitations: tests and Zeitwerk execute project code, may require a bootable app/database, and are bounded by timeout; SimpleCov output must already exist unless the test run generates it; migration checks are static and only detect pending/invalid/duplicate versions.
 
+### Baseline ratchet and agent stop hook
+
+A baseline only hides known findings. To keep quality from slipping, run the gate in ratchet mode:
+
+```bash
+rfe-mcp --quality-gate --repo . --changed --baseline .rfe-baseline.json --ratchet
+```
+
+In ratchet mode any finding not already in the baseline fails the gate, even warnings, and `baseline.stale` counts baseline fingerprints that no longer match a finding. Add `--ratchet-strict` to also fail while stale entries remain, so the baseline can only shrink (regenerate it with `--baseline-write` once the stale entries are gone). Both flags require `--baseline`.
+
+Agents can enforce the same rule at completion time with the host-neutral stop hook:
+
+```bash
+rfe-mcp --stop-hook
+```
+
+It reads the hook event from stdin, runs the changed-files gate against the repository baseline in ratchet mode, and emits `{"decision":"block","reason":...}` (exit code 2) when the gate fails, or exits 0 silently when it passes or the directory is not a Rails/Ruby repository. The Claude Code example at `docs/agents/hooks/claude-stop-quality-gate.sh` delegates to it, and opencode can invoke the same command from a `Stop` hook. The composite GitHub Action exposes `ratchet`, `ratchet-strict`, `changed-only` and `base` inputs for the same enforcement in CI.
+
 ## Quality gate in CI
 
 ```bash

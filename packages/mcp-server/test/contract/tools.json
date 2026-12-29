@@ -671,6 +671,10 @@
           "type": "string",
           "minLength": 1,
           "description": "Repository-relative path to a baseline JSON file whose known violations are suppressed."
+        },
+        "ratchet": {
+          "type": "boolean",
+          "description": "Ratchet mode: fail on any finding outside the baseline and report stale baseline entries."
         }
       },
       "required": [

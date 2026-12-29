@@ -593,6 +593,12 @@ rfe_quality_gate baselinePath [zero, negative, one, fraction, 251, 2^53, 1e300] 
 rfe_quality_gate baselinePath [true] "Expected string, received boolean at baselinePath"
 rfe_quality_gate baselinePath [empty list, text list, S list, number list, mixed list] "Expected string, received array at baselinePath"
 rfe_quality_gate baselinePath [object] "Expected string, received object at baselinePath"
+rfe_quality_gate ratchet [null] "Expected boolean, received null at ratchet"
+rfe_quality_gate ratchet [empty text, text, number text] "Expected boolean, received string at ratchet"
+rfe_quality_gate ratchet [zero, negative, one, fraction, 251, 2^53, 1e300] "Expected boolean, received number at ratchet"
+rfe_quality_gate ratchet [true] accepted
+rfe_quality_gate ratchet [empty list, text list, S list, number list, mixed list] "Expected boolean, received array at ratchet"
+rfe_quality_gate ratchet [object] "Expected boolean, received object at ratchet"
 rfe_rubycritic_report * [required only, an unknown argument] accepted
 rfe_rubycritic_report * [nothing] "Required at repoId"
 rfe_rubycritic_report repoId [null] "Expected string, received null at repoId"

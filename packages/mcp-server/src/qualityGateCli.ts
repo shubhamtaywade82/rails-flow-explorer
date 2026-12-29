@@ -25,6 +25,8 @@ export interface QualityGateCliOptions {
   changedFiles?: string[];
   baselinePath?: string;
   baselineWrite?: string;
+  ratchet?: boolean;
+  ratchetStrict?: boolean;
   dbPath: string;
   timeoutMs: number;
 }
@@ -46,12 +48,18 @@ function parseScopeFlags(argv: readonly string[], cwd: string): Partial<QualityG
   const changedFiles = collectFlagValues(argv, "--changed-file").filter((value) => value.trim() !== "");
   const baseline = flagValue(argv, "--baseline");
   const baselineWrite = flagValue(argv, "--baseline-write");
+  const ratchet = argv.includes("--ratchet");
+  const ratchetStrict = argv.includes("--ratchet-strict");
+  if (ratchet && !baseline) throw new Error("--ratchet requires --baseline");
+  if (ratchetStrict && !baseline) throw new Error("--ratchet-strict requires --baseline");
   return {
     ...(argv.includes("--changed") ? { changed: true } : {}),
     ...(base ? { base } : {}),
     ...(changedFiles.length > 0 ? { changedFiles } : {}),
     ...(baseline ? { baselinePath: path.resolve(cwd, baseline) } : {}),
     ...(baselineWrite ? { baselineWrite: path.resolve(cwd, baselineWrite) } : {}),
+    ...(ratchet ? { ratchet: true } : {}),
+    ...(ratchetStrict ? { ratchetStrict: true } : {}),
   };
 }
 
@@ -83,7 +91,8 @@ export function parseQualityGateOptions(
 function summaryLine(report: QualityGateReport): string {
   const line = `RFE quality gate: ${report.passed ? "passed" : "failed"} (${report.errors} errors, ${report.warnings} warnings, ${report.totalViolations} violations)`;
   const scope = report.scope ? ` [scope: ${report.scope.files.length} files]` : "";
-  const baseline = report.baseline ? ` [baseline suppressed: ${report.baseline.suppressed}]` : "";
+  const stale = report.baseline?.stale !== undefined ? `, ${report.baseline.stale} stale` : "";
+  const baseline = report.baseline ? ` [baseline suppressed: ${report.baseline.suppressed}${stale}]` : "";
   return `${line}${scope}${baseline}\n`;
 }
 
@@ -112,7 +121,10 @@ function scopeLines(report: QualityGateReport): string[] {
     lines.push(`_Scope: ${kind} (${report.scope.files.length})${base}._`, "");
   }
   if (report.baseline) {
-    lines.push(`_Baseline suppressed ${report.baseline.suppressed} known violation(s)._`, "");
+    const ratchet = report.baseline.ratchet
+      ? `; ratchet on, ${report.baseline.stale ?? 0} stale baseline entrie(s) no longer match a finding`
+      : "";
+    lines.push(`_Baseline suppressed ${report.baseline.suppressed} known violation(s)${ratchet}._`, "");
   }
   return lines;
 }
@@ -152,6 +164,8 @@ function scopeOptions(options: QualityGateCliOptions): QualityGateScopeOptions |
     ...(options.base ? { base: options.base } : {}),
     ...(options.changedFiles ? { files: options.changedFiles } : {}),
     ...(options.baselinePath ? { baselinePath: options.baselinePath } : {}),
+    ...(options.ratchet ? { ratchet: true } : {}),
+    ...(options.ratchetStrict ? { ratchetStrict: true } : {}),
   };
   return Object.keys(scope).length > 0 ? scope : undefined;
 }

@@ -25,6 +25,22 @@ inputs:
     description: "Comma-separated optional Ruby quality tools to install before the gate runs (rubocop|brakeman|bundler-audit); empty installs none"
     required: false
     default: ""
+  ratchet:
+    description: "Fail when any finding is not already in the baseline (even warnings)"
+    required: false
+    default: "false"
+  ratchet-strict:
+    description: "Also fail while the baseline contains fingerprints that no longer match a finding"
+    required: false
+    default: "false"
+  changed-only:
+    description: "Scope findings to Git-changed files"
+    required: false
+    default: "false"
+  base:
+    description: "Git ref to compare against when changed-only is enabled"
+    required: false
+    default: ""
 outputs:
   sarif-file:
     description: "Path to the generated SARIF report"
@@ -72,6 +88,10 @@ runs:
         RFE_CONFIG_PATH: ${{ inputs.config-path }}
         RFE_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
         RFE_SARIF_FILE: ${{ inputs.sarif-file }}
+        RFE_CHANGED_ONLY: ${{ inputs.changed-only }}
+        RFE_BASE: ${{ inputs.base }}
+        RFE_RATCHET: ${{ inputs.ratchet }}
+        RFE_RATCHET_STRICT: ${{ inputs.ratchet-strict }}
       run: |
         set -euo pipefail
         repo_path="$RFE_REPO_PATH"
@@ -85,6 +105,11 @@ runs:
         args=(--quality-gate --repo "$repo_path" --format sarif --output "$sarif_file" --markdown-output "$markdown_file")
         if [ -n "${RFE_CONFIG_PATH:-}" ]; then args+=(--config-path "$RFE_CONFIG_PATH"); fi
         if [ "${RFE_FAIL_ON_ERROR:-true}" = "false" ]; then args+=(--allow-failures); fi
+        if [ "${RFE_CHANGED_ONLY:-false}" = "true" ]; then args+=(--changed); fi
+        if [ -n "${RFE_BASE:-}" ]; then args+=(--base "$RFE_BASE"); fi
+        if [ -n "${RFE_BASELINE:-}" ]; then args+=(--baseline "$RFE_BASELINE"); fi
+        if [ "${RFE_RATCHET:-false}" = "true" ]; then args+=(--ratchet); fi
+        if [ "${RFE_RATCHET_STRICT:-false}" = "true" ]; then args+=(--ratchet-strict); fi
         set +e
         node "$GITHUB_ACTION_PATH/packages/mcp-server/dist/rfe-mcp.mjs" "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/rfe-quality-gate.log"
         code=${PIPESTATUS[0]}
