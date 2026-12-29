@@ -37,6 +37,20 @@ export interface RfeQualityConfig {
   bundlerAuditRequired: boolean;
   bundlerAuditTimeoutMs: number;
   bundlerAuditPath: string;
+  testsEnabled: boolean;
+  testsRequired: boolean;
+  testsTimeoutMs: number;
+  testsRunner: string;
+  testsPath: string;
+  coverageEnabled: boolean;
+  coverageRequired: boolean;
+  coveragePath: string;
+  coverageMinPercent: number;
+  zeitwerkEnabled: boolean;
+  zeitwerkRequired: boolean;
+  zeitwerkTimeoutMs: number;
+  zeitwerkPath: string;
+  migrationsEnabled: boolean;
 }
 
 export const DEFAULT_CONFIG: RfeQualityConfig = {
@@ -65,6 +79,20 @@ export const DEFAULT_CONFIG: RfeQualityConfig = {
   bundlerAuditRequired: false,
   bundlerAuditTimeoutMs: DEFAULT_EXTERNAL_TIMEOUT_MS,
   bundlerAuditPath: DEFAULT_BUNDLER_AUDIT_EXECUTABLE,
+  testsEnabled: false,
+  testsRequired: false,
+  testsTimeoutMs: 300000,
+  testsRunner: "auto",
+  testsPath: "",
+  coverageEnabled: false,
+  coverageRequired: false,
+  coveragePath: "coverage/.resultset.json",
+  coverageMinPercent: 80,
+  zeitwerkEnabled: false,
+  zeitwerkRequired: false,
+  zeitwerkTimeoutMs: 120000,
+  zeitwerkPath: "bin/rails",
+  migrationsEnabled: false,
 };
 
 function normalizePath(value: string): string {
@@ -224,6 +252,23 @@ function toConfig(parsed: Record<string, unknown>): RfeQualityConfig {
       ["bundler_audit_path", "bundlerAuditPath"],
       DEFAULT_CONFIG.bundlerAuditPath,
     ),
+    testsRequired: readBoolean(quality, ["tests_required", "testsRequired"], DEFAULT_CONFIG.testsRequired),
+    testsEnabled: (readBoolean(quality, ["tests_required", "testsRequired"], DEFAULT_CONFIG.testsRequired))
+      || readBoolean(quality, ["tests_enabled", "testsEnabled"], DEFAULT_CONFIG.testsEnabled),
+    testsTimeoutMs: num("tests_timeout_ms", "testsTimeoutMs", DEFAULT_CONFIG.testsTimeoutMs),
+    testsRunner: readPath(quality, ["tests_runner", "testsRunner"], DEFAULT_CONFIG.testsRunner) || DEFAULT_CONFIG.testsRunner,
+    testsPath: readPath(quality, ["tests_path", "testsPath"], DEFAULT_CONFIG.testsPath),
+    coverageRequired: readBoolean(quality, ["coverage_required", "coverageRequired"], DEFAULT_CONFIG.coverageRequired),
+    coverageEnabled: (readBoolean(quality, ["coverage_required", "coverageRequired"], DEFAULT_CONFIG.coverageRequired))
+      || readBoolean(quality, ["coverage_enabled", "coverageEnabled"], DEFAULT_CONFIG.coverageEnabled),
+    coveragePath: readPath(quality, ["coverage_path", "coveragePath"], DEFAULT_CONFIG.coveragePath),
+    coverageMinPercent: num("coverage_min_percent", "coverageMinPercent", DEFAULT_CONFIG.coverageMinPercent),
+    zeitwerkRequired: readBoolean(quality, ["zeitwerk_required", "zeitwerkRequired"], DEFAULT_CONFIG.zeitwerkRequired),
+    zeitwerkEnabled: (readBoolean(quality, ["zeitwerk_required", "zeitwerkRequired"], DEFAULT_CONFIG.zeitwerkRequired))
+      || readBoolean(quality, ["zeitwerk_enabled", "zeitwerkEnabled"], DEFAULT_CONFIG.zeitwerkEnabled),
+    zeitwerkTimeoutMs: num("zeitwerk_timeout_ms", "zeitwerkTimeoutMs", DEFAULT_CONFIG.zeitwerkTimeoutMs),
+    zeitwerkPath: readPath(quality, ["zeitwerk_path", "zeitwerkPath"], DEFAULT_CONFIG.zeitwerkPath),
+    migrationsEnabled: readBoolean(quality, ["migrations_enabled", "migrationsEnabled"], DEFAULT_CONFIG.migrationsEnabled),
   };
 }
 

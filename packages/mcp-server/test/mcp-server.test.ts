@@ -86,7 +86,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it("exposes all 22 rfe_* tools (21 read-only) over MCP with versioned envelopes and bounds", async () => {
+  it("exposes all 23 rfe_* tools (22 read-only) over MCP with versioned envelopes and bounds", async () => {
     const repoService = new RepoService(cache, async ({ repository, revision, query }) => makeFixtureGraph(repository, revision, query));
     const registered = await repoService.registerRepo(repoDir, "shop");
     const mcpServer = createRfeMcpServer({ repoService, uiBaseUrl: "http://127.0.0.1:5173", probeRailsAiContext: async () => "rails-ai-context test" });
@@ -113,6 +113,7 @@ describe("@rails-flow-explorer/mcp-server", () => {
       "rfe_impact_analysis",
       "rfe_list_repositories",
       "rfe_quality_gate",
+      "rfe_rails_checks_report",
       "rfe_refresh_graph",
       "rfe_rubycritic_report",
       "rfe_search_feature",
@@ -128,6 +129,8 @@ describe("@rails-flow-explorer/mcp-server", () => {
     expect(Object.keys(rubyCriticProps)).toEqual(expect.arrayContaining(["repoId", "configPath"]));
     const externalQualityProps = (tools.find((t) => t.name === "rfe_external_quality_report")?.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {};
     expect(Object.keys(externalQualityProps)).toEqual(expect.arrayContaining(["repoId", "configPath"]));
+    const railsChecksProps = (tools.find((t) => t.name === "rfe_rails_checks_report")?.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {};
+    expect(Object.keys(railsChecksProps)).toEqual(expect.arrayContaining(["repoId", "configPath"]));
 
     const capabilities = parseJsonResult<Envelope<{
       provider: string;

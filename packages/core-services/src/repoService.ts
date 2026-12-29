@@ -30,6 +30,11 @@ import {
   runExternalQuality,
   type ExternalQualityReport,
 } from "./externalQuality/index.js";
+import {
+  resolveRailsChecksSettings,
+  runRailsChecks,
+  type RailsChecksReport,
+} from "./railsChecks/index.js";
 import { analyzeSolidAudit, type SolidAuditReport, type SolidPrinciple } from "./solidReport.js";
 import { detectPatterns, type PatternOptions, type PatternReport } from "./patternDetector.js";
 import { computeVerifiedChangedImpact } from "./changedImpactVerification.js";
@@ -438,6 +443,20 @@ export class RepoService {
     const config = await loadConfig(repo.path, configPath);
     const settings = resolveExternalQualitySettings(config);
     return runExternalQuality({
+      repoRoot: repo.path,
+      analyzedRevision: repo.revision,
+      settings,
+    });
+  }
+
+  /** Run Rails checks on demand; disabled checks report `disabled`, never spawn. */
+  async analyzeRailsChecks(repoId: string, configPath?: string): Promise<RailsChecksReport> {
+    const stored = this.cache.getRepo(repoId);
+    if (!stored) throw new RepoValidationError(`Unknown repository id: ${repoId}`);
+    const repo = await this.syncSnapshot(stored);
+    const config = await loadConfig(repo.path, configPath);
+    const settings = resolveRailsChecksSettings(config);
+    return runRailsChecks({
       repoRoot: repo.path,
       analyzedRevision: repo.revision,
       settings,

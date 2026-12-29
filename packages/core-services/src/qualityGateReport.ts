@@ -36,6 +36,7 @@ type RuleFamily =
   | "rubocop"
   | "brakeman"
   | "bundler_audit"
+  | "rails_checks"
   | "other";
 
 const COMPLEXITY_RULES = new Set(["method_lines", "class_lines", "cyclomatic", "parameters", "nesting"]);
@@ -50,6 +51,10 @@ function ruleFamily(rule: string): RuleFamily {
   if (rule.startsWith("rubocop_")) return "rubocop";
   if (rule.startsWith("brakeman_")) return "brakeman";
   if (rule.startsWith("bundler_audit_")) return "bundler_audit";
+  if (rule.startsWith("rails_")) return "rails_checks";
+  if (rule === "tests_unavailable" || rule === "tests_failed"
+    || rule === "coverage_unavailable" || rule === "coverage_failed"
+    || rule === "zeitwerk_unavailable" || rule === "zeitwerk_failed") return "rails_checks";
   return "other";
 }
 
@@ -65,6 +70,7 @@ export function summarizeViolations(violations: readonly QualityViolation[]): Qu
     rubocopViolations: 0,
     brakemanViolations: 0,
     bundlerAuditViolations: 0,
+    railsCheckViolations: 0,
   };
   for (const violation of violations) {
     const family = ruleFamily(violation.rule);
@@ -77,6 +83,7 @@ export function summarizeViolations(violations: readonly QualityViolation[]): Qu
     else if (family === "rubocop") summary.rubocopViolations += 1;
     else if (family === "brakeman") summary.brakemanViolations += 1;
     else if (family === "bundler_audit") summary.bundlerAuditViolations += 1;
+    else if (family === "rails_checks") summary.railsCheckViolations += 1;
   }
   return summary;
 }

@@ -24,6 +24,7 @@ Use the `rails-flow-explorer` MCP server (`rfe_*` tools) as read-only evidence b
 
 - RuboCop, Brakeman and bundler-audit are opt-in and disabled by default. When enabled, call `rfe_external_quality_report` (or the quality gate) and treat each tool's `ok`, `unavailable`, `failed` or `disabled` status as part of the evidence.
 - A `disabled`, `unavailable` or `failed` provider did not verify the change: never report it as clean. Do not attempt `auto-correct` or dependency fixes automatically; report the findings and status honestly.
+- `rfe_rails_checks_report` covers RSpec/Minitest, SimpleCov, Zeitwerk and migrations; treat those statuses as evidence and never claim an unchecked test or runtime check passed.
 
 ## Honest reporting limits
 

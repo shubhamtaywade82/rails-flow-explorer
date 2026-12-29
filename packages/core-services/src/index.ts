@@ -20,6 +20,7 @@ export * from "./solidAnalyzer.js";
 export * from "./solidReport.js";
 export * from "./configLoader.js";
 export * from "./externalQuality/index.js";
+export * from "./railsChecks/index.js";
 export * from "./qualityGate.js";
 export * from "./qualityGateReport.js";
 export * from "./qualityGateScope.js";

@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-018",
+  "title": "Optional test, coverage and Rails checks",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "RSpec and Minitest test execution providers",
+      "description": "Create the railsChecks module with shared types, constants, normalize helpers, bounded RSpec JSON runner and Minitest output parser, plus fixture-backed tests for parsing, severity mapping, malformed reports, missing executables, timeouts, sanitization, scratch cleanup and no repository writes.",
+      "acceptanceCriteria": [
+        "ACC-002",
+        "ACC-003",
+        "ACC-005"
+      ],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core-services/src/railsChecks/types.ts",
+        "packages/core-services/src/railsChecks/constants.ts",
+        "packages/core-services/src/railsChecks/normalize.ts",
+        "packages/core-services/src/railsChecks/tests.ts",
+        "packages/core-services/src/railsChecks/index.ts",
+        "packages/core-services/test/rails-checks-tests.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@rails-flow-explorer/core-services",
+          "exec",
+          "vitest",
+          "run",
+          "test/rails-checks-tests.test.ts"
+        ],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Coverage, migration and Zeitwerk checks",
+      "description": "Implement SimpleCov resultset parsing and threshold findings, migration filename/duplicate/pending scans, and bounded Zeitwerk runner, plus fixture-backed tests for merged coverage, malformed reports, missing reports, migration scans and Zeitwerk exit statuses.",
+      "acceptanceCriteria": [
+        "ACC-002",
+        "ACC-003",
+        "ACC-005"
+      ],
+      "dependencies": [
+        "TASK-001"
+      ],
+      "likelyFiles": [
+        "packages/core-services/src/railsChecks/coverage.ts",
+        "packages/core-services/src/railsChecks/migrations.ts",
+        "packages/core-services/src/railsChecks/zeitwerk.ts",
+        "packages/core-services/src/railsChecks/index.ts",
+        "packages/core-services/test/rails-checks-static-runtime.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@rails-flow-explorer/core-services",
+          "exec",
+          "vitest",
+          "run",
+          "test/rails-checks-static-runtime.test.ts"
+        ],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Config, quality gate, SARIF, overview and RepoService integration",
+      "description": "Add config/runtime fields and settings resolution, map check findings into gate violations and summaries, include railsChecks in overview, describe rules in SARIF, add RepoService analysis entry points, and cover integration plus summary fixtures.",
+      "acceptanceCriteria": [
+        "ACC-001",
+        "ACC-002",
+        "ACC-004",
+        "ACC-005"
+      ],
+      "dependencies": [
+        "TASK-002"
+      ],
+      "likelyFiles": [
+        "packages/core-services/src/railsChecks/settings.ts",
+        "packages/core-services/src/railsChecks/run.ts",
+        "packages/core-services/src/configLoader.ts",
+        "packages/core-services/src/runtime.ts",
+        "packages/core-services/src/qualityGate.ts",
+        "packages/core-services/src/qualityGateReport.ts",
+        "packages/core-services/src/sarifExporter.ts",
+        "packages/core-services/src/qualityOverview.ts",
+        "packages/core-services/src/repoService.ts",
+        "packages/core-services/src/index.ts",
+        "packages/core-services/test/rails-checks-integration.test.ts",
+        "packages/core-services/test/quality-gate-scope.test.ts",
+        "packages/core-services/test/sarif-exporter.test.ts",
+        "packages/core-services/test/external-quality-integration.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@rails-flow-explorer/core-services",
+          "exec",
+          "vitest",
+          "run",
+          "test/rails-checks-integration.test.ts",
+          "test/quality-gate-scope.test.ts",
+          "test/sarif-exporter.test.ts"
+        ],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "MCP rails checks report tool and contracts",
+      "description": "Export railsChecks from core services, expose read-only rfe_rails_checks_report, add it to tool names, capabilities and contract snapshots, and verify envelopes, disabled/unavailable states and provider evidence.",
+      "acceptanceCriteria": [
+        "ACC-006",
+        "ACC-007"
+      ],
+      "dependencies": [
+        "TASK-003"
+      ],
+      "likelyFiles": [
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/src/toolHelpers.ts",
+        "packages/mcp-server/test/rails-checks-mcp.test.ts",
+        "packages/mcp-server/test/mcp-server.test.ts",
+        "packages/mcp-server/test/contract/tools.json",
+        "packages/mcp-server/test/contract/arguments.txt",
+        "packages/mcp-server/README.md"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "rfe-mcp",
+          "exec",
+          "vitest",
+          "run",
+          "test/rails-checks-mcp.test.ts",
+          "test/mcp-server.test.ts"
+        ],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-005",
+      "title": "Documentation and real-tool compatibility tests",
+      "description": "Add compatibility tests for real RSpec and Minitest when installed and skip honestly when absent; document installation, config, env, runner detection, coverage, migrations, Zeitwerk, limitations, execution caveats and CI usage.",
+      "acceptanceCriteria": [
+        "ACC-007",
+        "ACC-008"
+      ],
+      "dependencies": [
+        "TASK-004"
+      ],
+      "likelyFiles": [
+        "README.md",
+        "packages/mcp-server/README.md",
+        "docs/agents/rfe-rails-quality-rules.md",
+        "packages/mcp-server/src/agentRules.ts",
+        "packages/core-services/test/rails-checks-compat.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": [
+          "pnpm",
+          "--filter",
+          "@rails-flow-explorer/core-services",
+          "exec",
+          "vitest",
+          "run",
+          "test/rails-checks-compat.test.ts"
+        ],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-001",
+      "to": "TASK-002",
+      "reason": "Coverage, migrations and Zeitwerk reuse test provider helpers and shared types"
+    },
+    {
+      "from": "TASK-002",
+      "to": "TASK-003",
+      "reason": "Config, gate, SARIF and overview consume all check reports"
+    },
+    {
+      "from": "TASK-003",
+      "to": "TASK-004",
+      "reason": "MCP tool consumes RepoService/core exports"
+    },
+    {
+      "from": "TASK-004",
+      "to": "TASK-005",
+      "reason": "Compatibility tests and documentation cover the complete feature"
+    }
+  ],
+  "verticalSlices": [
+    [
+      "TASK-001",
+      "TASK-002",
+      "TASK-003",
+      "TASK-004",
+      "TASK-005"
+    ]
+  ]
+}

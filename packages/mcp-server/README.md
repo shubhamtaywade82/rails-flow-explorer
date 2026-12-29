@@ -49,6 +49,8 @@ Read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get
 
 `rfe_external_quality_report` (optional `configPath`) returns per-tool RuboCop, Brakeman and bundler-audit reports with explicit `ok`, `unavailable`, `failed` or `disabled` status, versions, normalized findings, summaries and sanitized diagnostics. It runs enabled providers independently of the quality gate and never spawns disabled ones; providers that succeed are listed in `providers` and described in `evidence`, while non-`ok` providers are called out in `unverifiedNotes`.
 
+`rfe_rails_checks_report` (optional `configPath`) runs RSpec/Minitest, SimpleCov coverage, Zeitwerk and migration checks and returns per-check status, findings, summaries and sanitized diagnostics. It runs enabled checks independently of the quality gate and never spawns disabled ones.
+
 `rfe_refresh_graph` is the one exception. It rewrites the cached index for a repository. The kit grants it under its own capability, `code_index.refresh`, and never as a read-only tool.
 
 One tool call may carry at most 100,000 list items and object keys. A larger one is refused before it is validated, so it can't use up the server's memory.

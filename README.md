@@ -91,6 +91,7 @@ Tools (all `rfe_*`). Every response is a versioned envelope: `schemaVersion`, `r
 | `rfe_test_quality` | yes | Test-to-code coverage, assertion density, mock counts and heuristic test smells, optionally narrowed by `focus` |
 | `rfe_rubycritic_report` | yes | Optional RubyCritic (Reek/Flay/Flog) JSON report normalized to RFE paths, ratings, smells, fingerprints and diagnostics; independently callable even when the quality gate keeps RubyCritic disabled |
 | `rfe_external_quality_report` | yes | Optional RuboCop, Brakeman and bundler-audit reports with per-tool status, version, normalized findings, summary and sanitized diagnostics; independently callable even when the providers stay disabled in the gate |
+| `rfe_rails_checks_report` | yes | Optional RSpec/Minitest, SimpleCov, Zeitwerk and migration checks with per-check status, findings, summaries and sanitized diagnostics; independently callable even when the checks stay disabled in the gate |
 | `rfe_refresh_graph` | **no** | Re-reads Git state and invalidates cached graphs. It writes only the RFE cache, never repository files |
 
 Tools that take a symbol, file, or edge id default `query` to a term derived from it when omitted. `symbolId` is accepted as an alias for `symbol`, and `focus`/`focusNodeId` are interchangeable on the feature-graph and impact tools.
@@ -162,6 +163,30 @@ Each provider is reported independently as `ok`, `unavailable`, `failed` or `dis
 Tools run through `child_process.spawn` with argument arrays, sanitized environments, bounded timeouts and external scratch directories that are removed after each run. The provider is read-only: it never writes to the analyzed repository, never runs `auto-correct` (`rubocop -A`), and never updates the advisory database automatically (no implicit `bundler-audit --update`). Limitations: RuboCop checks Ruby source/style only, Brakeman is static Rails security analysis with its usual false positives/negatives, and bundler-audit only matches locked gems against the local advisory database. Compatibility tests in `packages/core-services/test/external-quality-compat.test.ts` exercise the real installed tools and skip honestly when a tool (or advisory database) is unavailable.
 
 In CI, `.github/workflows/ci.yml` installs the optional gems, refreshes the advisory database and runs the test suite. The composite action accepts a comma-separated `external-tools` input (for example `external-tools: rubocop,brakeman,bundler-audit`) to install those tools on the runner before the gate runs; leave it empty to install none.
+
+### Optional test, coverage and Rails checks
+
+RSpec/Minitest execution, SimpleCov coverage, Zeitwerk autoload checks and migration/schema consistency checks are optional and disabled by default. RFE never installs gems or modifies the analyzed repository's source; test execution may create files that the project's own test setup writes. Enable any subset in `.rfe.yml`:
+
+```yaml
+quality:
+  tests_enabled: true
+  tests_required: false
+  tests_timeout_ms: 300000
+  tests_runner: auto
+  tests_path: ""
+  coverage_enabled: true
+  coverage_required: false
+  coverage_path: coverage/.resultset.json
+  coverage_min_percent: 80
+  zeitwerk_enabled: true
+  zeitwerk_required: false
+  zeitwerk_timeout_ms: 120000
+  zeitwerk_path: bin/rails
+  migrations_enabled: true
+```
+
+Environment overrides: `RFE_TESTS_ENABLED`, `RFE_TESTS_REQUIRED`, `RFE_TESTS_TIMEOUT_MS`, `RFE_TESTS_RUNNER`, `RFE_TESTS_PATH`, `RFE_COVERAGE_ENABLED`, `RFE_COVERAGE_REQUIRED`, `RFE_COVERAGE_PATH`, `RFE_COVERAGE_MIN_PERCENT`, `RFE_ZEITWERK_ENABLED`, `RFE_ZEITWERK_REQUIRED`, `RFE_ZEITWERK_TIMEOUT_MS`, `RFE_ZEITWERK_PATH` and `RFE_MIGRATIONS_ENABLED`. `*_required: true` implies enabled and emits `tests_unavailable`/`tests_failed`, `coverage_unavailable`/`coverage_failed` or `zeitwerk_unavailable`/`zeitwerk_failed` when the check cannot run. Findings use `rails_test_failed`, `rails_coverage_below_threshold`, `rails_pending_migration`, `rails_invalid_migration_filename`, `rails_duplicate_migration_version` and `rails_zeitwerk_failed`, and flow through the gate, baselines, changed-file scope, `railsChecks` overview section and SARIF. `rfe_rails_checks_report` runs all checks independently of gate opt-in. Runner detection prefers `bin/rspec`/`rspec` for RSpec and `bin/rails test` or `ruby -Ilib:test` for Minitest; coverage parses SimpleCov `.resultset.json`; migration checks compare `db/migrate` with `db/schema.rb`. Limitations: tests and Zeitwerk execute project code, may require a bootable app/database, and are bounded by timeout; SimpleCov output must already exist unless the test run generates it; migration checks are static and only detect pending/invalid/duplicate versions.
 
 ## Quality gate in CI
 

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-018",
+  "answers": [
+    {
+      "questionId": "users",
+      "value": "Rails developers, CI pipelines and AI coding agents using RFE quality gate, overview, workbench and MCP tools.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T14:44:11.426Z"
+    },
+    {
+      "questionId": "done",
+      "value": "RSpec and Minitest suites execute as bounded optional checks, SimpleCov coverage is parsed and gated, migrations and Zeitwerk checks report stable findings, all integrate with gate/baseline/SARIF/overview/MCP, and tests/lint/typecheck/build pass.",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T14:44:11.426Z"
+    },
+    {
+      "questionId": "rollback",
+      "value": "revert-deploy",
+      "source": "assumption",
+      "answeredAt": "2026-12-29T14:44:11.427Z"
+    },
+    {
+      "questionId": "data-sensitivity",
+      "value": "internal",
+      "source": "user",
+      "answeredAt": "2026-12-29T14:56:38.218Z"
+    },
+    {
+      "questionId": "auth-change",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T14:56:43.529Z"
+    },
+    {
+      "questionId": "production-impact",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T14:56:44.805Z"
+    },
+    {
+      "questionId": "api-compat",
+      "value": "no",
+      "source": "user",
+      "answeredAt": "2026-12-29T14:56:53.964Z"
+    },
+    {
+      "questionId": "latency-target",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T14:56:53.964Z"
+    },
+    {
+      "questionId": "observability",
+      "value": "c",
+      "source": "user",
+      "answeredAt": "2026-12-29T14:56:53.964Z"
+    },
+    {
+      "questionId": "schema-change",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T15:05:04.959Z"
+    },
+    {
+      "questionId": "node-framework",
+      "value": "none",
+      "source": "user",
+      "answeredAt": "2026-12-29T15:05:04.959Z"
+    }
+  ]
+}
