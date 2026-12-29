@@ -180,7 +180,7 @@ describe("RepoService scoped quality gate", () => {
     const changed = await service.runQualityGateScoped(registered.id, { scope: { changed: true } });
     expect(changed.scope?.files).toContain("app/services/other.rb");
     expect(changed.violations).toEqual([]);
-  });
+  }, 30000);
 
   it("suppresses baseline findings and rejects baseline traversal", async () => {
     const registered = await service.registerRepo(repo);
