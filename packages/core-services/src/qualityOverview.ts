@@ -14,6 +14,11 @@ import {
   runExternalQuality,
   type ExternalQualityReport,
 } from "./externalQuality/index.js";
+import {
+  resolveRailsChecksSettings,
+  runRailsChecks,
+  type RailsChecksReport,
+} from "./railsChecks/index.js";
 
 export interface QualityOverviewOptions {
   configPath?: string;
@@ -38,6 +43,7 @@ export interface QualityOverviewReport {
   testQuality: TestQualityReport;
   rubyCritic: RubyCriticAnalysis;
   externalQuality: ExternalQualityReport;
+  railsChecks: RailsChecksReport;
 }
 
 function disabledRubyCritic(analyzedRevision: string): RubyCriticAnalysis {
@@ -96,9 +102,16 @@ export async function analyzeQualityOverview(
     settings: externalSettings,
   });
   progress("external quality analysis complete");
+  const railsSettings = resolveRailsChecksSettings(config);
+  const railsChecks = await runRailsChecks({
+    repoRoot: repoPath,
+    analyzedRevision: graph.revision,
+    settings: railsSettings,
+  });
+  progress("Rails checks complete");
   const gate = buildQualityGateReport(
     graph,
-    { complexity, deadCode, cycles, solid, coupling, patterns: defaultPatterns, rubyCritic, externalQuality },
+    { complexity, deadCode, cycles, solid, coupling, patterns: defaultPatterns, rubyCritic, externalQuality, railsChecks },
     config,
   );
   return {
@@ -116,5 +129,6 @@ export async function analyzeQualityOverview(
     testQuality,
     rubyCritic,
     externalQuality,
+    railsChecks,
   };
 }

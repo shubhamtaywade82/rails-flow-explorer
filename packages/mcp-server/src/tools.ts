@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ComplexityThresholds, ExternalQualityReport, ExternalToolReport, QualityGateReport, QualityGateScopeOptions, RepoService, RubyCriticAnalysis } from "@rails-flow-explorer/core-services";
+import type { ComplexityThresholds, ExternalQualityReport, ExternalToolReport, QualityGateReport, QualityGateScopeOptions, RailsChecksReport, RepoService, RubyCriticAnalysis } from "@rails-flow-explorer/core-services";
 import { isDirtyRevision, isRepositoryRelativePath, readRepositorySource } from "@rails-flow-explorer/core-services";
 import { ExplorerModeSchema, type GraphEvidence } from "@rails-flow-explorer/graph-core";
 // zod 4's own API publishes different input schemas and refusal texts to MCP clients (test/client-contract.test.ts).
@@ -830,6 +830,66 @@ function registerExternalQualityTool(server: McpServer, repoService: RepoService
   });
 }
 
+const RAILS_CHECKS_PROVIDERS: ReadonlyArray<{ key: keyof RailsChecksReport; label: string; tool: string }> = [
+  { key: "tests", label: "Tests", tool: "tests" },
+  { key: "coverage", label: "Coverage", tool: "coverage" },
+  { key: "zeitwerk", label: "Zeitwerk", tool: "zeitwerk" },
+  { key: "migrations", label: "Migrations", tool: "migrations" },
+];
+
+function railsChecksRevision(report: RailsChecksReport): string {
+  return report.tests.analyzedRevision
+    || report.coverage.analyzedRevision
+    || report.zeitwerk.analyzedRevision
+    || report.migrations.analyzedRevision;
+}
+
+function railsChecksEvidence(report: RailsChecksReport): GraphEvidence[] {
+  return RAILS_CHECKS_PROVIDERS
+    .map(({ key, label }) => ({ label, checkReport: report[key] }))
+    .filter(({ checkReport }) => checkReport.status === "ok")
+    .map(({ label, checkReport }) => ({
+      provider: checkReport.check,
+      kind: "runtime_observation" as const,
+      description: `${label} check analyzed revision ${checkReport.analyzedRevision}: ${checkReport.summary.total} finding(s) (${checkReport.summary.errors} error(s), ${checkReport.summary.warnings} warning(s)).`,
+    }));
+}
+
+function railsChecksNotes(report: RailsChecksReport): string[] {
+  return RAILS_CHECKS_PROVIDERS
+    .map(({ key, label }) => ({ label, checkReport: report[key] }))
+    .filter(({ checkReport }) => checkReport.status !== "ok")
+    .map(({ label, checkReport }) =>
+      `${label} check ${checkReport.status}: ${checkReport.reason ?? "no reason reported"}`);
+}
+
+function registerRailsChecksTool(server: McpServer, repoService: RepoService): void {
+  server.registerTool("rfe_rails_checks_report", {
+    description: "Run optional RSpec/Minitest, SimpleCov coverage, Zeitwerk and migration checks independently of the quality gate and return normalized findings, statuses, versions and diagnostics as versioned evidence.",
+    inputSchema: {
+      repoId: z.string().min(1),
+      configPath: z.string().min(1).optional().describe("Path to an RFE config file relative to the repository root."),
+    },
+    annotations: RO,
+  }, async ({ repoId, configPath }) => {
+    try {
+      const report = await repoService.analyzeRailsChecks(repoId, configPath);
+      const revision = railsChecksRevision(report);
+      return envelopeResult(report, {
+        repository: repoId,
+        revision,
+        providers: RAILS_CHECKS_PROVIDERS
+          .filter(({ key }) => report[key].status === "ok")
+          .map(({ tool }) => tool),
+        evidence: railsChecksEvidence(report),
+        unverifiedNotes: revisionNotes(revision, railsChecksNotes(report)),
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  });
+}
+
 function registerRefreshTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_refresh_graph", {
     description: "Refresh repository Git SHA/dirty fingerprint and invalidate stale graph cache entries. Writes only the RFE cache, never repository files.",
@@ -866,6 +926,7 @@ export function registerRfeTools(server: McpServer, repoService: RepoService, ui
   registerQualityGateTool(server, repoService);
   registerRubyCriticTool(server, repoService);
   registerExternalQualityTool(server, repoService);
+  registerRailsChecksTool(server, repoService);
   registerDesignPatternsTool(server, repoService);
   registerTestQualityTool(server, repoService);
   registerRefreshTool(server, repoService);

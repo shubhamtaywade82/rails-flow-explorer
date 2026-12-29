@@ -14,6 +14,11 @@ import {
   type ExternalQualityReport,
   type ExternalToolReport,
 } from "./externalQuality/index.js";
+import {
+  resolveRailsChecksSettings,
+  runRailsChecks,
+  type RailsChecksReport,
+} from "./railsChecks/index.js";
 
 interface ExternalGateDescriptor {
   prefix: "rubocop" | "brakeman" | "bundler_audit";
@@ -56,6 +61,7 @@ export interface QualityGateSummary {
   rubocopViolations: number;
   brakemanViolations: number;
   bundlerAuditViolations: number;
+  railsCheckViolations: number;
 }
 
 export interface QualityGateReport {
@@ -80,6 +86,7 @@ export interface QualityGateInputs {
   patterns: PatternReport;
   rubyCritic?: RubyCriticAnalysis;
   externalQuality?: ExternalQualityReport;
+  railsChecks?: RailsChecksReport;
 }
 
 function nodeLine(node: GraphNode): number | undefined {
@@ -292,6 +299,41 @@ function collectExternalQuality(
   ];
 }
 
+function collectRailsChecks(report: RailsChecksReport | undefined, config: RfeQualityConfig): QualityViolation[] {
+  if (!report) return [];
+  const violations: QualityViolation[] = [];
+  for (const check of [report.tests, report.coverage, report.zeitwerk, report.migrations]) {
+    for (const finding of check.findings) {
+      violations.push({
+        rule: finding.rule,
+        file: finding.file,
+        ...(finding.line !== undefined ? { line: finding.line } : {}),
+        message: finding.message,
+        severity: finding.severity,
+        fingerprint: finding.fingerprint,
+      });
+    }
+  }
+  const descriptors = [
+    { report: report.tests, required: config.testsRequired, prefix: "tests", label: "Tests" },
+    { report: report.coverage, required: config.coverageRequired, prefix: "coverage", label: "Coverage" },
+    { report: report.zeitwerk, required: config.zeitwerkRequired, prefix: "zeitwerk", label: "Zeitwerk" },
+  ] as const;
+  for (const descriptor of descriptors) {
+    if (!descriptor.required) continue;
+    if (descriptor.report.status !== "unavailable" && descriptor.report.status !== "failed") continue;
+    violations.push({
+      rule: descriptor.report.status === "unavailable"
+        ? `${descriptor.prefix}_unavailable`
+        : `${descriptor.prefix}_failed`,
+      file: ".rfe.yml",
+      message: `${descriptor.label} is required but ${descriptor.report.status}: ${descriptor.report.reason ?? "no reason reported"}`,
+      severity: "error",
+    });
+  }
+  return violations;
+}
+
 /** Build a quality gate report from analyzer results that were already computed. */
 export function buildQualityGateReport(
   graph: FeatureGraph,
@@ -306,6 +348,7 @@ export function buildQualityGateReport(
   const forbidden = collectForbiddenPatterns(inputs.patterns, config);
   const rubyCritic = collectRubyCritic(inputs.rubyCritic, config);
   const externalQuality = collectExternalQuality(inputs.externalQuality, config);
+  const railsChecks = collectRailsChecks(inputs.railsChecks, config);
   const violations = [
     ...complexity,
     ...deadCode,
@@ -315,6 +358,7 @@ export function buildQualityGateReport(
     ...forbidden,
     ...rubyCritic,
     ...externalQuality,
+    ...railsChecks,
   ].map((violation) => ({
     ...violation,
     fingerprint: violation.fingerprint ?? violationFingerprint(violation),
@@ -352,6 +396,12 @@ export async function runQualityGate(
     analyzedRevision: graph.revision,
     settings: externalSettings,
   });
+  const railsSettings = resolveRailsChecksSettings(config);
+  const railsChecks = await runRailsChecks({
+    repoRoot: repoPath,
+    analyzedRevision: graph.revision,
+    settings: railsSettings,
+  });
   const inputs: QualityGateInputs = {
     complexity,
     deadCode: detectDeadCode(graph),
@@ -361,6 +411,7 @@ export async function runQualityGate(
     patterns: detectPatterns(graph),
     ...(rubyCritic ? { rubyCritic } : {}),
     externalQuality,
+    railsChecks,
   };
   return buildQualityGateReport(graph, inputs, config);
 }

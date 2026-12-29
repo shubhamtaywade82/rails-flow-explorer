@@ -1,0 +1,97 @@
+import { runCoverage } from "./coverage.js";
+import { runMigrations } from "./migrations.js";
+import { runTests } from "./tests.js";
+import { runZeitwerk } from "./zeitwerk.js";
+import type { RailsChecksReport } from "./types.js";
+import type { RailsChecksSettings } from "./settings.js";
+
+export interface RunRailsChecksOptions {
+  repoRoot: string;
+  analyzedRevision: string;
+  settings: RailsChecksSettings;
+  generatedAt?: string;
+}
+
+const TOOL_HINTS = {
+  tests: { label: "Tests", configKey: "tests_enabled", envKey: "RFE_TESTS_ENABLED" },
+  coverage: { label: "Coverage", configKey: "coverage_enabled", envKey: "RFE_COVERAGE_ENABLED" },
+  zeitwerk: { label: "Zeitwerk", configKey: "zeitwerk_enabled", envKey: "RFE_ZEITWERK_ENABLED" },
+  migrations: { label: "Migrations", configKey: "migrations_enabled", envKey: "RFE_MIGRATIONS_ENABLED" },
+} as const;
+
+export function disabledRailsCheckReport(
+  check: "tests" | "coverage" | "zeitwerk" | "migrations",
+  analyzedRevision: string,
+  generatedAt = new Date().toISOString(),
+): RailsChecksReport[typeof check] {
+  const hint = TOOL_HINTS[check];
+  const base = {
+    analyzedRevision,
+    generatedAt,
+    diagnostics: [],
+    findings: [],
+    summary: { total: 0, errors: 0, warnings: 0 },
+  };
+  if (check === "tests") {
+    return { check: "tests", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+  }
+  if (check === "coverage") {
+    return { check: "coverage", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+  }
+  if (check === "zeitwerk") {
+    return { check: "zeitwerk", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+  }
+  return { check: "migrations", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+}
+
+export async function runRailsChecks(options: RunRailsChecksOptions): Promise<RailsChecksReport> {
+  const timestamp = options.generatedAt ?? new Date().toISOString();
+  const base = { repoRoot: options.repoRoot, analyzedRevision: options.analyzedRevision, generatedAt: timestamp };
+
+  const tests = options.settings.tests.enabled
+    ? await runTests({
+        ...base,
+        stateRoot: options.settings.tests.stateRoot,
+        enabled: true,
+        required: options.settings.tests.required,
+        runner: options.settings.tests.runner ?? "auto",
+        executable: options.settings.tests.executable,
+        timeoutMs: options.settings.tests.timeoutMs,
+        excludedPaths: options.settings.tests.excludedPaths,
+      })
+    : disabledRailsCheckReport("tests", options.analyzedRevision, timestamp) as import("./types.js").TestsCheckReport;
+
+  const coverage = options.settings.coverage.enabled
+    ? await runCoverage({
+        ...base,
+        enabled: true,
+        required: options.settings.coverage.required,
+        coveragePath: options.settings.coverage.coveragePath ?? "coverage/.resultset.json",
+        minPercent: options.settings.coverage.coverageMinPercent ?? 80,
+        excludedPaths: options.settings.coverage.excludedPaths,
+      })
+    : disabledRailsCheckReport("coverage", options.analyzedRevision, timestamp) as import("./types.js").CoverageCheckReport;
+
+  const zeitwerk = options.settings.zeitwerk.enabled
+    ? await runZeitwerk({
+        ...base,
+        stateRoot: options.settings.zeitwerk.stateRoot,
+        enabled: true,
+        required: options.settings.zeitwerk.required,
+        executable: options.settings.zeitwerk.executable,
+        timeoutMs: options.settings.zeitwerk.timeoutMs,
+      })
+    : disabledRailsCheckReport("zeitwerk", options.analyzedRevision, timestamp) as import("./types.js").ZeitwerkCheckReport;
+
+  const migrations = options.settings.migrations.enabled
+    ? await runMigrations({
+        repoRoot: options.repoRoot,
+        analyzedRevision: options.analyzedRevision,
+        enabled: true,
+        generatedAt: timestamp,
+        excludedPaths: options.settings.migrations.excludedPaths,
+      })
+    : disabledRailsCheckReport("migrations", options.analyzedRevision, timestamp) as import("./types.js").MigrationsCheckReport;
+
+  return { tests, coverage, zeitwerk, migrations };
+}

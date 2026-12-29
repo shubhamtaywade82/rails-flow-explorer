@@ -54,6 +54,7 @@ function sampleReport(): QualityGateReport {
       rubocopViolations: 0,
       brakemanViolations: 0,
       bundlerAuditViolations: 0,
+      railsCheckViolations: 0,
     },
   };
 }

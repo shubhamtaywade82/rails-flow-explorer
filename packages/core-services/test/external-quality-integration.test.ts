@@ -485,6 +485,7 @@ describe("external quality quality-gate integration", () => {
       rubocopViolations: 3,
       brakemanViolations: 2,
       bundlerAuditViolations: 2,
+      railsCheckViolations: 0,
     });
     expect(report.violations.map((violation) => violation.rule)).toEqual([
       "rubocop_style_documentation",
@@ -543,6 +544,7 @@ describe("external quality quality-gate integration", () => {
       rubocopViolations: 0,
       brakemanViolations: 2,
       bundlerAuditViolations: 2,
+      railsCheckViolations: 0,
     });
 
     const scoped = filterQualityGateReport(report, {
@@ -557,6 +559,7 @@ describe("external quality quality-gate integration", () => {
       rubocopViolations: 0,
       brakemanViolations: 0,
       bundlerAuditViolations: 2,
+      railsCheckViolations: 0,
     });
 
     const baseline = buildQualityGateBaseline(report, "rev-ext");
@@ -601,6 +604,7 @@ describe("external quality quality-gate integration", () => {
       rubocopViolations: 1,
       brakemanViolations: 1,
       bundlerAuditViolations: 1,
+      railsCheckViolations: 0,
     });
 
     const optional = buildQualityGateReport(
@@ -615,6 +619,7 @@ describe("external quality quality-gate integration", () => {
       rubocopViolations: 0,
       brakemanViolations: 0,
       bundlerAuditViolations: 0,
+      railsCheckViolations: 0,
     });
   });
 });
@@ -673,6 +678,7 @@ describe("external quality runtime integration", () => {
       rubocopViolations: 0,
       brakemanViolations: 0,
       bundlerAuditViolations: 0,
+      railsCheckViolations: 0,
     });
     expect(await exists(markers.rubocop)).toBe(false);
     expect(await exists(markers.brakeman)).toBe(false);
@@ -698,6 +704,7 @@ describe("external quality runtime integration", () => {
       rubocopViolations: 3,
       brakemanViolations: 2,
       bundlerAuditViolations: 2,
+      railsCheckViolations: 0,
     });
     expect(gate.violations.map((violation) => violation.rule)).toEqual([
       "rubocop_style_documentation",

@@ -165,3 +165,87 @@ export function parseBundlerAuditPath(raw: string | undefined): string | undefin
 export function defaultBundlerAuditStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
   return path.join(path.dirname(defaultDbPath(env, home)), "bundler-audit");
 }
+
+const MIN_RAILS_CHECKS_TIMEOUT_MS = 1_000;
+const MAX_RAILS_CHECKS_TIMEOUT_MS = 600_000;
+
+function parseRailsChecksTimeoutMs(raw: string | undefined, name: string): number | undefined {
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < MIN_RAILS_CHECKS_TIMEOUT_MS || value > MAX_RAILS_CHECKS_TIMEOUT_MS) {
+    throw new Error(`${name} must be an integer from ${MIN_RAILS_CHECKS_TIMEOUT_MS} to ${MAX_RAILS_CHECKS_TIMEOUT_MS}, got "${raw}"`);
+  }
+  return value;
+}
+
+export function parseTestsEnabled(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_TESTS_ENABLED");
+}
+
+export function parseTestsRequired(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_TESTS_REQUIRED");
+}
+
+export function parseTestsTimeoutMs(raw: string | undefined): number | undefined {
+  return parseRailsChecksTimeoutMs(raw, "RFE_TESTS_TIMEOUT_MS");
+}
+
+export function parseTestsRunner(raw: string | undefined): "auto" | "rspec" | "minitest" | undefined {
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const value = raw.trim().toLowerCase();
+  if (value === "auto" || value === "rspec" || value === "minitest") return value;
+  throw new Error(`RFE_TESTS_RUNNER must be "auto", "rspec" or "minitest", got "${raw}"`);
+}
+
+export function parseTestsPath(raw: string | undefined): string | undefined {
+  return parseExternalPath(raw);
+}
+
+export function parseCoverageEnabled(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_COVERAGE_ENABLED");
+}
+
+export function parseCoverageRequired(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_COVERAGE_REQUIRED");
+}
+
+export function parseCoveragePath(raw: string | undefined): string | undefined {
+  return parseExternalPath(raw);
+}
+
+export function parseCoverageMinPercent(raw: string | undefined): number | undefined {
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0 || value > 100) {
+    throw new Error(`RFE_COVERAGE_MIN_PERCENT must be a number from 0 to 100, got "${raw}"`);
+  }
+  return value;
+}
+
+export function parseZeitwerkEnabled(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_ZEITWERK_ENABLED");
+}
+
+export function parseZeitwerkRequired(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_ZEITWERK_REQUIRED");
+}
+
+export function parseZeitwerkTimeoutMs(raw: string | undefined): number | undefined {
+  return parseRailsChecksTimeoutMs(raw, "RFE_ZEITWERK_TIMEOUT_MS");
+}
+
+export function parseZeitwerkPath(raw: string | undefined): string | undefined {
+  return parseExternalPath(raw);
+}
+
+export function parseMigrationsEnabled(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_MIGRATIONS_ENABLED");
+}
+
+export function defaultTestsStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
+  return path.join(path.dirname(defaultDbPath(env, home)), "tests");
+}
+
+export function defaultZeitwerkStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
+  return path.join(path.dirname(defaultDbPath(env, home)), "zeitwerk");
+}

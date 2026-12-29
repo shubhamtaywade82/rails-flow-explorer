@@ -14,6 +14,7 @@ export interface ExternalProcessOptions {
 
 export interface ExternalProcessOutcome {
   exitCode: number | null;
+  stdout: string;
   stderr: string;
   spawnFailed: boolean;
   timedOut: boolean;
@@ -31,13 +32,15 @@ export function runBoundedProcess(
   options: ExternalProcessOptions,
 ): Promise<ExternalProcessOutcome> {
   return new Promise((resolve) => {
+    let stdout = "";
     let stderr = "";
     let timedOut = false;
     let settled = false;
+    const MAX_STDOUT_CHARS = 262_144;
     const child = spawn(command, args, {
       cwd: options.cwd,
       env: buildSanitizedEnv(options.env ?? process.env),
-      stdio: ["ignore", "ignore", "pipe"],
+      stdio: ["ignore", "pipe", "pipe"],
     });
     const finish = (outcome: ExternalProcessOutcome): void => {
       if (settled) return;
@@ -49,12 +52,16 @@ export function runBoundedProcess(
       timedOut = true;
       child.kill("SIGKILL");
     }, options.timeoutMs);
+    child.stdout?.on("data", (chunk: Buffer) => {
+      if (stdout.length >= MAX_STDOUT_CHARS) return;
+      stdout += chunk.toString("utf8").slice(0, MAX_STDOUT_CHARS - stdout.length);
+    });
     child.stderr?.on("data", (chunk: Buffer) => {
       if (stderr.length >= MAX_STDERR_CHARS) return;
       stderr += chunk.toString("utf8").slice(0, MAX_STDERR_CHARS - stderr.length);
     });
-    child.on("error", () => finish({ exitCode: null, stderr, spawnFailed: true, timedOut }));
-    child.on("close", (exitCode) => finish({ exitCode, stderr, spawnFailed: false, timedOut }));
+    child.on("error", () => finish({ exitCode: null, stdout, stderr, spawnFailed: true, timedOut }));
+    child.on("close", (exitCode) => finish({ exitCode, stdout, stderr, spawnFailed: false, timedOut }));
   });
 }
 

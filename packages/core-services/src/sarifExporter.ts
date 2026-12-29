@@ -98,9 +98,25 @@ function describeExternalRule(id: string): string | null {
   return null;
 }
 
+const RAILS_CHECK_DESCRIPTIONS: Record<string, string> = {
+  rails_test_failed: "A test example failed",
+  rails_test_run_errors: "Test run reported errors outside of examples",
+  rails_coverage_below_threshold: "Line coverage below configured threshold",
+  rails_zeitwerk_failed: "Rails Zeitwerk autoload check failed",
+  rails_pending_migration: "Migration is newer than db/schema.rb",
+  rails_invalid_migration_filename: "Invalid migration filename",
+  rails_duplicate_migration_version: "Duplicate migration version",
+  tests_unavailable: "Tests are required but unavailable",
+  tests_failed: "Tests are required but did not complete",
+  coverage_unavailable: "Coverage is required but unavailable",
+  coverage_failed: "Coverage is required but did not complete",
+  zeitwerk_unavailable: "Zeitwerk is required but unavailable",
+  zeitwerk_failed: "Zeitwerk is required but did not complete",
+};
+
 function describeRule(id: string): string {
   if (id.startsWith("forbidden_pattern_")) return `Forbidden design pattern: ${id.slice("forbidden_pattern_".length)}`;
-  return describeRubyCriticRule(id) ?? describeExternalRule(id) ?? RULE_DESCRIPTIONS[id] ?? id;
+  return describeRubyCriticRule(id) ?? describeExternalRule(id) ?? RAILS_CHECK_DESCRIPTIONS[id] ?? RULE_DESCRIPTIONS[id] ?? id;
 }
 
 function relatedLocations(violation: QualityViolation): SarifResult["relatedLocations"] {

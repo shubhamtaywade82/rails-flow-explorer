@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-018",
+  "lockedAt": "2026-12-29T15:05:05.867Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-002",
+        "ACC-003",
+        "ACC-005"
+      ],
+      "criteriaHash": "cab1fdfe5754fd36da12b1edcbe8f960a48cd029a901a36c734188c2f89c2526"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-002",
+        "ACC-003",
+        "ACC-005"
+      ],
+      "criteriaHash": "cab1fdfe5754fd36da12b1edcbe8f960a48cd029a901a36c734188c2f89c2526"
+    },
+    {
+      "taskId": "TASK-003",
+      "criteria": [
+        "ACC-001",
+        "ACC-002",
+        "ACC-004",
+        "ACC-005"
+      ],
+      "criteriaHash": "395346d4a2a9cbaf6b7a9f5766c171562cf18111c3441852db9ce93c83fb015f"
+    },
+    {
+      "taskId": "TASK-004",
+      "criteria": [
+        "ACC-006",
+        "ACC-007"
+      ],
+      "criteriaHash": "44b68d863474db9e1974c8c5bcc0afeaebcb20eef88531412cf5efb4e154fa7c"
+    },
+    {
+      "taskId": "TASK-005",
+      "criteria": [
+        "ACC-007",
+        "ACC-008"
+      ],
+      "criteriaHash": "687c19612745a81dd3e836bda079fc9ac6971a8993480d9a894ee00d537352ca"
+    }
+  ],
+  "lockHash": "382cec9d8e2015d5416cc5658053bc2115690352be12e5af43e2f6be325a2bb0"
+}
