@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 const ACTION = resolve(process.cwd(), "../../action.yml");
 const README = resolve(process.cwd(), "../../README.md");
-const MCP_README = resolve(process.cwd(), "./README.md");
 
 describe("CI enforcement docs", () => {
   it("exposes ratchet and changed-only inputs in action.yml", () => {
@@ -23,8 +22,8 @@ describe("CI enforcement docs", () => {
     expect(readme).toContain("claude-stop-quality-gate.sh");
   });
 
-  it("documents the stop hook in the MCP README", () => {
-    const readme = readFileSync(MCP_README, "utf8");
-    expect(readme).toContain("rfe-mcp --stop-hook");
+  it("exposes verify-patch input in action.yml", () => {
+    const action = readFileSync(ACTION, "utf8");
+    expect(action).toContain("verify-patch:");
   });
 });

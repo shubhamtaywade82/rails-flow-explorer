@@ -204,6 +204,14 @@ Agents can enforce the same rule at completion time with the host-neutral stop h
 rfe-mcp --stop-hook
 ```
 
+Before declaring a change complete, run the full patch verifier:
+
+```bash
+rfe-mcp --verify-patch
+```
+
+It runs the changed-files gate (with baseline ratchet) and, when enabled, the Rails checks, and emits a JSON verdict with `passed`, `exitCode`, `changedFiles`, `revision`, `qualityGate` and (when enabled) `railsChecks`. Exit code is 0 on pass (or with `--allow-failures`) and 1 otherwise. The stop hook enforces the same gate at completion time, closing the edit-verify-declare loop.
+
 It reads the hook event from stdin, runs the changed-files gate against the repository baseline in ratchet mode, and emits `{"decision":"block","reason":...}` (exit code 2) when the gate fails, or exits 0 silently when it passes or the directory is not a Rails/Ruby repository. The Claude Code example at `docs/agents/hooks/claude-stop-quality-gate.sh` delegates to it, and opencode can invoke the same command from a `Stop` hook. The composite GitHub Action exposes `ratchet`, `ratchet-strict`, `changed-only` and `base` inputs for the same enforcement in CI.
 
 ## Quality gate in CI

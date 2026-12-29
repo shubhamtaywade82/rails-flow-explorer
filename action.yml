@@ -41,6 +41,10 @@ inputs:
     description: "Git ref to compare against when changed-only is enabled"
     required: false
     default: ""
+  verify-patch:
+    description: "Run rfe-mcp --verify-patch instead of the plain quality gate, producing a combined JSON verdict"
+    required: false
+    default: "false"
 outputs:
   sarif-file:
     description: "Path to the generated SARIF report"
@@ -92,6 +96,7 @@ runs:
         RFE_BASE: ${{ inputs.base }}
         RFE_RATCHET: ${{ inputs.ratchet }}
         RFE_RATCHET_STRICT: ${{ inputs.ratchet-strict }}
+        RFE_VERIFY_PATCH: ${{ inputs.verify-patch }}
       run: |
         set -euo pipefail
         repo_path="$RFE_REPO_PATH"
@@ -102,7 +107,11 @@ runs:
           *) sarif_file="$GITHUB_WORKSPACE/$sarif_file" ;;
         esac
         markdown_file="$RUNNER_TEMP/rfe-quality-gate.md"
-        args=(--quality-gate --repo "$repo_path" --format sarif --output "$sarif_file" --markdown-output "$markdown_file")
+        if [ "${RFE_VERIFY_PATCH:-false}" = "true" ]; then
+          args=(--verify-patch --repo "$repo_path" --format json --output "$sarif_file" --markdown-output "$markdown_file")
+        else
+          args=(--quality-gate --repo "$repo_path" --format sarif --output "$sarif_file" --markdown-output "$markdown_file")
+        fi
         if [ -n "${RFE_CONFIG_PATH:-}" ]; then args+=(--config-path "$RFE_CONFIG_PATH"); fi
         if [ "${RFE_FAIL_ON_ERROR:-true}" = "false" ]; then args+=(--allow-failures); fi
         if [ "${RFE_CHANGED_ONLY:-false}" = "true" ]; then args+=(--changed); fi
