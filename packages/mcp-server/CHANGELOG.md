@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.10.0...v0.11.0) (2026-12-29)
+
+
+### Features
+
+* add optional RubyCritic quality analysis provider ([0119e83](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/0119e8391c67dea7fe8e24ccfd054d3dad877edc))
+* add optional RubyCritic quality analysis provider (FEAT-016) ([fda767d](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/fda767d5de610c8644a420f46be6cac34a3d5934))
+
 ## [0.10.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.9.0...v0.10.0) (2026-12-27)
 
 
