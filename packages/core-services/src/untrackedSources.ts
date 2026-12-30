@@ -5,6 +5,7 @@ import { open, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { refusal, unread, type GitDigest } from "./gitDigest.js";
+import { safeGitEnv } from "./safeGit.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -21,7 +22,8 @@ const BLOCK = 4096;
 async function untrackedSources(repoPath: string): Promise<string[] | GitDigest> {
   const args = ["-C", repoPath, "ls-files", "--others", "--exclude-standard", "-z", "--", ...SOURCES];
   try {
-    const { stdout } = await execFileAsync("git", args, { timeout: 5000, maxBuffer: 16 * 1024 * 1024 });
+    const env = await safeGitEnv(repoPath, "ls-files");
+    const { stdout } = await execFileAsync("git", args, { timeout: 5000, maxBuffer: 16 * 1024 * 1024, env });
     return stdout.split("\0").filter(Boolean).sort();
   } catch (err) {
     const { code, stderr } = err as { code?: unknown; stderr?: unknown };

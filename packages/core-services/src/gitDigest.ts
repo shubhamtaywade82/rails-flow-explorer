@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
 import path from "node:path";
+import { safeGitArgs, safeGitEnv } from "./safeGit.js";
 
 const TIMEOUT_MS = 15_000;
 const MAX_REASON = 200;
@@ -48,11 +49,13 @@ async function withoutRepository(repoPath: string, reason: string): Promise<GitD
 }
 
 /** Digests what git prints without holding it, so the size of the output is no limit. */
-export function gitDigest(repoPath: string, args: string[]): Promise<GitDigest> {
+export async function gitDigest(repoPath: string, args: string[]): Promise<GitDigest> {
+  // The reason is recognised by git's English words.
+  const base = { ...process.env, LC_ALL: "C", LANGUAGE: "C" };
+  const env = await safeGitEnv(repoPath, args[0]!, base).catch(() => null);
+  if (!env) return unread(refusal(null, ""));
   return new Promise((resolve) => {
-    // The reason is recognised by git's English words.
-    const env = { ...process.env, LC_ALL: "C", LANGUAGE: "C" };
-    const child = spawn("git", ["-C", repoPath, ...args], { stdio: ["ignore", "pipe", "pipe"], timeout: TIMEOUT_MS, env });
+    const child = spawn("git", ["-C", repoPath, ...safeGitArgs(args)], { stdio: ["ignore", "pipe", "pipe"], timeout: TIMEOUT_MS, env });
     const hash = createHash("sha256");
     let printed = false;
     let stderr = "";
