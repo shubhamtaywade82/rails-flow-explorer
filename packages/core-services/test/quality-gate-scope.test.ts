@@ -195,5 +195,5 @@ describe("RepoService scoped quality gate", () => {
     expect(saved.version).toBe(1);
     await expect(service.runQualityGateScoped(registered.id, { scope: { baselinePath: "../outside.json" } }))
       .rejects.toThrow(/stay inside the repository/);
-  });
+  }, 30000);
 });

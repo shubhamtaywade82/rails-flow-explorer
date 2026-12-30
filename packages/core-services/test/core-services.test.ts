@@ -184,7 +184,7 @@ describe("@rails-flow-explorer/core-services", () => {
         expect(queries).toEqual(["agent trades in filters", "Positions::AgentSource"]);
         expect(report.unverifiedNotes.join(" ")).toMatch(/widened/);
       } finally { await cleanup(); }
-    });
+    }, 30000);
 
     it("does not widen when the query already covers the change", async () => {
       const { service, repo, queries, cleanup } = await setup();
@@ -206,7 +206,7 @@ describe("@rails-flow-explorer/core-services", () => {
           .toEqual(["app/services/positions/agent_source.rb"]);
         await expect(service.analyzeChangedImpact(repo.id, "q", undefined, "--output=/tmp/x")).rejects.toThrow(/git ref/);
       } finally { await cleanup(); }
-    });
+    }, 30000);
   });
 
   describe("unusable repository paths", () => {

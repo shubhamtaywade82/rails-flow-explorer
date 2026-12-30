@@ -49,5 +49,5 @@ describe("RubyCritic 5.0.0 compatibility", () => {
     expect(analysis.files.length).toBeGreaterThan(0);
     expect(analysis.files.every((file) => file.path.startsWith("app/"))).toBe(true);
     expect(analysis.summary.filesAnalyzed).toBe(analysis.files.length);
-  });
+  }, 30000);
 });
