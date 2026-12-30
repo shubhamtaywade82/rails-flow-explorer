@@ -6,6 +6,7 @@
 ### ⚠ BREAKING CHANGES
 
 * *_path program keys in .rfe.yml are ignored, and rubocop_enabled, tests_enabled and zeitwerk_enabled in .rfe.yml no longer start those checks on their own.
+* applications are no longer booted by default; set RFE_BOOT_APP=true for code you trust ([#72](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/72))
 
 ### Features
 
