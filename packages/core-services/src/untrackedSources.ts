@@ -5,6 +5,7 @@ import { open, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { refusal, unread, type GitDigest } from "./gitDigest.js";
+import { safeGit } from "./safeGit.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -19,9 +20,10 @@ const BLOCK = 4096;
 
 /** The files git does not track, or why git did not name them all. */
 async function untrackedSources(repoPath: string): Promise<string[] | GitDigest> {
-  const args = ["-C", repoPath, "ls-files", "--others", "--exclude-standard", "-z", "--", ...SOURCES];
+  const args = ["ls-files", "--others", "--exclude-standard", "-z", "--", ...SOURCES];
   try {
-    const { stdout } = await execFileAsync("git", args, { timeout: 5000, maxBuffer: 16 * 1024 * 1024 });
+    const git = await safeGit(repoPath, args);
+    const { stdout } = await execFileAsync("git", git.args, { timeout: 5000, maxBuffer: 16 * 1024 * 1024, env: git.env });
     return stdout.split("\0").filter(Boolean).sort();
   } catch (err) {
     const { code, stderr } = err as { code?: unknown; stderr?: unknown };
