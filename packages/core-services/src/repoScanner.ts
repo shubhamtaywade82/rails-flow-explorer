@@ -3,6 +3,7 @@ import { access, readdir, realpath, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { safeGit } from "./safeGit.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -31,7 +32,8 @@ export class ScanDirectoryError extends Error {
 
 async function runGit(repoPath: string, args: string[], fallback: string): Promise<string> {
   try {
-    const { stdout } = await execFileAsync("git", ["-C", repoPath, ...args], { timeout: 3000 });
+    const git = await safeGit(repoPath, args);
+    const { stdout } = await execFileAsync("git", git.args, { timeout: 3000, env: git.env });
     return stdout.trim() || fallback;
   } catch {
     return fallback;

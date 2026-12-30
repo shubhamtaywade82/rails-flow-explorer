@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeatureGraph } from "@rails-flow-explorer/graph-core";
 import { CacheStore, RepoService } from "../src/index.js";
 
+/** Sets $sub to git's subcommand: the first argument that is not -C, -c or the value of one. */
+const FIND_SUBCOMMAND = `skip=; sub=; for a in "$@"; do if [ -n "$skip" ]; then skip=; continue; fi; case "$a" in -C|-c) skip=1;; *) sub="$a"; break;; esac; done`;
+
 /** A git that will not answer says nothing about the checkout, so nothing cached may pass for current. */
 describe("a checkout git does not read", () => {
   let tmp: string;
@@ -111,7 +114,7 @@ describe("a checkout git does not read", () => {
     const real = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
     const { id } = await service.registerRepo(repo);
     await write("config/routes.rb", "Rails.application.routes.draw { root 'a#b' }\n");
-    await standInGit(`[ "$3" = "diff" ] && printf 'half a diff' && kill -9 $$\nexec "${real}" "$@"`);
+    await standInGit(`${FIND_SUBCOMMAND}\n[ "$sub" = "diff" ] && printf 'half a diff' && kill -9 $$\nexec "${real}" "$@"`);
     const first = await ask(id);
     const second = await ask(id);
     expect(second.revision).not.toBe(first.revision);
