@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { gitDigest } from "./gitDigest.js";
-import { safeGitArgs, safeGitEnv } from "./safeGit.js";
+import { safeGit } from "./safeGit.js";
 import { untrackedSourcesDigest } from "./untrackedSources.js";
 
 const execFileAsync = promisify(execFile);
@@ -20,8 +20,8 @@ const MAX_GIT_OUTPUT = 64 * 1024 * 1024;
 /** What git prints, or +fallback+ when it prints nothing or fails. */
 export async function runGit(repoPath: string, args: string[], fallback: string): Promise<string> {
   try {
-    const env = await safeGitEnv(repoPath, args[0]!);
-    const { stdout } = await execFileAsync("git", ["-C", repoPath, ...safeGitArgs(args)], { timeout: 5000, maxBuffer: MAX_GIT_OUTPUT, env });
+    const git = await safeGit(repoPath, args);
+    const { stdout } = await execFileAsync("git", git.args, { timeout: 5000, maxBuffer: MAX_GIT_OUTPUT, env: git.env });
     return stdout.trim() || fallback;
   } catch {
     return fallback;

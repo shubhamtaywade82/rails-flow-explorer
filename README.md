@@ -125,7 +125,7 @@ Repository config is untrusted: it arrives with the code being analyzed.
 
 This covers RFE's quality checks. Exploring a Rails app still goes through `rails-ai-context`, which boots the app when it can, so analyze only repositories you trust to run.
 
-A folder can also arrive with its own `.git` directory, such as an unpacked archive. When RFE reads a folder with `git`, it ignores that folder's fsmonitor, hooks, filter drivers, external diff and textconv settings, and never fetches. A folder with its own Git LFS or git-crypt filters can therefore show those files as modified.
+A folder can also arrive with its own `.git` directory, such as an unpacked archive. When RFE reads a folder with `git`, it ignores that folder's fsmonitor, hooks, filter drivers, external diff and textconv settings, and never fetches. A folder with its own Git LFS or git-crypt filters can therefore show those files as modified. RFE does not read a folder whose filters it cannot switch off, and says why: with git older than 2.26, or for a filter name containing `=`.
 
 ### Optional RubyCritic provider
 

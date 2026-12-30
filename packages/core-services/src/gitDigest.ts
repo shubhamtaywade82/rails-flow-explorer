@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
 import path from "node:path";
-import { safeGitArgs, safeGitEnv } from "./safeGit.js";
+import { safeGit, UnsafeCheckout } from "./safeGit.js";
 
 const TIMEOUT_MS = 15_000;
 const MAX_REASON = 200;
@@ -52,10 +52,11 @@ async function withoutRepository(repoPath: string, reason: string): Promise<GitD
 export async function gitDigest(repoPath: string, args: string[]): Promise<GitDigest> {
   // The reason is recognised by git's English words.
   const base = { ...process.env, LC_ALL: "C", LANGUAGE: "C" };
-  const env = await safeGitEnv(repoPath, args[0]!, base).catch(() => null);
-  if (!env) return unread(refusal(null, ""));
+  const git = await safeGit(repoPath, args, base).catch((err: unknown) => (err instanceof UnsafeCheckout ? err : null));
+  if (git instanceof UnsafeCheckout) return unread(git.message);
+  if (!git) return unread(refusal(null, ""));
   return new Promise((resolve) => {
-    const child = spawn("git", ["-C", repoPath, ...safeGitArgs(args)], { stdio: ["ignore", "pipe", "pipe"], timeout: TIMEOUT_MS, env });
+    const child = spawn("git", git.args, { stdio: ["ignore", "pipe", "pipe"], timeout: TIMEOUT_MS, env: git.env });
     const hash = createHash("sha256");
     let printed = false;
     let stderr = "";
