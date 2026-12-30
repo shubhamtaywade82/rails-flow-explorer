@@ -36,10 +36,13 @@ export function disabledExternalToolReport(
   generatedAt = new Date().toISOString(),
 ): ExternalToolReport {
   const hint = TOOL_HINTS[tool];
+  const howTo = tool === "rubocop"
+    ? `set ${hint.envKey} to run it (quality.${hint.configKey} alone does not).`
+    : `set quality.${hint.configKey} or ${hint.envKey} to run it.`;
   return {
     tool,
     status: "disabled",
-    reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`,
+    reason: `${hint.label} is not enabled; ${howTo}`,
     analyzedRevision,
     generatedAt,
     diagnostics: [],
@@ -71,8 +74,12 @@ export async function runExternalQuality(
       timeoutMs: number;
       excludedPaths: string[];
     }) => Promise<ExternalToolReport>,
-  ): Promise<ExternalToolReport> =>
-    settings.enabled
+  ): Promise<ExternalToolReport> => {
+    if (settings.blockedReason) {
+      const report = disabledExternalToolReport(tool, options.analyzedRevision, timestamp);
+      return Promise.resolve({ ...report, status: "unavailable", reason: settings.blockedReason });
+    }
+    return settings.enabled
       ? run({
           ...base,
           stateRoot: settings.stateRoot,
@@ -81,6 +88,7 @@ export async function runExternalQuality(
           excludedPaths: settings.excludedPaths,
         })
       : Promise.resolve(disabledExternalToolReport(tool, options.analyzedRevision, timestamp));
+  };
 
   const [rubocop, brakeman, bundlerAudit] = await Promise.all([
     invoke("rubocop", options.settings.rubocop, runRuboCop),

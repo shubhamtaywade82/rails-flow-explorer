@@ -32,16 +32,28 @@ export function disabledRailsCheckReport(
     findings: [],
     summary: { total: 0, errors: 0, warnings: 0 },
   };
+  const operatorOnly = `${hint.label} is not enabled; set ${hint.envKey} to run it (quality.${hint.configKey} alone does not).`;
   if (check === "tests") {
-    return { check: "tests", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+    return { check: "tests", status: "disabled", reason: operatorOnly, ...base };
   }
   if (check === "coverage") {
     return { check: "coverage", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
   }
   if (check === "zeitwerk") {
-    return { check: "zeitwerk", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+    return { check: "zeitwerk", status: "disabled", reason: operatorOnly, ...base };
   }
   return { check: "migrations", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+}
+
+/** The report for a check that will not start: blocked until the operator turns it on, or never asked for. */
+function idleReport<C extends "tests" | "zeitwerk">(
+  check: C,
+  blockedReason: string | undefined,
+  analyzedRevision: string,
+  generatedAt: string,
+): RailsChecksReport[C] {
+  const report = disabledRailsCheckReport(check, analyzedRevision, generatedAt) as RailsChecksReport[C];
+  return blockedReason ? { ...report, status: "unavailable", reason: blockedReason } : report;
 }
 
 export async function runRailsChecks(options: RunRailsChecksOptions): Promise<RailsChecksReport> {
@@ -59,7 +71,7 @@ export async function runRailsChecks(options: RunRailsChecksOptions): Promise<Ra
         timeoutMs: options.settings.tests.timeoutMs,
         excludedPaths: options.settings.tests.excludedPaths,
       })
-    : disabledRailsCheckReport("tests", options.analyzedRevision, timestamp) as import("./types.js").TestsCheckReport;
+    : idleReport("tests", options.settings.tests.blockedReason, options.analyzedRevision, timestamp);
 
   const coverage = options.settings.coverage.enabled
     ? await runCoverage({
@@ -81,7 +93,7 @@ export async function runRailsChecks(options: RunRailsChecksOptions): Promise<Ra
         executable: options.settings.zeitwerk.executable,
         timeoutMs: options.settings.zeitwerk.timeoutMs,
       })
-    : disabledRailsCheckReport("zeitwerk", options.analyzedRevision, timestamp) as import("./types.js").ZeitwerkCheckReport;
+    : idleReport("zeitwerk", options.settings.zeitwerk.blockedReason, options.analyzedRevision, timestamp);
 
   const migrations = options.settings.migrations.enabled
     ? await runMigrations({

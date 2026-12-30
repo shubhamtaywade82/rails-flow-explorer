@@ -323,7 +323,7 @@ export async function runTests(options: RunTestsOptions): Promise<TestsCheckRepo
     return {
       check: "tests",
       status: "disabled",
-      reason: "Tests are not enabled; set quality.tests_enabled or RFE_TESTS_ENABLED to run them.",
+      reason: "Tests are not enabled; set RFE_TESTS_ENABLED to run them (quality.tests_enabled alone does not).",
       analyzedRevision: options.analyzedRevision,
       generatedAt,
       diagnostics: [],

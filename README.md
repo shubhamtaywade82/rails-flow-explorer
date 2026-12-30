@@ -115,6 +115,16 @@ quality:
 
 `excluded_paths` accepts directory prefixes (for example `vendor/` or `app/generated/`) and `*`/`**` globs, and filters every quality-gate check. Findings carry repository-relative file paths and line numbers when the graph or Prism scan provides them.
 
+### What repository config can and cannot do
+
+Repository config is untrusted: it arrives with the code being analyzed.
+
+- It sets thresholds and exclusions, and it can ask for or require a check.
+- It never chooses a program. Only `RFE_RUBYCRITIC_PATH`, `RFE_RUBOCOP_PATH`, `RFE_BRAKEMAN_PATH`, `RFE_BUNDLER_AUDIT_PATH`, `RFE_TESTS_PATH` and `RFE_ZEITWERK_PATH` do; `*_path` program keys in config are ignored. (`coverage_path` names a report file inside the repository and still applies.)
+- It cannot turn on RuboCop, RSpec/Minitest or Zeitwerk, which run code from the repository (RuboCop loads what `.rubocop.yml` requires). The operator turns them on with `RFE_RUBOCOP_ENABLED`, `RFE_TESTS_ENABLED` or `RFE_ZEITWERK_ENABLED`. Until then a requested check reports `unavailable`, and a required one fails the gate. With the composite action, set these as `env:` on the step, and only for code you trust to run.
+
+This covers RFE's quality checks. Exploring a Rails app still goes through `rails-ai-context`, which boots the app when it can, so analyze only repositories you trust to run.
+
 ### Optional RubyCritic provider
 
 RubyCritic is optional and disabled by default. Install RubyCritic 5.0.0 on a Ruby 3.2+ runtime; RFE never installs gems or modifies the analyzed repository. Enable it in `.rfe.yml`:
@@ -124,7 +134,6 @@ quality:
   rubycritic_enabled: true
   rubycritic_required: false
   rubycritic_timeout_ms: 120000
-  rubycritic_path: rubycritic
 ```
 
 Environment overrides: `RFE_RUBYCRITIC_ENABLED`, `RFE_RUBYCRITIC_REQUIRED`, `RFE_RUBYCRITIC_TIMEOUT_MS`, and `RFE_RUBYCRITIC_PATH`. `rubycritic_required: true` implies enabled and emits an explicit error-level `rubycritic_unavailable` or `rubycritic_failed` violation when RubyCritic cannot run. RubyCritic runs through `child_process.spawn` with an argument array from an external scratch directory, passes `--no-browser`, uses a sanitized environment, writes reports outside the repository, and cleans its scratch directory. Its Reek/Flay/Flog findings use `rubycritic_<analyzer>_<snake_type>` rules, stable fingerprints, excluded paths, changed-file scope and baseline suppression; Prism cyclomatic complexity remains separate from RubyCritic Flog complexity. The offline workbench adds an independent `rubycritic` view, and `rfe_rubycritic_report` can run independently of gate opt-in.
@@ -138,22 +147,19 @@ gem install --user-install --no-document rubocop brakeman bundler-audit
 bundler-audit --update
 ```
 
-The compatibility suite was tested against RuboCop 1.93.0, Brakeman 8.1.1 and bundler-audit 0.9.3. `bundler-audit` also needs a local advisory database; run `bundler-audit --update` periodically or refresh it in CI. Enable any subset in `.rfe.yml`:
+The compatibility suite was tested against RuboCop 1.93.0, Brakeman 8.1.1 and bundler-audit 0.9.3. `bundler-audit` also needs a local advisory database; run `bundler-audit --update` periodically or refresh it in CI. Ask for any subset in `.rfe.yml` (RuboCop also needs `RFE_RUBOCOP_ENABLED=true`):
 
 ```yaml
 quality:
   rubocop_enabled: true
   rubocop_required: false
   rubocop_timeout_ms: 120000
-  rubocop_path: rubocop
   brakeman_enabled: true
   brakeman_required: false
   brakeman_timeout_ms: 120000
-  brakeman_path: brakeman
   bundler_audit_enabled: true
   bundler_audit_required: false
   bundler_audit_timeout_ms: 120000
-  bundler_audit_path: bundler-audit
 ```
 
 Environment overrides: `RFE_RUBOCOP_ENABLED`, `RFE_RUBOCOP_REQUIRED`, `RFE_RUBOCOP_TIMEOUT_MS`, `RFE_RUBOCOP_PATH`, `RFE_BRAKEMAN_ENABLED`, `RFE_BRAKEMAN_REQUIRED`, `RFE_BRAKEMAN_TIMEOUT_MS`, `RFE_BRAKEMAN_PATH`, `RFE_BUNDLER_AUDIT_ENABLED`, `RFE_BUNDLER_AUDIT_REQUIRED`, `RFE_BUNDLER_AUDIT_TIMEOUT_MS` and `RFE_BUNDLER_AUDIT_PATH`. As with RubyCritic, `*_required: true` implies enabled and adds an explicit error-level violation (`rubocop_unavailable`/`rubocop_failed`, `brakeman_unavailable`/`brakeman_failed`, `bundler_audit_unavailable`/`bundler_audit_failed`) when a required tool cannot run; optional tools report their `unavailable` or `failed` status without failing the gate.
@@ -166,7 +172,7 @@ In CI, `.github/workflows/ci.yml` installs the optional gems, refreshes the advi
 
 ### Optional test, coverage and Rails checks
 
-RSpec/Minitest execution, SimpleCov coverage, Zeitwerk autoload checks and migration/schema consistency checks are optional and disabled by default. RFE never installs gems or modifies the analyzed repository's source; test execution may create files that the project's own test setup writes. Enable any subset in `.rfe.yml`:
+RSpec/Minitest execution, SimpleCov coverage, Zeitwerk autoload checks and migration/schema consistency checks are optional and disabled by default. RFE never installs gems or modifies the analyzed repository's source; test execution may create files that the project's own test setup writes. Ask for any subset in `.rfe.yml` (tests and Zeitwerk also need `RFE_TESTS_ENABLED=true` or `RFE_ZEITWERK_ENABLED=true`):
 
 ```yaml
 quality:
@@ -174,7 +180,6 @@ quality:
   tests_required: false
   tests_timeout_ms: 300000
   tests_runner: auto
-  tests_path: ""
   coverage_enabled: true
   coverage_required: false
   coverage_path: coverage/.resultset.json
@@ -182,7 +187,6 @@ quality:
   zeitwerk_enabled: true
   zeitwerk_required: false
   zeitwerk_timeout_ms: 120000
-  zeitwerk_path: bin/rails
   migrations_enabled: true
 ```
 
