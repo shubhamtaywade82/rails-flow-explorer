@@ -10,7 +10,7 @@ import {
   type ExplorerMode,
   type FeatureGraph,
 } from "@rails-flow-explorer/graph-core";
-import type { SourceReader } from "@rails-flow-explorer/mcp-adapters";
+import { bootsApplications, type SourceReader } from "@rails-flow-explorer/mcp-adapters";
 import type { CacheStore, RepoRecord } from "./cacheStore.js";
 import { loadConfig } from "./configLoader.js";
 import { graphCoversChange, railsClassAnchors, type ChangedImpactReport } from "./changedImpact.js";
@@ -144,6 +144,11 @@ async function detectRepoKind(repoPath: string): Promise<{ kind: RepoKind; real:
   throw new RepoValidationError(`Directory is not a Rails app or Ruby project (missing config/routes.rb, lib/, or Gemfile): ${repoPath}`);
 }
 
+/** A graph is served only to a request that would have built it the same way, booted or not. */
+function graphVariant(yard: YardOptions): string {
+  return `${yardVariant(yard)};boot=${bootsApplications() ? "on" : "off"}`;
+}
+
 /** Shared repository registry, graph cache/exploration, path search, and impact service. */
 export class RepoService {
   constructor(
@@ -253,7 +258,7 @@ export class RepoService {
     refresh: boolean
   ): Promise<{ graph: FeatureGraph; cached: boolean }> {
     const query = rawQuery.trim() || "routes";
-    const variant = yardVariant(this.yard);
+    const variant = graphVariant(this.yard);
     const hit = refresh ? undefined : this.cache.getGraph(repo.id, query, repo.revision, variant);
     if (hit) return { graph: hit, cached: true };
     const readSource: SourceReader = (file) => tryReadRepositoryText(repo.path, file);
@@ -489,7 +494,7 @@ export class RepoService {
 
   /** Build one merged graph for a whole Rails app by exploring each controller/service feature. */
   private async fullAppGraph(repo: RepoRecord, refresh: boolean): Promise<FeatureGraph> {
-    const variant = yardVariant(this.yard);
+    const variant = graphVariant(this.yard);
     const hit = refresh ? undefined : this.cache.getGraph(repo.id, "routes", repo.revision, variant);
     if (hit) return hit;
     const terms = await this.featureTerms(repo.path);

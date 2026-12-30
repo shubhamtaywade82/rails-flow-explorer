@@ -123,7 +123,7 @@ Repository config is untrusted: it arrives with the code being analyzed.
 - It never chooses a program. Only `RFE_RUBYCRITIC_PATH`, `RFE_RUBOCOP_PATH`, `RFE_BRAKEMAN_PATH`, `RFE_BUNDLER_AUDIT_PATH`, `RFE_TESTS_PATH` and `RFE_ZEITWERK_PATH` do; `*_path` program keys in config are ignored. (`coverage_path` names a report file inside the repository and still applies.)
 - It cannot turn on RuboCop, RSpec/Minitest or Zeitwerk, which run code from the repository (RuboCop loads what `.rubocop.yml` requires). The operator turns them on with `RFE_RUBOCOP_ENABLED`, `RFE_TESTS_ENABLED` or `RFE_ZEITWERK_ENABLED`. Until then a requested check reports `unavailable`, and a required one fails the gate. With the composite action, set these as `env:` on the step, and only for code you trust to run.
 
-This covers RFE's quality checks. Exploring a Rails app still goes through `rails-ai-context`, which boots the app when it can, so analyze only repositories you trust to run. The same applies to a folder that arrives with its own `.git` directory, such as an unpacked archive (a normal clone does not carry one over): RFE runs `git` there, and settings in that directory can start programs.
+Exploring a Rails app goes through `rails-ai-context`, which RFE starts with `--no-boot`: the graph is read from source and says so, and what exists only in a running app (for example what metaprogramming generates) can be missing. Set `RFE_BOOT_APP=true` to boot the app, only for code you trust to run. Repository config cannot set it. The same applies to a folder that arrives with its own `.git` directory, such as an unpacked archive (a normal clone does not carry one over): RFE runs `git` there, and settings in that directory can start programs.
 
 ### Optional RubyCritic provider
 
@@ -237,6 +237,7 @@ For iterative agent and PR loops, `--changed` scopes findings to Git-changed fil
 | `RFE_DB_PATH` | `$XDG_CACHE_HOME/rails-flow-explorer/explorer.db` (or `~/.cache/...`) | SQLite cache. Lives outside any Rails project. `--db` overrides it |
 | `RFE_DEFAULT_REPO` | none | Repository to register at startup. `--repo` overrides it |
 | `RFE_MCP_TIMEOUT_MS` | `60000` | Timeout for connecting to and calling `rails-ai-context` (1000 to 600000) |
+| `RFE_BOOT_APP` | `false` | `true` lets `rails-ai-context` boot the analyzed app, which runs its code. Cached graphs are kept per setting |
 | `RFE_YARD` | `auto` | `auto` adds YARD class and module docstrings as `yard_doc` evidence when the `yard` CLI is on `PATH` (`gem install yard`); `off` skips it. Either way the graph's `coverage` says which. Cached graphs are kept per mode, so switching the mode never serves the other mode's graph. Use `refresh` to pick up a `yard` installed or removed since the graph was cached |
 | `RFE_UI_URL` | `http://127.0.0.1:5173` | Base URL for UI deep links. `--ui-url` overrides it |
 | `PORT` | `4310` | Workbench API port (loopback only) |
@@ -275,9 +276,9 @@ For development: `pnpm dev` starts the API and the Vite dev server together.
 
 ## Known limits
 
-- **Static analysis.** `rails-ai-context` answers from static analysis when the application cannot
-  boot. Its output then says `App boot failed … Serving static analysis`, and runtime data is marked
-  unavailable. RFE does not observe runtime behaviour.
+- **Static analysis.** `rails-ai-context` answers from static analysis unless `RFE_BOOT_APP=true`
+  asks it to boot the application. If that boot fails, its output says `App boot failed … Serving static
+  analysis`, and runtime data is marked unavailable. RFE does not observe runtime behaviour.
 - **Dynamic dispatch is not resolved** (`send`, `public_send`, metaprogramming, runtime-only callbacks).
   Impact output lists these as unverified notes.
 - **Analysis is per feature query.** Impact and paths only cover what the feature graph contains;
