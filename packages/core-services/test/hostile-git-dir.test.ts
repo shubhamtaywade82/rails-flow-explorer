@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { access, chmod, mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readGitSnapshot } from "../src/gitSnapshot.js";
 import { changedFilesAgainst } from "../src/repoService.js";
 
@@ -14,6 +14,15 @@ let root: string;
 let repo: string;
 let marker: string;
 let program: string;
+const realGit = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+
+/** Puts a script in front of git on PATH, to stand in for an older git that lacks something. */
+async function olderGit(script: string): Promise<void> {
+  const bin = path.join(root, "bin");
+  await write(path.join(bin, "git"), `#!/bin/sh\n${script}\nexec '${realGit}' "$@"\n`);
+  await chmod(path.join(bin, "git"), 0o755);
+  vi.stubEnv("PATH", `${bin}${path.delimiter}${process.env.PATH ?? ""}`);
+}
 
 function git(cwd: string, ...args: string[]): string {
   const identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"];
@@ -61,10 +70,19 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await rm(root, { recursive: true, force: true });
 });
 
-describe("a checkout's own git settings cannot start a program", () => {
+describe.each([
+  ["this git", ""],
+  // Before git 2.31 these variables mean nothing, so no protection may depend on them.
+  ["a git that ignores GIT_CONFIG_COUNT", "unset GIT_CONFIG_COUNT"],
+])("a checkout's own git settings cannot start a program, with %s", (_git, script) => {
+  beforeEach(async () => {
+    if (script) await olderGit(script);
+  });
+
   it("ignores core.fsmonitor", async () => {
     git(repo, "config", "core.fsmonitor", program);
     await edit(path.join(repo, "app/models/order.rb"));
@@ -127,5 +145,29 @@ describe("a checkout's own git settings cannot start a program", () => {
     await edit(path.join(repo, "app/models/order.rb"));
     await readFolder();
     expect(await ran()).toBe(false);
+  });
+});
+
+describe("a checkout whose programs cannot be switched off is not read", () => {
+  beforeEach(async () => {
+    await write(path.join(repo, ".git/info/attributes"), "*.rb filter=a=b\n");
+  });
+
+  it("says so for a filter name that -c cannot carry", async () => {
+    git(repo, "config", "filter.a=b.clean", program);
+    await edit(path.join(repo, "app/models/order.rb"));
+    const answer = await readFolder();
+    expect(await ran()).toBe(false);
+    expect(answer.unread).toMatch(/filter/);
+    expect(answer.changed).toEqual([]);
+  });
+
+  it("says so when git cannot tell which filters are the checkout's", async () => {
+    await olderGit('for arg in "$@"; do [ "$arg" = "--show-scope" ] && exit 129; done');
+    git(repo, "config", "filter.a=b.clean", program);
+    await edit(path.join(repo, "app/models/order.rb"));
+    const answer = await readFolder();
+    expect(await ran()).toBe(false);
+    expect(answer.unread).toMatch(/too old/);
   });
 });
