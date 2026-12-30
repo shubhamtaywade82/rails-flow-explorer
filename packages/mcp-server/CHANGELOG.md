@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.1](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.12.0...v0.12.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* raise timeout on slow scoped quality-gate test ([40e351a](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/40e351a106465baebcf148a947132382e90adce3))
+* use static loadConfig import in verify-patch CLI ([580f523](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/580f5238af3434adfa6342f9dce15b0627a14dd5))
+
 ## [0.12.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.11.0...v0.12.0) (2026-12-29)
 
 
