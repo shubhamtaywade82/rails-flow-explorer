@@ -67,7 +67,7 @@ export async function runZeitwerk(options: RunZeitwerkOptions): Promise<Zeitwerk
     return {
       check: "zeitwerk",
       status: "disabled",
-      reason: "Zeitwerk is not enabled; set quality.zeitwerk_enabled or RFE_ZEITWERK_ENABLED to run it.",
+      reason: "Zeitwerk is not enabled; set RFE_ZEITWERK_ENABLED to run it (quality.zeitwerk_enabled alone does not).",
       analyzedRevision: options.analyzedRevision,
       generatedAt,
       diagnostics: [],

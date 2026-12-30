@@ -34,6 +34,7 @@ function normalizeTimeout(value: number | undefined): number {
 /**
  * Merge `.rfe.yml` RubyCritic options with RFE_RUBYCRITIC_* environment overrides.
  * Required mode always implies enabled so a deployment cannot require a provider it never runs.
+ * The executable comes from the operator's environment or the default, never from repository config.
  */
 export function resolveRubyCriticSettings(
   config: RfeQualityConfig,
@@ -47,8 +48,7 @@ export function resolveRubyCriticSettings(
   const enabled = required || (enabledOverride ?? config.rubycriticEnabled ?? false);
   const timeoutMs = parseRubyCriticTimeoutMs(env.RFE_RUBYCRITIC_TIMEOUT_MS)
     ?? normalizeTimeout(config.rubycriticTimeoutMs);
-  const executable = parseRubyCriticPath(env.RFE_RUBYCRITIC_PATH)
-    ?? (config.rubycriticPath?.trim() || DEFAULT_RUBYCRITIC_EXECUTABLE);
+  const executable = parseRubyCriticPath(env.RFE_RUBYCRITIC_PATH) ?? DEFAULT_RUBYCRITIC_EXECUTABLE;
   return {
     enabled,
     required,

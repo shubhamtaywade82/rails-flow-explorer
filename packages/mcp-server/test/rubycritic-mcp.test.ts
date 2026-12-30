@@ -227,7 +227,8 @@ describe("RubyCritic MCP integration", () => {
   }
 
   it("runs RubyCritic independently of the quality gate without writing to the repository", async () => {
-    await commitConfig(`quality:\n  rubycritic_path: ${fakeRubyCritic}\n`);
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", fakeRubyCritic);
+    await commitConfig("quality:\n  max_nesting: 3\n");
     const { repoService, registered, close } = await connectClient();
     const expectedRevision = await currentRevision(repoService, registered.id);
     const before = await repoTree();
@@ -263,7 +264,8 @@ describe("RubyCritic MCP integration", () => {
   });
 
   it("exposes rfe_rubycritic_report with versioned evidence including version and analyzed revision", async () => {
-    await commitConfig(`quality:\n  rubycritic_path: ${fakeRubyCritic}\n`);
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", fakeRubyCritic);
+    await commitConfig("quality:\n  max_nesting: 3\n");
     const { repoService, registered, callRaw, close } = await connectClient();
     const expectedRevision = await currentRevision(repoService, registered.id);
 
@@ -287,10 +289,11 @@ describe("RubyCritic MCP integration", () => {
   });
 
   it("accepts an explicit configPath for rfe_rubycritic_report", async () => {
-    await writeFile(path.join(repoDir, "custom-rfe.yml"), `quality:\n  rubycritic_path: ${fakeRubyCritic}\n`);
+    await writeFile(path.join(repoDir, "custom-rfe.yml"), "quality:\n  excluded_paths:\n    - app/services/\n");
     await execFileAsync("git", ["add", "custom-rfe.yml"], { cwd: repoDir });
     await execFileAsync("git", ["commit", "-m", "custom rfe config"], { cwd: repoDir });
-    await commitConfig(`quality:\n  rubycritic_path: ${missingRubyCritic}\n`);
+    await commitConfig("quality:\n  max_nesting: 3\n");
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", fakeRubyCritic);
     const { callRaw, close } = await connectClient();
 
     const result = parseJsonResult<Envelope<RubyCriticAnalysis>>(
@@ -298,11 +301,14 @@ describe("RubyCritic MCP integration", () => {
     );
 
     expect(result.data.status).toBe("ok");
+    if (result.data.status !== "ok") throw new Error("expected an ok RubyCritic analysis");
+    expect(result.data.files.map((file) => file.path)).toEqual(["app/models/order.rb"]);
     await close();
   });
 
   it("returns honest unavailable and failed states with sanitized diagnostics", async () => {
-    await commitConfig(`quality:\n  rubycritic_path: ${missingRubyCritic}\n`);
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", missingRubyCritic);
+    await commitConfig("quality:\n  max_nesting: 3\n");
     const { repoService, registered, callRaw, close } = await connectClient();
     const revision = await currentRevision(repoService, registered.id);
 
@@ -317,7 +323,7 @@ describe("RubyCritic MCP integration", () => {
 
     const failing = path.join(root, "failing-rubycritic");
     await writeFailingRubyCritic(failing);
-    await commitConfig(`quality:\n  rubycritic_path: ${failing}\n`);
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", failing);
     const failedRevision = await currentRevision(repoService, registered.id);
 
     const failed = parseJsonResult<Envelope<RubyCriticAnalysis>>(await callRaw("rfe_rubycritic_report"));
@@ -336,7 +342,8 @@ describe("RubyCritic MCP integration", () => {
     const marker = path.join(root, "marker");
     const markerRubyCritic = path.join(root, "marker-rubycritic");
     await writeMarkerRubyCritic(markerRubyCritic, marker);
-    await commitConfig(`quality:\n  rubycritic_path: ${markerRubyCritic}\n`);
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", markerRubyCritic);
+    await commitConfig("quality:\n  max_nesting: 3\n");
     const { repoService, registered, callRaw, close } = await connectClient();
 
     const disabled = await repoService.analyzeQualityOverview(registered.id);
@@ -348,7 +355,8 @@ describe("RubyCritic MCP integration", () => {
     expect(disabled.gate.violations.some((violation) => violation.rule.startsWith("rubycritic_"))).toBe(false);
     await expect(access(marker)).rejects.toThrow();
 
-    await commitConfig(`quality:\n  rubycritic_enabled: true\n  rubycritic_path: ${fakeRubyCritic}\n`);
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", fakeRubyCritic);
+    await commitConfig("quality:\n  rubycritic_enabled: true\n");
     const enabled = await repoService.analyzeQualityOverview(registered.id);
     expect(enabled.rubyCritic.status).toBe("ok");
     if (enabled.rubyCritic.status !== "ok") throw new Error("expected ok RubyCritic overview");
@@ -372,7 +380,8 @@ describe("RubyCritic MCP integration", () => {
     expect(gate.data.summary.rubyCriticViolations).toBe(3);
     expect(gate.data.violations.some((violation) => violation.rule === "rubycritic_flay_duplicate_code")).toBe(true);
 
-    await commitConfig(`quality:\n  rubycritic_required: true\n  rubycritic_path: ${missingRubyCritic}\n`);
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", missingRubyCritic);
+    await commitConfig("quality:\n  rubycritic_required: true\n");
     const required = await repoService.analyzeQualityOverview(registered.id);
     expect(required.rubyCritic.status).toBe("unavailable");
     expect(required.gate.passed).toBe(false);

@@ -22,6 +22,7 @@ import {
   DEFAULT_EXTERNAL_TIMEOUT_MS,
   DEFAULT_RUBOCOP_EXECUTABLE,
 } from "./constants.js";
+import { operatorBlock } from "../operatorGate.js";
 
 export interface ExternalProviderSettings {
   enabled: boolean;
@@ -30,6 +31,8 @@ export interface ExternalProviderSettings {
   executable: string;
   stateRoot: string;
   excludedPaths: string[];
+  /** Set when repository config asked for a check that only the operator may turn on. */
+  blockedReason?: string;
 }
 
 export interface ExternalQualitySettings {
@@ -47,8 +50,9 @@ interface ProviderResolutionSpec {
   configRequired: boolean;
   configEnabled: boolean;
   configTimeoutMs: number;
-  configExecutable: string;
   defaultExecutable: string;
+  /** Set for tools that load code from the analyzed repository; holds the RFE_* prefix of the operator switch. */
+  repositoryCodePrefix?: string;
   envRequired: string;
   envEnabled: string;
   envTimeoutMs: string;
@@ -69,6 +73,7 @@ function normalizeTimeout(value: number | undefined): number {
 /**
  * Merge one provider's `.rfe.yml` options with its RFE_* environment overrides.
  * Required mode always implies enabled so a deployment cannot require a provider it never runs.
+ * The executable comes from the operator's environment or the default, never from repository config.
  */
 function resolveProviderSettings(
   config: RfeQualityConfig,
@@ -78,17 +83,22 @@ function resolveProviderSettings(
   const env = options.env ?? process.env;
   const required = spec.parseRequired(env[spec.envRequired]) ?? spec.configRequired ?? false;
   const enabledOverride = spec.parseEnabled(env[spec.envEnabled]);
-  const enabled = required || (enabledOverride ?? spec.configEnabled ?? false);
+  const requested = required || (enabledOverride ?? spec.configEnabled ?? false);
+  const blockedReason = spec.repositoryCodePrefix
+    ? operatorBlock(spec.repositoryCodePrefix, requested, {
+        required: spec.parseRequired(env[spec.envRequired]),
+        enabled: enabledOverride,
+      })
+    : undefined;
   const timeoutMs = spec.parseTimeoutMs(env[spec.envTimeoutMs]) ?? normalizeTimeout(spec.configTimeoutMs);
-  const executable = spec.parsePath(env[spec.envPath])
-    ?? (spec.configExecutable.trim() || spec.defaultExecutable);
   return {
-    enabled,
+    enabled: requested && !blockedReason,
     required,
     timeoutMs,
-    executable,
+    executable: spec.parsePath(env[spec.envPath]) ?? spec.defaultExecutable,
     stateRoot: spec.stateRoot(env, options.home),
     excludedPaths: config.excludedPaths,
+    ...(blockedReason ? { blockedReason } : {}),
   };
 }
 
@@ -101,7 +111,6 @@ export function resolveRuboCopSettings(
     configRequired: config.rubocopRequired,
     configEnabled: config.rubocopEnabled,
     configTimeoutMs: config.rubocopTimeoutMs,
-    configExecutable: config.rubocopPath,
     defaultExecutable: DEFAULT_RUBOCOP_EXECUTABLE,
     envRequired: "RFE_RUBOCOP_REQUIRED",
     envEnabled: "RFE_RUBOCOP_ENABLED",
@@ -112,6 +121,8 @@ export function resolveRuboCopSettings(
     parseTimeoutMs: parseRuboCopTimeoutMs,
     parsePath: parseRuboCopPath,
     stateRoot: defaultRuboCopStateRoot,
+    // RuboCop evaluates ERB in `.rubocop.yml` and loads the files it `require`s.
+    repositoryCodePrefix: "RFE_RUBOCOP",
   });
 }
 
@@ -124,7 +135,6 @@ export function resolveBrakemanSettings(
     configRequired: config.brakemanRequired,
     configEnabled: config.brakemanEnabled,
     configTimeoutMs: config.brakemanTimeoutMs,
-    configExecutable: config.brakemanPath,
     defaultExecutable: DEFAULT_BRAKEMAN_EXECUTABLE,
     envRequired: "RFE_BRAKEMAN_REQUIRED",
     envEnabled: "RFE_BRAKEMAN_ENABLED",
@@ -147,7 +157,6 @@ export function resolveBundlerAuditSettings(
     configRequired: config.bundlerAuditRequired,
     configEnabled: config.bundlerAuditEnabled,
     configTimeoutMs: config.bundlerAuditTimeoutMs,
-    configExecutable: config.bundlerAuditPath,
     defaultExecutable: DEFAULT_BUNDLER_AUDIT_EXECUTABLE,
     envRequired: "RFE_BUNDLER_AUDIT_REQUIRED",
     envEnabled: "RFE_BUNDLER_AUDIT_ENABLED",
