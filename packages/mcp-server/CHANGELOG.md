@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.0.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.12.1...v1.0.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* *_path program keys in .rfe.yml are ignored, and rubocop_enabled, tests_enabled and zeitwerk_enabled in .rfe.yml no longer start those checks on their own.
+
+### Features
+
+* do not boot analyzed applications unless the operator asks ([#72](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/72)) ([783e309](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/783e309bfa2d139f5a0bcefb7effee33ddfa1ddb))
+
+
+### Bug Fixes
+
+* a checkout's own git settings cannot start a program ([#70](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/70)) ([6b1a1cb](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/6b1a1cbcfe3aac37e00727b70a675695f871b77d))
+* repository config cannot choose programs or turn on code-running checks ([#69](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/69)) ([db8851c](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/db8851c92f237ccd0094ad49ded77007f01b3d69))
+
 ## [0.12.1](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.12.0...v0.12.1) (2026-12-30)
 
 
