@@ -123,7 +123,7 @@ Repository config is untrusted: it arrives with the code being analyzed.
 - It never chooses a program. Only `RFE_RUBYCRITIC_PATH`, `RFE_RUBOCOP_PATH`, `RFE_BRAKEMAN_PATH`, `RFE_BUNDLER_AUDIT_PATH`, `RFE_TESTS_PATH` and `RFE_ZEITWERK_PATH` do; `*_path` program keys in config are ignored. (`coverage_path` names a report file inside the repository and still applies.)
 - It cannot turn on RuboCop, RSpec/Minitest or Zeitwerk, which run code from the repository (RuboCop loads what `.rubocop.yml` requires). The operator turns them on with `RFE_RUBOCOP_ENABLED`, `RFE_TESTS_ENABLED` or `RFE_ZEITWERK_ENABLED`. Until then a requested check reports `unavailable`, and a required one fails the gate. With the composite action, set these as `env:` on the step, and only for code you trust to run.
 
-This covers RFE's quality checks. Exploring a Rails app still goes through `rails-ai-context`, which boots the app when it can, so analyze only repositories you trust to run.
+This covers RFE's quality checks. Exploring a Rails app still goes through `rails-ai-context`, which boots the app when it can, so analyze only repositories you trust to run. The same applies to a folder that arrives with its own `.git` directory, such as an unpacked archive (a normal clone does not carry one over): RFE runs `git` there, and settings in that directory can start programs.
 
 ### Optional RubyCritic provider
 
