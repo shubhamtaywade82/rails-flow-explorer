@@ -36,6 +36,7 @@ The kit launches `rfe-mcp` with the project as its working directory, so the pro
 | Repository to register at startup | `--repo <dir>` | `RFE_DEFAULT_REPO` | the working directory, when it is a Rails root |
 | Cache database | `--db <file>` | `RFE_DB_PATH` | `$XDG_CACHE_HOME/rails-flow-explorer/explorer.db` (or `~/.cache/...`) |
 | Analysis timeout | | `RFE_MCP_TIMEOUT_MS` (1000 to 600000) | 60000 |
+| Boot the analyzed Rails app (runs its code; only for trusted code) | | `RFE_BOOT_APP` (`true` or `false`) | `false` |
 | YARD documentation evidence | | `RFE_YARD` (`auto` or `off`) | `auto` |
 | Web UI base URL | `--ui-url <url>` | `RFE_UI_URL` | the default local UI |
 

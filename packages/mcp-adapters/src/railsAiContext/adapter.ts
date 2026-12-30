@@ -11,6 +11,7 @@ import {
   parseTraceOutput,
   reconcileControllerAcronyms,
 } from "./parser.js";
+import { bootsApplications, NOT_BOOTED_NOTE } from "./boot.js";
 import { locateSourceLines, type SourceReader } from "./sourceLines.js";
 
 export interface QueryOptions {
@@ -118,11 +119,13 @@ function assembleFeature(featureMd: string, secondary: SecondaryAnswers, ctx: Qu
 
 /** Query rails-ai-context over MCP stdio and return a merged normalized FeatureGraph. */
 export async function exploreRailsFeature(options: QueryOptions): Promise<FeatureGraph> {
+  // A caller handed in was started by someone else, so whether it booted is not ours to say.
+  const unbooted = !options.caller && !bootsApplications();
   const ownCaller = options.caller
     ? null
     : await connectStdioMcp(
         "rails-ai-context",
-        ["serve", `--app-path=${options.repository}`],
+        ["serve", `--app-path=${options.repository}`, ...(unbooted ? ["--no-boot"] : [])],
         options.repository,
         options.timeoutMs
       );
@@ -140,7 +143,8 @@ export async function exploreRailsFeature(options: QueryOptions): Promise<Featur
       caller.callTool("rails_get_job_pattern", { detail: "full" }),
       caller.callTool("rails_search_code", { pattern: options.query, match_type: "trace" }),
     ]);
-    const graph = assembleFeature(featureMd, secondary, ctx);
+    const assembled = assembleFeature(featureMd, secondary, ctx);
+    const graph = unbooted ? { ...assembled, notes: [NOT_BOOTED_NOTE, ...(assembled.notes ?? [])] } : assembled;
     return options.readSource ? locateSourceLines(graph, options.readSource) : graph;
   } finally {
     if (ownCaller) await ownCaller.close();
