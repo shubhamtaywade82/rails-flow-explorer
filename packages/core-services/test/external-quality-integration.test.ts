@@ -267,16 +267,21 @@ async function writeMarkerTool(file: string, marker: string): Promise<void> {
   await writeFile(file, `#!/bin/sh\nprintf ran > '${marker}'\nexit 0\n`, { mode: 0o755 });
 }
 
-function enabledConfig(tools: { rubocop: string; brakeman: string; bundlerAudit: string }): string {
+function enabledConfig(): string {
   return [
     "quality:",
     "  rubocop_enabled: true",
-    `  rubocop_path: ${tools.rubocop}`,
     "  brakeman_enabled: true",
-    `  brakeman_path: ${tools.brakeman}`,
     "  bundler_audit_enabled: true",
-    `  bundler_audit_path: ${tools.bundlerAudit}`,
   ].join("\n") + "\n";
+}
+
+/** Stand-in tools are chosen the way an operator chooses them: through the environment. */
+function useOperatorTools(tools: { rubocop: string; brakeman: string; bundlerAudit: string }): void {
+  vi.stubEnv("RFE_RUBOCOP_ENABLED", "true");
+  vi.stubEnv("RFE_RUBOCOP_PATH", tools.rubocop);
+  vi.stubEnv("RFE_BRAKEMAN_PATH", tools.brakeman);
+  vi.stubEnv("RFE_BUNDLER_AUDIT_PATH", tools.bundlerAudit);
 }
 
 async function createRailsFixture(root: string): Promise<{ repo: string; cacheRoot: string }> {
@@ -693,7 +698,8 @@ describe("external quality runtime integration", () => {
     const root = await tempDir("rfe-ext-runtime-");
     const { repo, cacheRoot } = await createRailsFixture(root);
     const tools = await setupFakeTools(root, repo);
-    await writeFile(path.join(repo, ".rfe.yml"), enabledConfig(tools));
+    await writeFile(path.join(repo, ".rfe.yml"), enabledConfig());
+    useOperatorTools(tools);
     vi.stubEnv("XDG_CACHE_HOME", cacheRoot);
     const before = await repoTree(repo);
 
@@ -808,7 +814,8 @@ describe("external quality runtime integration", () => {
       expect(await exists(markers.bundlerAudit)).toBe(false);
 
       const tools = await setupFakeTools(root, repo);
-      await writeFile(path.join(repo, ".rfe.yml"), enabledConfig(tools));
+      await writeFile(path.join(repo, ".rfe.yml"), enabledConfig());
+      useOperatorTools(tools);
       git("add", ".rfe.yml");
       git("commit", "-qm", "enable external quality");
       const enabledRevision = await currentRevision();

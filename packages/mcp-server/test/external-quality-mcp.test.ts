@@ -358,12 +358,13 @@ describe("external quality MCP integration", () => {
     await commitConfig([
       "quality:",
       "  rubocop_enabled: true",
-      `  rubocop_path: ${fakeTools.rubocop}`,
       "  brakeman_enabled: true",
-      `  brakeman_path: ${fakeTools.brakeman}`,
       "  bundler_audit_enabled: true",
-      `  bundler_audit_path: ${fakeTools.bundlerAudit}`,
     ].join("\n") + "\n");
+    vi.stubEnv("RFE_RUBOCOP_ENABLED", "true");
+    vi.stubEnv("RFE_RUBOCOP_PATH", fakeTools.rubocop);
+    vi.stubEnv("RFE_BRAKEMAN_PATH", fakeTools.brakeman);
+    vi.stubEnv("RFE_BUNDLER_AUDIT_PATH", fakeTools.bundlerAudit);
     await initGit();
     const { repoService, registered, callRaw, close } = await connectClient();
     const expectedRevision = await currentRevision(repoService, registered.id);
@@ -439,8 +440,9 @@ describe("external quality MCP integration", () => {
   }, 15000);
 
   it("accepts an explicit configPath for rfe_external_quality_report", async () => {
-    await commitConfig(`quality:\n  rubocop_enabled: true\n  rubocop_path: ${fakeTools.rubocop}\n`, "custom-rfe.yml");
-    await commitConfig(`quality:\n  rubocop_enabled: true\n  rubocop_path: ${path.join(root, "missing-rubocop")}\n`);
+    await commitConfig("quality:\n  brakeman_enabled: true\n", "custom-rfe.yml");
+    await commitConfig("quality:\n  max_nesting: 3\n");
+    vi.stubEnv("RFE_BRAKEMAN_PATH", fakeTools.brakeman);
     const { callRaw, close } = await connectClient();
 
     const result = parseJsonResult<Envelope<ExternalQualityReport>>(
@@ -448,11 +450,11 @@ describe("external quality MCP integration", () => {
     );
 
     expect(result.data).toMatchObject({
-      rubocop: { status: "ok" },
-      brakeman: { status: "disabled" },
+      rubocop: { status: "disabled" },
+      brakeman: { status: "ok" },
       bundlerAudit: { status: "disabled" },
     });
-    expect(result.providers).toEqual(["rubocop"]);
+    expect(result.providers).toEqual(["brakeman"]);
     await close();
   });
 
@@ -462,10 +464,11 @@ describe("external quality MCP integration", () => {
     await commitConfig([
       "quality:",
       "  rubocop_enabled: true",
-      `  rubocop_path: ${path.join(root, "missing-rubocop")}`,
       "  brakeman_enabled: true",
-      `  brakeman_path: ${failingBrakeman}`,
     ].join("\n") + "\n");
+    vi.stubEnv("RFE_RUBOCOP_ENABLED", "true");
+    vi.stubEnv("RFE_RUBOCOP_PATH", path.join(root, "missing-rubocop"));
+    vi.stubEnv("RFE_BRAKEMAN_PATH", failingBrakeman);
     await initGit();
     const { repoService, registered, callRaw, close } = await connectClient();
     const expectedRevision = await currentRevision(repoService, registered.id);

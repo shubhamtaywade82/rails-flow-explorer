@@ -430,15 +430,17 @@ describe("RubyCritic quality gate integration", () => {
     vi.stubEnv("XDG_CACHE_HOME", path.join(root, "cache"));
     await writeFile(
       path.join(repoRoot, ".rfe.yml"),
-      ["quality:", "  rubycritic_enabled: true", `  rubycritic_path: ${executable}`].join("\n"),
+      ["quality:", "  rubycritic_enabled: true"].join("\n"),
     );
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", executable);
     const enabled = await runQualityGate(repoRoot, GRAPH);
     expect(enabled.violations.map((violation) => violation.rule)).toContain("rubycritic_reek_utility_function");
 
     await writeFile(
       path.join(repoRoot, ".rfe.yml"),
-      ["quality:", "  rubycritic_required: true", `  rubycritic_path: ${path.join(root, "missing")}`].join("\n"),
+      ["quality:", "  rubycritic_required: true"].join("\n"),
     );
+    vi.stubEnv("RFE_RUBYCRITIC_PATH", path.join(root, "missing"));
     const missing = await runQualityGate(repoRoot, GRAPH);
     expect(missing.passed).toBe(false);
     expect(missing.violations.map((violation) => violation.rule)).toContain("rubycritic_unavailable");
