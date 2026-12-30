@@ -108,7 +108,10 @@ describe("a checkout's own git settings cannot start a program", () => {
     await commitAll(repo);
     git(inner, "config", "filter.hostile.clean", program);
     await write(path.join(inner, ".git/info/attributes"), "*.rb filter=hostile\n");
-    await edit(path.join(inner, "lib.rb"));
+    // Same size as before, so git has to run the filter to learn whether the content changed.
+    const later = new Date(Date.now() + 60_000);
+    await write(path.join(inner, "lib.rb"), "class Outer; end\n");
+    await utimes(path.join(inner, "lib.rb"), later, later);
     await readFolder();
     expect(await ran()).toBe(false);
   });
