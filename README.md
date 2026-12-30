@@ -190,6 +190,8 @@ quality:
   migrations_enabled: true
 ```
 
+Repository config is untrusted, so it cannot choose the test or Zeitwerk executable (`RFE_TESTS_PATH` and `RFE_ZEITWERK_PATH` do) or start either check; see [what repository config can and cannot do](#what-repository-config-can-and-cannot-do).
+
 Environment overrides: `RFE_TESTS_ENABLED`, `RFE_TESTS_REQUIRED`, `RFE_TESTS_TIMEOUT_MS`, `RFE_TESTS_RUNNER`, `RFE_TESTS_PATH`, `RFE_COVERAGE_ENABLED`, `RFE_COVERAGE_REQUIRED`, `RFE_COVERAGE_PATH`, `RFE_COVERAGE_MIN_PERCENT`, `RFE_ZEITWERK_ENABLED`, `RFE_ZEITWERK_REQUIRED`, `RFE_ZEITWERK_TIMEOUT_MS`, `RFE_ZEITWERK_PATH` and `RFE_MIGRATIONS_ENABLED`. `*_required: true` implies enabled and emits `tests_unavailable`/`tests_failed`, `coverage_unavailable`/`coverage_failed` or `zeitwerk_unavailable`/`zeitwerk_failed` when the check cannot run. Findings use `rails_test_failed`, `rails_coverage_below_threshold`, `rails_pending_migration`, `rails_invalid_migration_filename`, `rails_duplicate_migration_version` and `rails_zeitwerk_failed`, and flow through the gate, baselines, changed-file scope, `railsChecks` overview section and SARIF. `rfe_rails_checks_report` runs all checks independently of gate opt-in. Runner detection prefers `bin/rspec`/`rspec` for RSpec and `bin/rails test` or `ruby -Ilib:test` for Minitest; coverage parses SimpleCov `.resultset.json`; migration checks compare `db/migrate` with `db/schema.rb`. Limitations: tests and Zeitwerk execute project code, may require a bootable app/database, and are bounded by timeout; SimpleCov output must already exist unless the test run generates it; migration checks are static and only detect pending/invalid/duplicate versions.
 
 ### Baseline ratchet and agent stop hook
