@@ -8,6 +8,9 @@ import { CacheStore, RepoService } from "../src/index.js";
 
 const MB = 1024 * 1024;
 
+/** Sets $sub to git's subcommand: the first argument that is not -C, -c or the value of one. */
+const FIND_SUBCOMMAND = `skip=; sub=; for a in "$@"; do if [ -n "$skip" ]; then skip=; continue; fi; case "$a" in -C|-c) skip=1;; *) sub="$a"; break;; esac; done`;
+
 /** The revision keys the graph cache, so a change it misses serves an older graph as the current one. */
 describe("the revision of a checkout with a great deal of uncommitted work", () => {
   let tmp: string;
@@ -31,7 +34,7 @@ describe("the revision of a checkout with a great deal of uncommitted work", () 
     const real = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
     const bin = path.join(tmp, "bin");
     await mkdir(bin);
-    await writeFile(path.join(bin, "git"), `#!/bin/sh\n[ "$3" = "${subcommand}" ] && kill -9 $$\nexec "${real}" "$@"\n`);
+    await writeFile(path.join(bin, "git"), `#!/bin/sh\n${FIND_SUBCOMMAND}\n[ "$sub" = "${subcommand}" ] && kill -9 $$\nexec "${real}" "$@"\n`);
     await chmod(path.join(bin, "git"), 0o755);
     process.env.PATH = `${bin}${path.delimiter}${searchPath}`;
   };

@@ -11,6 +11,10 @@ import {
   DEFAULT_RUBYCRITIC_TIMEOUT_MS,
 } from "./rubyCritic/constants.js";
 
+/**
+ * Values read from the analyzed repository. The `*Path` fields are parsed for compatibility but never used to choose a
+ * program: see `operatorGate.ts` and the `RFE_*_PATH` variables.
+ */
 export interface RfeQualityConfig {
   maxMethodLines: number;
   maxClassLines: number;

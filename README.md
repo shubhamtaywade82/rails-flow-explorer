@@ -115,6 +115,18 @@ quality:
 
 `excluded_paths` accepts directory prefixes (for example `vendor/` or `app/generated/`) and `*`/`**` globs, and filters every quality-gate check. Findings carry repository-relative file paths and line numbers when the graph or Prism scan provides them.
 
+### What repository config can and cannot do
+
+Repository config is untrusted: it arrives with the code being analyzed.
+
+- It sets thresholds and exclusions, and it can ask for or require a check.
+- It never chooses a program. Only `RFE_RUBYCRITIC_PATH`, `RFE_RUBOCOP_PATH`, `RFE_BRAKEMAN_PATH`, `RFE_BUNDLER_AUDIT_PATH`, `RFE_TESTS_PATH` and `RFE_ZEITWERK_PATH` do; `*_path` program keys in config are ignored. (`coverage_path` names a report file inside the repository and still applies.)
+- It cannot turn on RuboCop, RSpec/Minitest or Zeitwerk, which run code from the repository (RuboCop loads what `.rubocop.yml` requires). The operator turns them on with `RFE_RUBOCOP_ENABLED`, `RFE_TESTS_ENABLED` or `RFE_ZEITWERK_ENABLED`. Until then a requested check reports `unavailable`, and a required one fails the gate. With the composite action, set these as `env:` on the step, and only for code you trust to run.
+
+This covers RFE's quality checks. Exploring a Rails app goes through `rails-ai-context`, which RFE starts with `--no-boot`: the graph is read from source and says so, and what exists only in a running app (for example what metaprogramming generates) can be missing. Set `RFE_BOOT_APP=true` to boot the app, only for code you trust to run. Repository config cannot set it.
+
+A folder can also arrive with its own `.git` directory, such as an unpacked archive. When RFE reads a folder with `git`, it ignores that folder's fsmonitor, hooks, filter drivers, external diff and textconv settings, and never fetches. A folder with its own Git LFS or git-crypt filters can therefore show those files as modified. RFE does not read a folder whose filters it cannot switch off, and says why: with git older than 2.26, or for a filter name containing `=`.
+
 ### Optional RubyCritic provider
 
 RubyCritic is optional and disabled by default. Install RubyCritic 5.0.0 on a Ruby 3.2+ runtime; RFE never installs gems or modifies the analyzed repository. Enable it in `.rfe.yml`:
@@ -124,7 +136,6 @@ quality:
   rubycritic_enabled: true
   rubycritic_required: false
   rubycritic_timeout_ms: 120000
-  rubycritic_path: rubycritic
 ```
 
 Environment overrides: `RFE_RUBYCRITIC_ENABLED`, `RFE_RUBYCRITIC_REQUIRED`, `RFE_RUBYCRITIC_TIMEOUT_MS`, and `RFE_RUBYCRITIC_PATH`. `rubycritic_required: true` implies enabled and emits an explicit error-level `rubycritic_unavailable` or `rubycritic_failed` violation when RubyCritic cannot run. RubyCritic runs through `child_process.spawn` with an argument array from an external scratch directory, passes `--no-browser`, uses a sanitized environment, writes reports outside the repository, and cleans its scratch directory. Its Reek/Flay/Flog findings use `rubycritic_<analyzer>_<snake_type>` rules, stable fingerprints, excluded paths, changed-file scope and baseline suppression; Prism cyclomatic complexity remains separate from RubyCritic Flog complexity. The offline workbench adds an independent `rubycritic` view, and `rfe_rubycritic_report` can run independently of gate opt-in.
@@ -138,22 +149,19 @@ gem install --user-install --no-document rubocop brakeman bundler-audit
 bundler-audit --update
 ```
 
-The compatibility suite was tested against RuboCop 1.93.0, Brakeman 8.1.1 and bundler-audit 0.9.3. `bundler-audit` also needs a local advisory database; run `bundler-audit --update` periodically or refresh it in CI. Enable any subset in `.rfe.yml`:
+The compatibility suite was tested against RuboCop 1.93.0, Brakeman 8.1.1 and bundler-audit 0.9.3. `bundler-audit` also needs a local advisory database; run `bundler-audit --update` periodically or refresh it in CI. Ask for any subset in `.rfe.yml` (RuboCop also needs `RFE_RUBOCOP_ENABLED=true`):
 
 ```yaml
 quality:
   rubocop_enabled: true
   rubocop_required: false
   rubocop_timeout_ms: 120000
-  rubocop_path: rubocop
   brakeman_enabled: true
   brakeman_required: false
   brakeman_timeout_ms: 120000
-  brakeman_path: brakeman
   bundler_audit_enabled: true
   bundler_audit_required: false
   bundler_audit_timeout_ms: 120000
-  bundler_audit_path: bundler-audit
 ```
 
 Environment overrides: `RFE_RUBOCOP_ENABLED`, `RFE_RUBOCOP_REQUIRED`, `RFE_RUBOCOP_TIMEOUT_MS`, `RFE_RUBOCOP_PATH`, `RFE_BRAKEMAN_ENABLED`, `RFE_BRAKEMAN_REQUIRED`, `RFE_BRAKEMAN_TIMEOUT_MS`, `RFE_BRAKEMAN_PATH`, `RFE_BUNDLER_AUDIT_ENABLED`, `RFE_BUNDLER_AUDIT_REQUIRED`, `RFE_BUNDLER_AUDIT_TIMEOUT_MS` and `RFE_BUNDLER_AUDIT_PATH`. As with RubyCritic, `*_required: true` implies enabled and adds an explicit error-level violation (`rubocop_unavailable`/`rubocop_failed`, `brakeman_unavailable`/`brakeman_failed`, `bundler_audit_unavailable`/`bundler_audit_failed`) when a required tool cannot run; optional tools report their `unavailable` or `failed` status without failing the gate.
@@ -166,7 +174,7 @@ In CI, `.github/workflows/ci.yml` installs the optional gems, refreshes the advi
 
 ### Optional test, coverage and Rails checks
 
-RSpec/Minitest execution, SimpleCov coverage, Zeitwerk autoload checks and migration/schema consistency checks are optional and disabled by default. RFE never installs gems or modifies the analyzed repository's source; test execution may create files that the project's own test setup writes. Enable any subset in `.rfe.yml`:
+RSpec/Minitest execution, SimpleCov coverage, Zeitwerk autoload checks and migration/schema consistency checks are optional and disabled by default. RFE never installs gems or modifies the analyzed repository's source; test execution may create files that the project's own test setup writes. Ask for any subset in `.rfe.yml` (tests and Zeitwerk also need `RFE_TESTS_ENABLED=true` or `RFE_ZEITWERK_ENABLED=true`):
 
 ```yaml
 quality:
@@ -174,7 +182,6 @@ quality:
   tests_required: false
   tests_timeout_ms: 300000
   tests_runner: auto
-  tests_path: ""
   coverage_enabled: true
   coverage_required: false
   coverage_path: coverage/.resultset.json
@@ -182,13 +189,14 @@ quality:
   zeitwerk_enabled: true
   zeitwerk_required: false
   zeitwerk_timeout_ms: 120000
-  zeitwerk_path: bin/rails
   migrations_enabled: true
   packwerk_enabled: true
   packwerk_required: false
   packwerk_timeout_ms: 120000
   packwerk_path: ""
 ```
+
+Repository config is untrusted, so it cannot choose the test or Zeitwerk executable (`RFE_TESTS_PATH` and `RFE_ZEITWERK_PATH` do) or start either check; see [what repository config can and cannot do](#what-repository-config-can-and-cannot-do). Packwerk is configured entirely through repository config and environment variables, and RFE never runs `packwerk update-todo` or modifies package manifests.
 
 Environment overrides: `RFE_TESTS_ENABLED`, `RFE_TESTS_REQUIRED`, `RFE_TESTS_TIMEOUT_MS`, `RFE_TESTS_RUNNER`, `RFE_TESTS_PATH`, `RFE_COVERAGE_ENABLED`, `RFE_COVERAGE_REQUIRED`, `RFE_COVERAGE_PATH`, `RFE_COVERAGE_MIN_PERCENT`, `RFE_ZEITWERK_ENABLED`, `RFE_ZEITWERK_REQUIRED`, `RFE_ZEITWERK_TIMEOUT_MS`, `RFE_ZEITWERK_PATH`, `RFE_MIGRATIONS_ENABLED`, `RFE_PACKWERK_ENABLED`, `RFE_PACKWERK_REQUIRED`, `RFE_PACKWERK_TIMEOUT_MS` and `RFE_PACKWERK_PATH`. `*_required: true` implies enabled and emits `tests_unavailable`/`tests_failed`, `coverage_unavailable`/`coverage_failed`, `zeitwerk_unavailable`/`zeitwerk_failed` or `packwerk_unavailable`/`packwerk_failed` when the check cannot run. Findings use `rails_test_failed`, `rails_coverage_below_threshold`, `rails_pending_migration`, `rails_invalid_migration_filename`, `rails_duplicate_migration_version`, `rails_zeitwerk_failed`, `rails_packwerk_validation_failed`, `rails_packwerk_dependency_violation`, `rails_packwerk_privacy_violation`, `rails_packwerk_layer_violation`, `rails_packwerk_violation`, `rails_packwerk_stale_violation`, `rails_packwerk_strict_violation` and `rails_packwerk_failed`, and flow through the gate, baselines, changed-file scope, `railsChecks` overview section and SARIF. `rfe_rails_checks_report` runs all checks independently of gate opt-in. Runner detection prefers `bin/rspec`/`rspec` for RSpec and `bin/rails test` or `ruby -Ilib:test` for Minitest; coverage parses SimpleCov `.resultset.json`; migration checks compare `db/migrate` with `db/schema.rb`; Packwerk runs `packwerk validate` and `packwerk check` when `packwerk.yml` or `packwerk.yaml` exists. Limitations: tests and Zeitwerk execute project code, may require a bootable app/database, and are bounded by timeout; SimpleCov output must already exist unless the test run generates it; migration checks are static and only detect pending/invalid/duplicate versions; Packwerk requires a configured package setup and may require a loadable Rails environment.
 
@@ -235,6 +243,7 @@ For iterative agent and PR loops, `--changed` scopes findings to Git-changed fil
 | `RFE_DB_PATH` | `$XDG_CACHE_HOME/rails-flow-explorer/explorer.db` (or `~/.cache/...`) | SQLite cache. Lives outside any Rails project. `--db` overrides it |
 | `RFE_DEFAULT_REPO` | none | Repository to register at startup. `--repo` overrides it |
 | `RFE_MCP_TIMEOUT_MS` | `60000` | Timeout for connecting to and calling `rails-ai-context` (1000 to 600000) |
+| `RFE_BOOT_APP` | `false` | `true` lets `rails-ai-context` boot the analyzed app, which runs its code. Cached graphs are kept per setting |
 | `RFE_YARD` | `auto` | `auto` adds YARD class and module docstrings as `yard_doc` evidence when the `yard` CLI is on `PATH` (`gem install yard`); `off` skips it. Either way the graph's `coverage` says which. Cached graphs are kept per mode, so switching the mode never serves the other mode's graph. Use `refresh` to pick up a `yard` installed or removed since the graph was cached |
 | `RFE_UI_URL` | `http://127.0.0.1:5173` | Base URL for UI deep links. `--ui-url` overrides it |
 | `PORT` | `4310` | Workbench API port (loopback only) |
@@ -273,9 +282,9 @@ For development: `pnpm dev` starts the API and the Vite dev server together.
 
 ## Known limits
 
-- **Static analysis.** `rails-ai-context` answers from static analysis when the application cannot
-  boot. Its output then says `App boot failed … Serving static analysis`, and runtime data is marked
-  unavailable. RFE does not observe runtime behaviour.
+- **Static analysis.** `rails-ai-context` answers from static analysis unless `RFE_BOOT_APP=true`
+  asks it to boot the application. If that boot fails, its output says `App boot failed … Serving static
+  analysis`, and runtime data is marked unavailable. RFE does not observe runtime behaviour.
 - **Dynamic dispatch is not resolved** (`send`, `public_send`, metaprogramming, runtime-only callbacks).
   Impact output lists these as unverified notes.
 - **Analysis is per feature query.** Impact and paths only cover what the feature graph contains;

@@ -29,6 +29,7 @@ import {
   DEFAULT_ZEITWERK_TIMEOUT_MS,
   DEFAULT_PACKWERK_TIMEOUT_MS,
 } from "./constants.js";
+import { operatorBlock } from "../operatorGate.js";
 
 export interface RailsChecksProviderSettings {
   enabled: boolean;
@@ -41,6 +42,8 @@ export interface RailsChecksProviderSettings {
   coveragePath?: string;
   coverageMinPercent?: number;
   migrationsEnabled?: boolean;
+  /** Set when repository config asked for a check that only the operator may turn on. */
+  blockedReason?: string;
 }
 
 export interface RailsChecksSettings {
@@ -66,10 +69,14 @@ export function resolveRailsChecksSettings(
 ): RailsChecksSettings {
   const env = options.env ?? process.env;
   const testsRequired = parseTestsRequired(env.RFE_TESTS_REQUIRED) ?? config.testsRequired ?? false;
-  const testsEnabled = testsRequired || (parseTestsEnabled(env.RFE_TESTS_ENABLED) ?? config.testsEnabled ?? false);
+  const testsRequested = testsRequired || (parseTestsEnabled(env.RFE_TESTS_ENABLED) ?? config.testsEnabled ?? false);
+  const testsBlocked = operatorBlock("RFE_TESTS", testsRequested, {
+    required: parseTestsRequired(env.RFE_TESTS_REQUIRED),
+    enabled: parseTestsEnabled(env.RFE_TESTS_ENABLED),
+  });
   const testsRunner = (parseTestsRunner(env.RFE_TESTS_RUNNER) ?? (config.testsRunner as "auto" | "rspec" | "minitest") ?? "auto");
   const testsTimeoutMs = normalizeTimeout(parseTestsTimeoutMs(env.RFE_TESTS_TIMEOUT_MS) ?? config.testsTimeoutMs, DEFAULT_TESTS_TIMEOUT_MS);
-  const testsExecutable = parseTestsPath(env.RFE_TESTS_PATH) ?? (config.testsPath?.trim() || "");
+  const testsExecutable = parseTestsPath(env.RFE_TESTS_PATH) ?? "";
 
   const coverageRequired = parseCoverageRequired(env.RFE_COVERAGE_REQUIRED) ?? config.coverageRequired ?? false;
   const coverageEnabled = coverageRequired || (parseCoverageEnabled(env.RFE_COVERAGE_ENABLED) ?? config.coverageEnabled ?? false);
@@ -77,9 +84,13 @@ export function resolveRailsChecksSettings(
   const coverageMinPercent = parseCoverageMinPercent(env.RFE_COVERAGE_MIN_PERCENT) ?? config.coverageMinPercent ?? DEFAULT_COVERAGE_MIN_PERCENT;
 
   const zeitwerkRequired = parseZeitwerkRequired(env.RFE_ZEITWERK_REQUIRED) ?? config.zeitwerkRequired ?? false;
-  const zeitwerkEnabled = zeitwerkRequired || (parseZeitwerkEnabled(env.RFE_ZEITWERK_ENABLED) ?? config.zeitwerkEnabled ?? false);
+  const zeitwerkRequested = zeitwerkRequired || (parseZeitwerkEnabled(env.RFE_ZEITWERK_ENABLED) ?? config.zeitwerkEnabled ?? false);
+  const zeitwerkBlocked = operatorBlock("RFE_ZEITWERK", zeitwerkRequested, {
+    required: parseZeitwerkRequired(env.RFE_ZEITWERK_REQUIRED),
+    enabled: parseZeitwerkEnabled(env.RFE_ZEITWERK_ENABLED),
+  });
   const zeitwerkTimeoutMs = normalizeTimeout(parseZeitwerkTimeoutMs(env.RFE_ZEITWERK_TIMEOUT_MS) ?? config.zeitwerkTimeoutMs, DEFAULT_ZEITWERK_TIMEOUT_MS);
-  const zeitwerkExecutable = parseZeitwerkPath(env.RFE_ZEITWERK_PATH) ?? (config.zeitwerkPath?.trim() || DEFAULT_ZEITWERK_EXECUTABLE);
+  const zeitwerkExecutable = parseZeitwerkPath(env.RFE_ZEITWERK_PATH) ?? DEFAULT_ZEITWERK_EXECUTABLE;
 
   const migrationsEnabled = parseMigrationsEnabled(env.RFE_MIGRATIONS_ENABLED) ?? config.migrationsEnabled ?? false;
 
@@ -90,7 +101,8 @@ export function resolveRailsChecksSettings(
 
   return {
     tests: {
-      enabled: testsEnabled,
+      enabled: testsRequested && !testsBlocked,
+      ...(testsBlocked ? { blockedReason: testsBlocked } : {}),
       required: testsRequired,
       timeoutMs: testsTimeoutMs,
       executable: testsExecutable,
@@ -109,7 +121,8 @@ export function resolveRailsChecksSettings(
       coverageMinPercent,
     },
     zeitwerk: {
-      enabled: zeitwerkEnabled,
+      enabled: zeitwerkRequested && !zeitwerkBlocked,
+      ...(zeitwerkBlocked ? { blockedReason: zeitwerkBlocked } : {}),
       required: zeitwerkRequired,
       timeoutMs: zeitwerkTimeoutMs,
       executable: zeitwerkExecutable,
