@@ -16,6 +16,10 @@ import {
   parseZeitwerkPath,
   parseZeitwerkRequired,
   parseZeitwerkTimeoutMs,
+  parsePackwerkEnabled,
+  parsePackwerkRequired,
+  parsePackwerkTimeoutMs,
+  parsePackwerkPath,
 } from "../runtime.js";
 import {
   DEFAULT_COVERAGE_MIN_PERCENT,
@@ -23,6 +27,7 @@ import {
   DEFAULT_TESTS_TIMEOUT_MS,
   DEFAULT_ZEITWERK_EXECUTABLE,
   DEFAULT_ZEITWERK_TIMEOUT_MS,
+  DEFAULT_PACKWERK_TIMEOUT_MS,
 } from "./constants.js";
 
 export interface RailsChecksProviderSettings {
@@ -43,6 +48,7 @@ export interface RailsChecksSettings {
   coverage: RailsChecksProviderSettings;
   zeitwerk: RailsChecksProviderSettings;
   migrations: RailsChecksProviderSettings;
+  packwerk: RailsChecksProviderSettings;
 }
 
 export interface RailsChecksSettingsOptions {
@@ -77,6 +83,11 @@ export function resolveRailsChecksSettings(
 
   const migrationsEnabled = parseMigrationsEnabled(env.RFE_MIGRATIONS_ENABLED) ?? config.migrationsEnabled ?? false;
 
+  const packwerkRequired = parsePackwerkRequired(env.RFE_PACKWERK_REQUIRED) ?? config.packwerkRequired ?? false;
+  const packwerkEnabled = packwerkRequired || (parsePackwerkEnabled(env.RFE_PACKWERK_ENABLED) ?? config.packwerkEnabled ?? false);
+  const packwerkTimeoutMs = normalizeTimeout(parsePackwerkTimeoutMs(env.RFE_PACKWERK_TIMEOUT_MS) ?? config.packwerkTimeoutMs, DEFAULT_PACKWERK_TIMEOUT_MS);
+  const packwerkExecutable = parsePackwerkPath(env.RFE_PACKWERK_PATH) ?? (config.packwerkPath?.trim() || "");
+
   return {
     tests: {
       enabled: testsEnabled,
@@ -110,6 +121,14 @@ export function resolveRailsChecksSettings(
       required: false,
       timeoutMs: 0,
       executable: "",
+      stateRoot: "",
+      excludedPaths: config.excludedPaths,
+    },
+    packwerk: {
+      enabled: packwerkEnabled,
+      required: packwerkRequired,
+      timeoutMs: packwerkTimeoutMs,
+      executable: packwerkExecutable,
       stateRoot: "",
       excludedPaths: config.excludedPaths,
     },

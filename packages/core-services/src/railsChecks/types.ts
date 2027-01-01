@@ -1,4 +1,4 @@
-export type RailsCheckName = "tests" | "coverage" | "zeitwerk" | "migrations";
+export type RailsCheckName = "tests" | "coverage" | "zeitwerk" | "migrations" | "packwerk";
 
 export type RailsCheckStatus = "ok" | "unavailable" | "failed" | "disabled";
 
@@ -68,11 +68,23 @@ export interface MigrationsCheckReport {
   summary: RailsCheckSummary;
 }
 
+export interface PackwerkCheckReport {
+  check: "packwerk";
+  status: RailsCheckStatus;
+  reason?: string;
+  analyzedRevision: string;
+  generatedAt: string;
+  diagnostics: string[];
+  findings: RailsCheckFinding[];
+  summary: RailsCheckSummary;
+}
+
 export interface RailsChecksReport {
   tests: TestsCheckReport;
   coverage: CoverageCheckReport;
   zeitwerk: ZeitwerkCheckReport;
   migrations: MigrationsCheckReport;
+  packwerk: PackwerkCheckReport;
 }
 
 

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-021",
+  "lockedAt": "2027-01-01T04:41:48.097Z",
+  "lockedBy": {
+    "kind": "agent",
+    "host": "opencode"
+  },
+  "entries": [
+    {
+      "taskId": "TASK-001",
+      "criteria": [
+        "ACC-001",
+        "ACC-002",
+        "ACC-003",
+        "ACC-004"
+      ],
+      "criteriaHash": "be2cf9e10247a8c5cae27283d7e25a5ef658085c53d8426282664a13c3be1b8a"
+    },
+    {
+      "taskId": "TASK-002",
+      "criteria": [
+        "ACC-005",
+        "ACC-006"
+      ],
+      "criteriaHash": "c5b6daf86f9250e7a7df08c34b37283daf81ea9e88138df2be97fbd27c88cad6"
+    },
+    {
+      "taskId": "TASK-003",
+      "criteria": [
+        "ACC-007",
+        "ACC-008"
+      ],
+      "criteriaHash": "687c19612745a81dd3e836bda079fc9ac6971a8993480d9a894ee00d537352ca"
+    }
+  ],
+  "lockHash": "b0f1600953c92408b6fbb412af853adb9ca14a95b9bea0dc4cab2f7c29fd05c3"
+}

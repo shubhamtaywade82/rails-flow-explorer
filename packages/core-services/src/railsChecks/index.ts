@@ -1,6 +1,7 @@
 export * from "./constants.js";
 export * from "./coverage.js";
 export * from "./migrations.js";
+export * from "./packwerk.js";
 export * from "./normalize.js";
 export * from "./run.js";
 export * from "./settings.js";

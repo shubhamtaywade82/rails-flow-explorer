@@ -306,7 +306,7 @@ function collectExternalQuality(
 function collectRailsChecks(report: RailsChecksReport | undefined, config: RfeQualityConfig): QualityViolation[] {
   if (!report) return [];
   const violations: QualityViolation[] = [];
-  for (const check of [report.tests, report.coverage, report.zeitwerk, report.migrations]) {
+  for (const check of [report.tests, report.coverage, report.zeitwerk, report.migrations, report.packwerk]) {
     for (const finding of check.findings) {
       violations.push({
         rule: finding.rule,
@@ -322,6 +322,7 @@ function collectRailsChecks(report: RailsChecksReport | undefined, config: RfeQu
     { report: report.tests, required: config.testsRequired, prefix: "tests", label: "Tests" },
     { report: report.coverage, required: config.coverageRequired, prefix: "coverage", label: "Coverage" },
     { report: report.zeitwerk, required: config.zeitwerkRequired, prefix: "zeitwerk", label: "Zeitwerk" },
+    { report: report.packwerk, required: config.packwerkRequired, prefix: "packwerk", label: "Packwerk" },
   ] as const;
   for (const descriptor of descriptors) {
     if (!descriptor.required) continue;

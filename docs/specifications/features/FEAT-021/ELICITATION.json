@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "featureId": "FEAT-021",
+  "answers": [
+    { "questionId": "users", "value": "AI coding agents and CI pipelines that need Packwerk package boundary violations in the same quality gate and patch verifier.", "source": "assumption", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "done", "value": "Packwerk check is available as an optional Rails check with ok/unavailable/failed/disabled status, findings flow through gate/baseline/overview/SARIF/MCP, docs and tests pass.", "source": "assumption", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "rollback", "value": "revert-deploy", "source": "assumption", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "data-sensitivity", "value": "internal", "source": "user", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "auth-change", "value": "no", "source": "user", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "production-impact", "value": "no", "source": "user", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "schema-change", "value": "none", "source": "user", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "node-framework", "value": "none", "source": "user", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "api-compat", "value": "no", "source": "user", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "latency-target", "value": "none", "source": "user", "answeredAt": "2027-01-01T04:42:00.000Z" },
+    { "questionId": "observability", "value": "none", "source": "user", "answeredAt": "2027-01-01T04:42:00.000Z" }
+  ]
+}

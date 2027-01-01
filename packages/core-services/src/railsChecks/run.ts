@@ -1,5 +1,6 @@
 import { runCoverage } from "./coverage.js";
 import { runMigrations } from "./migrations.js";
+import { runPackwerk } from "./packwerk.js";
 import { runTests } from "./tests.js";
 import { runZeitwerk } from "./zeitwerk.js";
 import type { RailsChecksReport } from "./types.js";
@@ -17,10 +18,11 @@ const TOOL_HINTS = {
   coverage: { label: "Coverage", configKey: "coverage_enabled", envKey: "RFE_COVERAGE_ENABLED" },
   zeitwerk: { label: "Zeitwerk", configKey: "zeitwerk_enabled", envKey: "RFE_ZEITWERK_ENABLED" },
   migrations: { label: "Migrations", configKey: "migrations_enabled", envKey: "RFE_MIGRATIONS_ENABLED" },
+  packwerk: { label: "Packwerk", configKey: "packwerk_enabled", envKey: "RFE_PACKWERK_ENABLED" },
 } as const;
 
 export function disabledRailsCheckReport(
-  check: "tests" | "coverage" | "zeitwerk" | "migrations",
+  check: "tests" | "coverage" | "zeitwerk" | "migrations" | "packwerk",
   analyzedRevision: string,
   generatedAt = new Date().toISOString(),
 ): RailsChecksReport[typeof check] {
@@ -41,7 +43,10 @@ export function disabledRailsCheckReport(
   if (check === "zeitwerk") {
     return { check: "zeitwerk", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
   }
-  return { check: "migrations", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+  if (check === "migrations") {
+    return { check: "migrations", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+  }
+  return { check: "packwerk", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
 }
 
 export async function runRailsChecks(options: RunRailsChecksOptions): Promise<RailsChecksReport> {
@@ -93,5 +98,18 @@ export async function runRailsChecks(options: RunRailsChecksOptions): Promise<Ra
       })
     : disabledRailsCheckReport("migrations", options.analyzedRevision, timestamp) as import("./types.js").MigrationsCheckReport;
 
-  return { tests, coverage, zeitwerk, migrations };
+  const packwerk = options.settings.packwerk.enabled
+    ? await runPackwerk({
+        repoRoot: options.repoRoot,
+        analyzedRevision: options.analyzedRevision,
+        enabled: true,
+        required: options.settings.packwerk.required,
+        executable: options.settings.packwerk.executable,
+        timeoutMs: options.settings.packwerk.timeoutMs,
+        excludedPaths: options.settings.packwerk.excludedPaths,
+        generatedAt: timestamp,
+      })
+    : disabledRailsCheckReport("packwerk", options.analyzedRevision, timestamp) as import("./types.js").PackwerkCheckReport;
+
+  return { tests, coverage, zeitwerk, migrations, packwerk };
 }

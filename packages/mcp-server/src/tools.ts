@@ -840,13 +840,15 @@ const RAILS_CHECKS_PROVIDERS: ReadonlyArray<{ key: keyof RailsChecksReport; labe
   { key: "coverage", label: "Coverage", tool: "coverage" },
   { key: "zeitwerk", label: "Zeitwerk", tool: "zeitwerk" },
   { key: "migrations", label: "Migrations", tool: "migrations" },
+  { key: "packwerk", label: "Packwerk", tool: "packwerk" },
 ];
 
 function railsChecksRevision(report: RailsChecksReport): string {
   return report.tests.analyzedRevision
     || report.coverage.analyzedRevision
     || report.zeitwerk.analyzedRevision
-    || report.migrations.analyzedRevision;
+    || report.migrations.analyzedRevision
+    || report.packwerk.analyzedRevision;
 }
 
 function railsChecksEvidence(report: RailsChecksReport): GraphEvidence[] {
@@ -870,7 +872,7 @@ function railsChecksNotes(report: RailsChecksReport): string[] {
 
 function registerRailsChecksTool(server: McpServer, repoService: RepoService): void {
   server.registerTool("rfe_rails_checks_report", {
-    description: "Run optional RSpec/Minitest, SimpleCov coverage, Zeitwerk and migration checks independently of the quality gate and return normalized findings, statuses, versions and diagnostics as versioned evidence.",
+    description: "Run optional RSpec/Minitest, SimpleCov coverage, Zeitwerk, migration and Packwerk checks independently of the quality gate and return normalized findings, statuses, versions and diagnostics as versioned evidence.",
     inputSchema: {
       repoId: z.string().min(1),
       configPath: z.string().min(1).optional().describe("Path to an RFE config file relative to the repository root."),

@@ -49,7 +49,7 @@ Read-only: `rfe_list_repositories`, `rfe_get_repository`, `rfe_health`, `rfe_get
 
 `rfe_external_quality_report` (optional `configPath`) returns per-tool RuboCop, Brakeman and bundler-audit reports with explicit `ok`, `unavailable`, `failed` or `disabled` status, versions, normalized findings, summaries and sanitized diagnostics. It runs enabled providers independently of the quality gate and never spawns disabled ones; providers that succeed are listed in `providers` and described in `evidence`, while non-`ok` providers are called out in `unverifiedNotes`.
 
-`rfe_rails_checks_report` (optional `configPath`) runs RSpec/Minitest, SimpleCov coverage, Zeitwerk and migration checks and returns per-check status, findings, summaries and sanitized diagnostics. It runs enabled checks independently of the quality gate and never spawns disabled ones.
+`rfe_rails_checks_report` (optional `configPath`) runs RSpec/Minitest, SimpleCov coverage, Zeitwerk, migration and Packwerk checks and returns per-check status, findings, summaries and sanitized diagnostics. It runs enabled checks independently of the quality gate and never spawns disabled ones. Packwerk runs only when `packwerk.yml` or `packwerk.yaml` is present.
 
 `rfe-mcp --stop-hook` reads a hook event from stdin, runs the changed-files quality gate in ratchet mode against the repository baseline, and emits `{"decision":"block","reason":...}` (exit code 2) when the gate fails, or exits 0 silently when it passes or the directory is not a Rails/Ruby repository.
 

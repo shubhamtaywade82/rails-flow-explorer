@@ -38,6 +38,7 @@ describe("rails checks integration", () => {
     expect(report.coverage.status).toBe("disabled");
     expect(report.zeitwerk.status).toBe("disabled");
     expect(report.migrations.status).toBe("disabled");
+    expect(report.packwerk.status).toBe("disabled");
 
     const overview = await repoService.analyzeQualityOverview(registered.id);
     expect(overview).toHaveProperty("railsChecks.tests.status", "disabled");

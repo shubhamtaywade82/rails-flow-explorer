@@ -51,6 +51,10 @@ export interface RfeQualityConfig {
   zeitwerkTimeoutMs: number;
   zeitwerkPath: string;
   migrationsEnabled: boolean;
+  packwerkEnabled: boolean;
+  packwerkRequired: boolean;
+  packwerkTimeoutMs: number;
+  packwerkPath: string;
 }
 
 export const DEFAULT_CONFIG: RfeQualityConfig = {
@@ -93,6 +97,10 @@ export const DEFAULT_CONFIG: RfeQualityConfig = {
   zeitwerkTimeoutMs: 120000,
   zeitwerkPath: "bin/rails",
   migrationsEnabled: false,
+  packwerkEnabled: false,
+  packwerkRequired: false,
+  packwerkTimeoutMs: 120000,
+  packwerkPath: "",
 };
 
 function normalizePath(value: string): string {
@@ -269,6 +277,11 @@ function toConfig(parsed: Record<string, unknown>): RfeQualityConfig {
     zeitwerkTimeoutMs: num("zeitwerk_timeout_ms", "zeitwerkTimeoutMs", DEFAULT_CONFIG.zeitwerkTimeoutMs),
     zeitwerkPath: readPath(quality, ["zeitwerk_path", "zeitwerkPath"], DEFAULT_CONFIG.zeitwerkPath),
     migrationsEnabled: readBoolean(quality, ["migrations_enabled", "migrationsEnabled"], DEFAULT_CONFIG.migrationsEnabled),
+    packwerkRequired: readBoolean(quality, ["packwerk_required", "packwerkRequired"], DEFAULT_CONFIG.packwerkRequired),
+    packwerkEnabled: (readBoolean(quality, ["packwerk_required", "packwerkRequired"], DEFAULT_CONFIG.packwerkRequired))
+      || readBoolean(quality, ["packwerk_enabled", "packwerkEnabled"], DEFAULT_CONFIG.packwerkEnabled),
+    packwerkTimeoutMs: num("packwerk_timeout_ms", "packwerkTimeoutMs", DEFAULT_CONFIG.packwerkTimeoutMs),
+    packwerkPath: readPath(quality, ["packwerk_path", "packwerkPath"], DEFAULT_CONFIG.packwerkPath),
   };
 }
 

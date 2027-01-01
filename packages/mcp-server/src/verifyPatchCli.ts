@@ -50,7 +50,7 @@ export async function runVerifyPatchCli(
     });
 
     const config = await loadConfig(options.repoPath, options.configPath);
-    const railsEnabled = Boolean(config.testsEnabled || config.coverageEnabled || config.zeitwerkEnabled || config.migrationsEnabled);
+    const railsEnabled = Boolean(config.testsEnabled || config.coverageEnabled || config.zeitwerkEnabled || config.migrationsEnabled || config.packwerkEnabled);
     const railsChecks = railsEnabled ? await repoService.analyzeRailsChecks(repo.id, options.configPath) : undefined;
 
     const railsPassed = railsChecks

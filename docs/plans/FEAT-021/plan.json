@@ -1,0 +1,77 @@
+{
+  "featureId": "FEAT-021",
+  "title": "Packwerk boundary checks",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Core Packwerk check module, config and settings",
+      "description": "Add Packwerk types, constants, config/env fields, settings resolution, and runPackwerk implementation with missing-config, missing-executable, timeout, malformed-output, validation, violation and stale/strict handling.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002", "ACC-003", "ACC-004"],
+      "dependencies": [],
+      "likelyFiles": [
+        "packages/core-services/src/railsChecks/types.ts",
+        "packages/core-services/src/railsChecks/constants.ts",
+        "packages/core-services/src/railsChecks/packwerk.ts",
+        "packages/core-services/src/railsChecks/index.ts",
+        "packages/core-services/src/railsChecks/run.ts",
+        "packages/core-services/src/railsChecks/settings.ts",
+        "packages/core-services/src/configLoader.ts",
+        "packages/core-services/src/runtime.ts",
+        "packages/core-services/test/rails-checks-packwerk.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/rails-checks-packwerk.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Quality gate, overview, SARIF and MCP integration",
+      "description": "Wire Packwerk into RailsChecksReport, quality gate descriptors, required unavailable/failed handling, quality overview, SARIF descriptions, MCP provider list/evidence/notes, verify-patch CLI and repo service.",
+      "acceptanceCriteria": ["ACC-005", "ACC-006"],
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "packages/core-services/src/qualityGate.ts",
+        "packages/core-services/src/sarifExporter.ts",
+        "packages/mcp-server/src/tools.ts",
+        "packages/mcp-server/src/verifyPatchCli.ts",
+        "packages/core-services/test/rails-checks-integration.test.ts",
+        "packages/mcp-server/test/rails-checks-mcp.test.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/core-services", "exec", "vitest", "run", "test/rails-checks-integration.test.ts"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Documentation, agent rules and final verification",
+      "description": "Update README, MCP README, agent rules and documentation contract tests for Packwerk; run full verification.",
+      "acceptanceCriteria": ["ACC-007", "ACC-008"],
+      "dependencies": ["TASK-002"],
+      "likelyFiles": [
+        "README.md",
+        "packages/mcp-server/README.md",
+        "docs/agents/rfe-rails-quality-rules.md",
+        "packages/mcp-server/src/agentRules.ts",
+        "packages/core-services/test/rails-checks-compat.test.ts",
+        "packages/mcp-server/test/agent-rules.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "verification": {
+        "command": ["pnpm", "--filter", "@rails-flow-explorer/mcp-server", "exec", "vitest", "run", "test/agent-rules.test.ts"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Integration depends on core module" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Docs describe implemented behavior" }
+  ],
+  "verticalSlices": [["TASK-001", "TASK-002", "TASK-003"]]
+}

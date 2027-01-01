@@ -750,7 +750,7 @@
   },
   {
     "name": "rfe_rails_checks_report",
-    "description": "Run optional RSpec/Minitest, SimpleCov coverage, Zeitwerk and migration checks independently of the quality gate and return normalized findings, statuses, versions and diagnostics as versioned evidence.",
+    "description": "Run optional RSpec/Minitest, SimpleCov coverage, Zeitwerk, migration and Packwerk checks independently of the quality gate and return normalized findings, statuses, versions and diagnostics as versioned evidence.",
     "inputSchema": {
       "type": "object",
       "properties": {

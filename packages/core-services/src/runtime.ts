@@ -242,6 +242,22 @@ export function parseMigrationsEnabled(raw: string | undefined): boolean | undef
   return parseBooleanFlag(raw, "RFE_MIGRATIONS_ENABLED");
 }
 
+export function parsePackwerkEnabled(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_PACKWERK_ENABLED");
+}
+
+export function parsePackwerkRequired(raw: string | undefined): boolean | undefined {
+  return parseBooleanFlag(raw, "RFE_PACKWERK_REQUIRED");
+}
+
+export function parsePackwerkTimeoutMs(raw: string | undefined): number | undefined {
+  return parseRailsChecksTimeoutMs(raw, "RFE_PACKWERK_TIMEOUT_MS");
+}
+
+export function parsePackwerkPath(raw: string | undefined): string | undefined {
+  return parseExternalPath(raw);
+}
+
 export function defaultTestsStateRoot(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
   return path.join(path.dirname(defaultDbPath(env, home)), "tests");
 }
