@@ -221,7 +221,7 @@ export async function runPackwerk(options: RunPackwerkOptions): Promise<Packwerk
     return {
       check: "packwerk",
       status: "disabled",
-      reason: "Packwerk is not enabled; set quality.packwerk_enabled or RFE_PACKWERK_ENABLED to run it.",
+      reason: "Packwerk is not enabled; set RFE_PACKWERK_ENABLED to run it (quality.packwerk_enabled alone does not).",
       analyzedRevision: options.analyzedRevision,
       generatedAt,
       diagnostics: [],
