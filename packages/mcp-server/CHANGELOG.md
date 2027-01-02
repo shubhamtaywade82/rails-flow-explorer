@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v1.0.0...v1.1.0) (2027-01-02)
+
+
+### Features
+
+* add Packwerk boundary checks to rails-flow-explorer (FEAT-021) ([eb8f4e5](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/eb8f4e512295d227485d4f68e66577e1083bedfc))
+
+
+### Bug Fixes
+
+* a checkout's git settings cannot start a program through RubyCritic ([#76](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/76)) ([da7d9d6](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/da7d9d66a30437e3acf4ff6d149a0133135f7654))
+* repository config cannot turn on Packwerk or choose its program ([#75](https://github.com/shubhamtaywade82/rails-flow-explorer/issues/75)) ([28e52f0](https://github.com/shubhamtaywade82/rails-flow-explorer/commit/28e52f0582f10545c78e3ef0e9d7620f98509bc3))
+
 ## [1.0.0](https://github.com/shubhamtaywade82/rails-flow-explorer/compare/v0.12.1...v1.0.0) (2026-12-30)
 
 
