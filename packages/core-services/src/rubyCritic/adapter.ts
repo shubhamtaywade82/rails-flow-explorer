@@ -15,6 +15,7 @@ import {
   RUBYCRITIC_TIMED_OUT,
 } from "./constants.js";
 import { sanitizeRubyCriticDiagnostics } from "./diagnostics.js";
+import { historyEnv } from "./history.js";
 import { parseRubyCriticJson } from "./normalize.js";
 import type { RubyCriticAnalysis } from "./types.js";
 
@@ -44,14 +45,14 @@ interface ProcessOutcome {
   timedOut: boolean;
 }
 
-function runProcess(command: string, args: string[], cwd: string, timeoutMs: number): Promise<ProcessOutcome> {
+function runProcess(command: string, args: string[], cwd: string, timeoutMs: number, git: Record<string, string>): Promise<ProcessOutcome> {
   return new Promise((resolve) => {
     let stderr = "";
     let timedOut = false;
     let settled = false;
     const child = spawn(command, args, {
       cwd,
-      env: buildSanitizedEnv(),
+      env: { ...buildSanitizedEnv(), ...git },
       stdio: ["ignore", "ignore", "pipe"],
     });
     const finish = (outcome: ProcessOutcome): void => {
@@ -149,7 +150,8 @@ async function executeRun(
   const executable = options.executable?.trim() || DEFAULT_RUBYCRITIC_EXECUTABLE;
   const reportDir = path.join(runDir, "report");
   const args = ["--no-browser", "--format", "json", "--path", reportDir, ...targets];
-  const outcome = await runProcess(executable, args, runDir, normalizeTimeout(options.timeoutMs));
+  const git = await historyEnv(targets[0]!, runDir);
+  const outcome = await runProcess(executable, args, runDir, normalizeTimeout(options.timeoutMs), git);
   const diagnostics = sanitizeRubyCriticDiagnostics(outcome.stderr);
   if (outcome.spawnFailed) return failure("unavailable", RUBYCRITIC_NOT_RUNNABLE, options, diagnostics);
   if (outcome.timedOut) return failure("failed", RUBYCRITIC_TIMED_OUT, options, diagnostics);
@@ -162,7 +164,8 @@ async function executeRun(
 /**
  * Run RubyCritic as a bounded child process. The child receives an allowlisted environment,
  * runs in a per-run scratch directory outside the repository, writes JSON there, and never
- * opens a browser or modifies the analyzed checkout.
+ * opens a browser or modifies the analyzed checkout. Its git commands read the checkout's
+ * history but none of its settings.
  */
 export async function runRubyCritic(options: RubyCriticRunOptions): Promise<RubyCriticAnalysis> {
   const repoRoot = await realpath(options.repoRoot).catch(() => path.resolve(options.repoRoot));
