@@ -127,6 +127,8 @@ This covers RFE's quality checks. Exploring a Rails app goes through `rails-ai-c
 
 A folder can also arrive with its own `.git` directory, such as an unpacked archive. When RFE reads a folder with `git`, it ignores that folder's fsmonitor, hooks, filter drivers, external diff and textconv settings, and never fetches. A folder with its own Git LFS or git-crypt filters can therefore show those files as modified. RFE does not read a folder whose filters it cannot switch off, and says why: with git older than 2.26, or for a filter name containing `=`.
 
+RubyCritic counts churn with `git` too. It gets a repository of RFE's own that borrows the folder's history and none of its settings. In a partial clone, files git has not downloaded are not fetched, so churn can be lower or 0.
+
 ### Optional RubyCritic provider
 
 RubyCritic is optional and disabled by default. Install RubyCritic 5.0.0 on a Ruby 3.2+ runtime; RFE never installs gems or modifies the analyzed repository. Enable it in `.rfe.yml`:
