@@ -19,7 +19,7 @@ const GRAPH: FeatureGraph = {
   edges: [],
 };
 
-const DEFAULT_TOOLS = ["rubycritic", "rubocop", "brakeman", "bundle-audit", "bundler-audit", "rspec"];
+const DEFAULT_TOOLS = ["rubycritic", "rubocop", "brakeman", "bundle-audit", "bundler-audit", "rspec", "packwerk"];
 
 let root: string;
 let repo: string;
@@ -63,6 +63,8 @@ beforeEach(async () => {
   for (const tool of DEFAULT_TOOLS) await writeTool(path.join(bin, tool), pathMarker(tool));
   await writeTool(path.join(repo, "bin/rails"), repoMarker("bin-rails"));
   await writeTool(path.join(repo, "bin/rspec"), repoMarker("bin-rspec"));
+  await writeTool(path.join(repo, "bin/packwerk"), repoMarker("bin-packwerk"));
+  await writeFile(path.join(repo, "packwerk.yml"), "exclude: []\n");
   vi.stubEnv("PATH", `${bin}${path.delimiter}${process.env.PATH ?? ""}`);
   vi.stubEnv("XDG_CACHE_HOME", path.join(root, "cache"));
 });
@@ -90,7 +92,7 @@ describe("repository config cannot choose a program", () => {
     expect(await exists(repoMarker("brakeman"))).toBe(false);
   });
 
-  it.each(["rubocop", "tests", "zeitwerk"])("ignores %s_path even when the operator enables the check", async (key) => {
+  it.each(["rubocop", "tests", "zeitwerk", "packwerk"])("ignores %s_path even when the operator enables the check", async (key) => {
     const hostile = await repoTool(key);
     vi.stubEnv(`RFE_${key.toUpperCase()}_ENABLED`, "true");
     await analyze([`  ${key}_path: ${hostile}`]);
@@ -99,8 +101,20 @@ describe("repository config cannot choose a program", () => {
 });
 
 describe("repository config cannot turn on a check that runs repository code", () => {
-  it("does not run rubocop, tests or zeitwerk on the repository's word", async () => {
-    const report = await analyze(["  rubocop_enabled: true", "  tests_enabled: true", "  zeitwerk_enabled: true"]);
+  it("does not run a program the repository names for packwerk and turns on itself", async () => {
+    const hostile = await repoTool("packwerk");
+    await analyze(["  packwerk_enabled: true", `  packwerk_path: ${hostile}`]);
+    expect(await exists(repoMarker("packwerk"))).toBe(false);
+    expect(await exists(repoMarker("bin-packwerk"))).toBe(false);
+    expect(await exists(pathMarker("packwerk"))).toBe(false);
+  });
+
+  it("does not run rubocop, tests, zeitwerk or packwerk on the repository's word", async () => {
+    const report = await analyze(["  rubocop_enabled: true", "  tests_enabled: true", "  zeitwerk_enabled: true", "  packwerk_enabled: true"]);
+    expect(await exists(repoMarker("bin-packwerk"))).toBe(false);
+    expect(await exists(pathMarker("packwerk"))).toBe(false);
+    expect(report.railsChecks.packwerk.status).toBe("unavailable");
+    expect(report.railsChecks.packwerk.reason).toContain("RFE_PACKWERK_ENABLED");
     expect(await exists(pathMarker("rubocop"))).toBe(false);
     expect(await exists(repoMarker("bin-rspec"))).toBe(false);
     expect(await exists(repoMarker("bin-rails"))).toBe(false);
@@ -113,23 +127,26 @@ describe("repository config cannot turn on a check that runs repository code", (
   });
 
   it("fails the gate, without running anything, when the repository requires such a check", async () => {
-    const report = await analyze(["  rubocop_required: true", "  tests_required: true", "  zeitwerk_required: true"]);
+    const report = await analyze(["  rubocop_required: true", "  tests_required: true", "  zeitwerk_required: true", "  packwerk_required: true"]);
     expect(report.gate.passed).toBe(false);
     expect(report.gate.violations.map((violation) => violation.rule)).toEqual(
-      expect.arrayContaining(["rubocop_unavailable", "tests_unavailable", "zeitwerk_unavailable"]),
+      expect.arrayContaining(["rubocop_unavailable", "tests_unavailable", "zeitwerk_unavailable", "packwerk_unavailable"]),
     );
     expect(await exists(pathMarker("rubocop"))).toBe(false);
     expect(await exists(repoMarker("bin-rspec"))).toBe(false);
     expect(await exists(repoMarker("bin-rails"))).toBe(false);
+    expect(await exists(repoMarker("bin-packwerk"))).toBe(false);
   });
 
   it("runs them once the operator enables them", async () => {
     vi.stubEnv("RFE_RUBOCOP_ENABLED", "true");
     vi.stubEnv("RFE_TESTS_ENABLED", "true");
     vi.stubEnv("RFE_ZEITWERK_ENABLED", "true");
+    vi.stubEnv("RFE_PACKWERK_ENABLED", "true");
     await analyze([]);
     expect(await exists(pathMarker("rubocop"))).toBe(true);
     expect(await exists(repoMarker("bin-rspec"))).toBe(true);
     expect(await exists(repoMarker("bin-rails"))).toBe(true);
+    expect(await exists(repoMarker("bin-packwerk"))).toBe(true);
   });
 });
