@@ -47,11 +47,11 @@ export function disabledRailsCheckReport(
   if (check === "migrations") {
     return { check: "migrations", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
   }
-  return { check: "packwerk", status: "disabled", reason: `${hint.label} is not enabled; set quality.${hint.configKey} or ${hint.envKey} to run it.`, ...base };
+  return { check: "packwerk", status: "disabled", reason: operatorOnly, ...base };
 }
 
 /** The report for a check that will not start: blocked until the operator turns it on, or never asked for. */
-function idleReport<C extends "tests" | "zeitwerk">(
+function idleReport<C extends "tests" | "zeitwerk" | "packwerk">(
   check: C,
   blockedReason: string | undefined,
   analyzedRevision: string,
@@ -121,7 +121,7 @@ export async function runRailsChecks(options: RunRailsChecksOptions): Promise<Ra
         excludedPaths: options.settings.packwerk.excludedPaths,
         generatedAt: timestamp,
       })
-    : disabledRailsCheckReport("packwerk", options.analyzedRevision, timestamp) as import("./types.js").PackwerkCheckReport;
+    : idleReport("packwerk", options.settings.packwerk.blockedReason, options.analyzedRevision, timestamp);
 
   return { tests, coverage, zeitwerk, migrations, packwerk };
 }

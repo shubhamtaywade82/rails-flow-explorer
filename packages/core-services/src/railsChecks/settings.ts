@@ -95,9 +95,13 @@ export function resolveRailsChecksSettings(
   const migrationsEnabled = parseMigrationsEnabled(env.RFE_MIGRATIONS_ENABLED) ?? config.migrationsEnabled ?? false;
 
   const packwerkRequired = parsePackwerkRequired(env.RFE_PACKWERK_REQUIRED) ?? config.packwerkRequired ?? false;
-  const packwerkEnabled = packwerkRequired || (parsePackwerkEnabled(env.RFE_PACKWERK_ENABLED) ?? config.packwerkEnabled ?? false);
+  const packwerkRequested = packwerkRequired || (parsePackwerkEnabled(env.RFE_PACKWERK_ENABLED) ?? config.packwerkEnabled ?? false);
+  const packwerkBlocked = operatorBlock("RFE_PACKWERK", packwerkRequested, {
+    required: parsePackwerkRequired(env.RFE_PACKWERK_REQUIRED),
+    enabled: parsePackwerkEnabled(env.RFE_PACKWERK_ENABLED),
+  });
   const packwerkTimeoutMs = normalizeTimeout(parsePackwerkTimeoutMs(env.RFE_PACKWERK_TIMEOUT_MS) ?? config.packwerkTimeoutMs, DEFAULT_PACKWERK_TIMEOUT_MS);
-  const packwerkExecutable = parsePackwerkPath(env.RFE_PACKWERK_PATH) ?? (config.packwerkPath?.trim() || "");
+  const packwerkExecutable = parsePackwerkPath(env.RFE_PACKWERK_PATH) ?? "";
 
   return {
     tests: {
@@ -138,7 +142,8 @@ export function resolveRailsChecksSettings(
       excludedPaths: config.excludedPaths,
     },
     packwerk: {
-      enabled: packwerkEnabled,
+      enabled: packwerkRequested && !packwerkBlocked,
+      ...(packwerkBlocked ? { blockedReason: packwerkBlocked } : {}),
       required: packwerkRequired,
       timeoutMs: packwerkTimeoutMs,
       executable: packwerkExecutable,
